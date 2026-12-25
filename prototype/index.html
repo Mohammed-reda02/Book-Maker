@@ -105,6 +105,18 @@ h1{font-size:26px}
 .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px}
 .page{padding:28px 14px}
 }
+#print{display:none}
+@media print{
+body{background:#fff}
+header,main,dialog,#toast{display:none!important}
+#print{display:block}
+#print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print section+section{break-before:page}
+#print .page{border:0;box-shadow:none;padding:0;min-height:0;max-width:none}
+#print .block{break-inside:avoid-page}
+#print h2,#print h3{break-after:avoid}
+#print .cover{box-shadow:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -116,6 +128,7 @@ h1{font-size:26px}
   <button id="lang"></button>
 </header>
 <main id="main"></main>
+<div id="print"></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -137,7 +150,10 @@ heading:['Heading','عنوان'],paragraph:['Paragraph','فقرة'],card:['Card'
 empty:['This chapter is empty. Add a block below.','الفصل فاضي. ضيف عنصر من تحت.'],
 listHint:['One item per line','عنصر في كل سطر'],tableHint:['One row per line, cells separated by |','صف في كل سطر، والخلايا بينها |'],captionHint:['Caption','وصف الصورة'],
 chooseImage:['Choose image','اختيار صورة'],up:['Move up','لفوق'],down:['Move down','لتحت'],del:['Delete','حذف'],done:['Done','تم'],drag:['Drag to reorder','اسحب للترتيب'],
-deleted:['Block deleted','اتحذف العنصر'],undo:['Undo','تراجع'],moveTo:['Move to chapter','نقل لفصل'],moved:['Block moved','اتنقل العنصر'],
+deleted:['Block deleted','اتحذف العنصر'],undo:['Undo','تراجع'],
+status:['Chapter status','حالة الفصل'],not_started:['Not started','لم يبدأ'],in_progress:['In progress','تحت الكتابة'],completed:['Completed','مكتمل'],
+contents:['Contents','الفهرس'],withToc:['Include contents page','إضافة صفحة الفهرس'],paper:['Paper size','حجم الورق'],print:['Print or save PDF','طباعة أو حفظ PDF'],
+noPrint:['Printing is blocked in this preview. Open the app file in a browser.','الطباعة محجوبة في المعاينة دي. افتح ملف التطبيق في المتصفح.'],moveTo:['Move to chapter','نقل لفصل'],moved:['Block moved','اتنقل العنصر'],
 delChapter:['Delete chapter','حذف الفصل'],chapterDeleted:['Chapter deleted','اتحذف الفصل'],delBook:['Delete book','حذف الكتاب'],bookDeleted:['Book deleted','اتحذف الكتاب'],noBooks:['No books yet. Start with a new one.','مفيش كتب. ابدأ كتاب جديد.'],
 plain:['Plain text','نص عادي'],addTo:['Add to','الإضافة إلى'],preview:['Preview','معاينة'],add:['Add to chapter','إضافة للفصل'],cancel:['Cancel','إلغاء'],
 textHint:['A blank line starts a new paragraph.','السطر الفاضي بيبدأ فقرة جديدة.'],nothing:['Write or paste some content first.','اكتب أو الصق محتوى الأول.'],
@@ -168,7 +184,8 @@ function h(tag,props={},...kids){
 const btn=(label,onclick,props={})=>h('button',{type:'button',onclick,...props},label);
 
 const block=(type,text='')=>({id:uid(),type,text,src:''});
-const chapter=(title,blocks=[])=>({id:uid(),title,blocks});
+const STATUS={not_started:'○',in_progress:'◐',completed:'●'};
+const chapter=(title,blocks=[],status='not_started')=>({id:uid(),title,blocks,status});
 const newCover=(title,color='#2d47d6',pattern='none')=>({mode:'color',title,subtitle:'',author:'',color,pattern,ink:'#ffffff',font:'modern',align:'start',place:'top',src:'',x:50,y:50,zoom:100});
 const book=(cover,chapters)=>({id:uid(),cover,chapters});
 
@@ -177,7 +194,7 @@ let books=[
   book(newCover('دفتر القراءة','#0f7b6c','dots'),[chapter('الفصل الأول',[block('paragraph','اقرأ النص مرة، وبعدين دوّن الكلمات الجديدة.'),block('list','كلمة جديدة\nمعناها\nمثال عليها')])]),
   book(newCover('Quick reference','#8a3b5c','frame'),[chapter('Tables',[block('table','Term | Meaning\nRTL | Right to left\nLTR | Left to right')])])
 ];
-let view='library', bk=books[0], ch=bk.chapters[0], sel=null, draft=null, dirty=false, toastTimer;
+let view='library', bk=books[0], ch=bk.chapters[0], sel=null, draft=null, dirty=false, toastTimer, paper='A4';
 let db=null, stored=0, edits=0, state='sSaved', saveTimer, saving=false, locked=false;
 
 function toast(msg,action){
@@ -247,11 +264,11 @@ function parseProject(raw){
     if(d.app!=='book-maker'||d.version!==1)fail();
     return arr(d.books).map(b=>{
       const c=b.cover, chapters=arr(b.chapters).map(x=>chapter(str(x.title),arr(x.blocks).map(k=>
-        ({...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)}))));
+        ({...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)})),one(x.status??'not_started',...Object.keys(STATUS))));
       if(!chapters.length)fail();
-      return book({mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
+      return {...book({mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
         pattern:one(c.pattern,'none','lines','dots','frame'),ink:hex(c.ink),font:one(c.font,'modern','classic'),align:one(c.align,'start','center'),
-        place:one(c.place,'top','middle','bottom'),src:src(c.src),x:num(c.x,0,100),y:num(c.y,0,100),zoom:num(c.zoom,100,250)},chapters);
+        place:one(c.place,'top','middle','bottom'),src:src(c.src),x:num(c.x,0,100),y:num(c.y,0,100),zoom:num(c.zoom,100,250)},chapters),toc:b.toc===true};
     });
   }catch{fail()}
 }
@@ -375,11 +392,13 @@ const views={
   editor:()=>[
     head(bk.cover.title||t('untitled'),btn(t('editCover'),()=>go('cover')),btn(t('addContent'),importDialog),btn(t('read'),()=>go('reader'),{className:'primary'})),
     h('div',{className:'work'},
-      h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true',dir:'auto'})),
+      h('div',{className:'chapters'},bk.chapters.map(c=>btn([h('span',{title:t(c.status||'not_started'),'aria-label':t(c.status||'not_started')},STATUS[c.status||'not_started']+' '),h('bdi',{},c.title||t('chapter'))],()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true'})),
         btn('＋ '+t('newChapter'),()=>{ch=chapter(t('chapter')+' '+(bk.chapters.length+1));bk.chapters.push(ch);sel=null;touch();render()})),
       h('div',{},h('article',{className:'page editing'},
           h('input',{value:ch.title,dir:'auto','aria-label':t('chapterTitle'),style:'font:700 28px var(--serif);border:0;margin-bottom:20px',
-            oninput:e=>{ch.title=e.target.value;touch();const tab=$('.chapters [aria-current]');tab.textContent=ch.title||t('chapter')}}),
+            oninput:e=>{ch.title=e.target.value;touch();$('.chapters [aria-current] bdi').textContent=ch.title||t('chapter')}}),
+          h('label',{style:'font:600 13px var(--sans);max-width:200px;margin-bottom:20px'},t('status'),h('select',{id:'status',onchange:e=>{ch.status=e.target.value;touch();render()}},
+            Object.keys(STATUS).map(k=>h('option',{value:k,selected:k===(ch.status||'not_started')},t(k))))),
           ch.blocks.length?ch.blocks.map(blockEl):h('div',{className:'empty'},t('empty'))),
         bk.chapters.length>1&&h('div',{className:'adder'},btn(t('delChapter'),()=>{const book=bk;drop(book.chapters,ch,t('chapterDeleted'),n=>ch=book.chapters[Math.max(0,n-1)])},{className:'danger'})),
         h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image'].map(type=>btn('＋ '+t(type),()=>{const b=block(type);ch.blocks.push(b);sel=b.id;touch();render();$('.block.on textarea').focus()})))))],
@@ -405,11 +424,30 @@ const views={
         seg('place',[['top','top'],['middle','middle'],['bottom','bottom']])))];
   },
   reader:()=>[
-    head(bk.cover.title||t('untitled'),btn(t('edit'),()=>go('editor'))),
+    head(bk.cover.title||t('untitled'),btn(t('edit'),()=>go('editor')),btn(t('print'),printBook,{className:'primary'})),
+    h('div',{className:'row',style:'margin-bottom:20px'},
+      h('label',{style:'display:flex;align-items:center;gap:8px'},h('input',{type:'checkbox',id:'toc',checked:!!bk.toc,onchange:e=>{bk.toc=e.target.checked;touch()}}),t('withToc')),
+      h('select',{id:'paper','aria-label':t('paper'),style:'width:auto',onchange:e=>paper=e.target.value},['A4','A5'].map(v=>h('option',{value:v,selected:v===paper},v)))),
     h('div',{className:'work'},
       h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;render()},{'aria-current':c===ch&&'true',dir:'auto'}))),
       h('article',{className:'page'},h('h2',{dir:'auto'},ch.title),ch.blocks.map(b=>h('div',{className:'block'},blockBody(b)))))]
 };
+
+// ponytail: browser print only, and no page numbers in the contents (CSS cannot compute them in Chromium);
+// use a pagination engine when numbered contents or exact page preview is needed.
+function buildPrint(){
+  $('#print').replaceChildren(
+    h('style',{},`@page{size:${paper};margin:18mm}`),
+    h('section',{},coverEl(bk.cover)),
+    bk.toc?h('section',{className:'page'},h('h2',{},t('contents')),h('ol',{},bk.chapters.map(c=>h('li',{dir:'auto'},c.title||t('chapter'))))):'',
+    ...bk.chapters.map(c=>h('section',{className:'page'},h('h2',{dir:'auto'},c.title),c.blocks.map(b=>h('div',{className:'block'},blockBody(b))))));
+}
+function printBook(){
+  if(window.claude?.use)return toast(t('noPrint'));
+  buildPrint();
+  // wait for embedded images, otherwise they can print blank
+  Promise.all([...document.querySelectorAll('#print img')].map(i=>i.decode().catch(()=>{}))).then(()=>print());
+}
 
 // Returns blocks, or throws a message the user can act on. Input is untrusted.
 function parseImport(raw,mode){
@@ -482,6 +520,9 @@ if(location.search==='?selftest'){
   for(const bad of ['{','{}',projectJson(sample).replace('"src":""','"src":"https://x.test/a.png"'),projectJson(sample).replace('#ffffff','red')]){
     let threw=false; try{parseProject(bad)}catch{threw=true} console.assert(threw,'should reject project');
   }
+  sample[0].toc=true; sample[0].chapters[0].status='completed';
+  const back=parseProject(projectJson(sample))[0]; console.assert(back.toc&&back.chapters[0].status==='completed','status and toc round trip');
+  console.assert(parseProject(projectJson(sample).replace(',"status":"completed"','').replace(',"toc":true',''))[0].chapters[0].status==='not_started','old files');
   console.log('selftest done');
 }
 </script>
