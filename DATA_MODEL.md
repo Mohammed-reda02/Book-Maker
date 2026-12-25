@@ -246,3 +246,75 @@
 ## تنبيه إصدار — الاتجاه الحالي v2
 
 المواصفة الحالية للمنتج ونموذج البيانات هي [PRODUCT_VISION_V2.md](PRODUCT_VISION_V2.md). النموذج القديم أدناه محفوظ كمرجع تاريخي، ولا يعني أن Book Maker سيبني محرر صفحات احترافيًا كاملًا. النموذج الحالي يجب أن يمثل كتابًا بغلاف وصفحات وفصول اختيارية وعناصر محتوى مرنة (نصوص وصور وبطاقات وبنرات وصناديق معلومات)، مع Theme/Template وتعديلات تخطيط متجاوبة. يحتفظ بمصدر محتوى واحد ومعرفات ثابتة، ويضيف تنسيقًا تلقائيًا ومراجعة اقتراحات AI قبل تطبيقها.
+
+
+## 10. نموذج بيانات المصادر والنسخ والبحث والملاحظات
+
+> إضافة تصميمية إلى النموذج الحالي. الحقول التالية مفاهيمية، وتحتاج مراجعة واعتمادًا نهائيًا قبل تثبيت Schema Version 1 أو بدء الترحيل البرمجي.
+
+### Source — مصدر المحتوى
+- `id`: معرّف ثابت.
+- `assetId`: مرجع إلى الملف الأصلي المخزن مرة واحدة.
+- `sourceType`: image / imported_text / json / attachment.
+- `createdAt`, `updatedAt`, `originalName`, `mimeType`, `size`, `checksum`.
+- `extractionMetadata`: اللغة والطريقة والتاريخ وإعدادات OCR.
+- `status`: linked / unused / missing / review_required / superseded / archived.
+
+### Source Link — رابط المصدر بالمحتوى
+- `id`, `sourceId`, `blockId`.
+- `location`: رقم صفحة المصدر أو إحداثيات/منطقة النص عند توفرها.
+- `extractedTextVersionId`: نسخة النص الناتجة عن الاستخراج.
+- لا تعتمد العلاقة على رقم صفحة مطبوع داخل الكتاب؛ بل على معرّفات ثابتة.
+
+### OCR Result — نتيجة OCR
+- `id`, `sourceId`, `createdAt`, `language`, `layoutMode`, `rawText`, `confidenceData` عند توفر بيانات موثوقة.
+- تحفظ النتائج المتعاقبة بدل استبدال النص المصحح.
+- يمكن مقارنة نتيجة جديدة بالنص المعتمد، وتطبيق الفروق بعد مراجعة المستخدم.
+
+### Backup Manifest — بيان النسخة الاحتياطية
+- `backupId`, `bookId`, `createdAt`, `appVersion`, `schemaVersion`.
+- قائمة الملفات والأحجام والبصمات checksums.
+- عدد الفصول والصفحات والأصول كمعلومات معاينة.
+- سبب النسخة: scheduled / before_close / before_import / before_restore / manual.
+- يجب التحقق من البيان وكل ملف قبل قبول النسخة.
+
+### Restore Transaction — عملية الاستعادة
+- `id`, `targetBookId`, `backupId`, `mode`: replace / new_book.
+- `safetyBackupId`, `startedAt`, `completedAt`, `status`.
+- حالات مثل: inspecting / safety_backup / staging / replacing / verifying / completed / rolled_back / failed.
+- لا تُنفذ عملية Replace قبل نجاح نسخة الأمان وفحص النسخة المستوردة.
+- عند الفشل يجب إبقاء الحالة السابقة والنسخ السليمة دون حذف.
+
+### Search Index — فهرس البحث
+- فهرس محلي مشتق من النصوص والعناوين والبطاقات والجداول والقوائم ونصوص OCR والملاحظات.
+- كل نتيجة تشير إلى `bookId`, `chapterId`, `blockId` ومعرّف نطاق النص عند توفره.
+- الفهرس قابل لإعادة البناء ولا يمثل المصدر الأساسي للمحتوى.
+- تحديث تدريجي عند تعديل العناصر وإعادة بناء آمنة عند التلف.
+
+### Annotation — التظليل والملاحظة
+- `id`, `kind`: highlight / note / question / definition / idea / bookmark.
+- `targetBlockId`, `textAnchor` أو نطاق ثابت داخل العنصر.
+- `color`, `body`, `groupId`, `tags`, `createdAt`, `updatedAt`.
+- لا يعتمد الربط على رقم الصفحة وحده.
+- حالة الرابط قد تكون active أو needs_review أو orphaned؛ لا تحذف الملاحظة بصمت عند تعذر مطابقة النص.
+
+### Annotation Group — مجموعة الملاحظات
+- `id`, `name`, `color`, `sortOrder`, `createdAt`.
+- الملاحظة يمكن أن تنتقل بين المجموعات دون تغيير النص الأصلي.
+
+### Reading History — سجل القراءة
+- `bookId`, `lastLocation` بمرجع إلى الفصل والعنصر والموضع.
+- `readingMode`, `zoom`, `viewPreferences`, `updatedAt`.
+- منفصل عن محتوى الكتاب ويمكن مسحه دون حذف الكتاب أو الملاحظات.
+
+### Summary / Review Item — ملخص وعنصر مراجعة
+- `id`, `kind`: summary / key_point / vocabulary / question / quiz_item.
+- `content`, `sourceRefs` إلى العناصر الأصلية، `createdAt`, `updatedAt`, `reviewStatus`.
+- العناصر المولدة قابلة للتحرير والمراجعة والحذف، ولا تستبدل المحتوى الأصلي.
+
+### قواعد سلامة إضافية
+1. ملفات المصدر تحفظ مرة واحدة، وتستخدم مراجع Assets ثابتة.
+2. حذف عنصر لا يحذف Asset أو Source مستخدمًا في موضع آخر.
+3. فهرس البحث والملخصات بيانات مشتقة قابلة لإعادة البناء؛ لا تحل محل المحتوى الأساسي.
+4. الملاحظات ونتائج OCR وروابط المصادر وسجل القراءة تدخل في حزمة Project والنسخ الاحتياطية بحسب اختيار المستخدم وسياسة التصدير.
+5. كل عملية استعادة أو تحديث مصدر تنفذ بمعاملة قابلة للتحقق والتراجع قدر الإمكان.
