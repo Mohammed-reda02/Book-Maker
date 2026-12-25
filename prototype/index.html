@@ -120,7 +120,10 @@ h1{font-size:26px}
 'use strict';
 const T={ // key: [English, Arabic]
 library:['Library','المكتبة'],editor:['Editor','المحرر'],cover:['Cover','الغلاف'],reader:['Reader','القارئ'],
-myLibrary:['My library','مكتبتي'],session:['Your books are saved in this browser only. Clearing site data deletes them.','كتبك محفوظة في المتصفح ده بس. مسح بيانات الموقع بيمسحها.'],
+myLibrary:['My library','مكتبتي'],session:['Your books are saved in this browser only. Clearing site data deletes them, so export a copy.','كتبك محفوظة في المتصفح ده بس. مسح بيانات الموقع بيمسحها، فصدّر نسخة.'],
+exportAll:['Export all','تصدير الكل'],exportOne:['Export','تصدير'],importFile:['Import project','استيراد مشروع'],
+imported:['Books imported: ','الكتب المستوردة: '],badFile:['This is not a valid Book Maker project file.','الملف ده مش ملف مشروع Book Maker سليم.'],
+exported:['File exported','اتصدّر الملف'],exportFail:['The file was not exported.','الملف ما اتصدّرش.'],
 sSaved:['Saved','محفوظ'],sSaving:['Saving…','جاري الحفظ…'],sError:['Not saved','لم يُحفظ'],
 saveFail:['Could not save. Storage may be full or blocked. Keep this page open.','الحفظ فشل. ممكن المساحة مليانة أو محجوبة. سيب الصفحة مفتوحة.'],
 saveConflict:['Changed in another tab. Reload to get the latest version.','اتعدّل في تبويب تاني. حدّث الصفحة تاخد آخر نسخة.'],
@@ -136,7 +139,7 @@ delChapter:['Delete chapter','حذف الفصل'],chapterDeleted:['Chapter delet
 plain:['Plain text','نص عادي'],addTo:['Add to','الإضافة إلى'],preview:['Preview','معاينة'],add:['Add to chapter','إضافة للفصل'],cancel:['Cancel','إلغاء'],
 textHint:['A blank line starts a new paragraph.','السطر الفاضي بيبدأ فقرة جديدة.'],nothing:['Write or paste some content first.','اكتب أو الصق محتوى الأول.'],
 badJson:['Invalid JSON: ','JSON غير صالح: '],badShape:['Expected an object with a "content" array.','لازم يكون object فيه مصفوفة "content".'],badItem:['Unsupported item number ','عنصر غير مدعوم رقم '],
-added:['Content added','اتضاف المحتوى'],tooBig:['File is too large (limit 5 MB).','الملف كبير (الحد 5 ميجا).'],badImage:['Choose a PNG, JPG, WebP or GIF image.','اختار صورة PNG أو JPG أو WebP أو GIF.'],
+added:['Content added','اتضاف المحتوى'],tooBig:['File is too large (limit 5 MB).','الملف كبير (الحد 5 ميجا).'],tooBig50:['Project file is over 50 MB. Export books one at a time.','ملف المشروع أكبر من 50 ميجا. صدّر الكتب واحد واحد.'],badImage:['Choose a PNG, JPG, WebP or GIF image.','اختار صورة PNG أو JPG أو WebP أو GIF.'],
 style:['Style','النمط'],colorStyle:['Colour','لون'],imageStyle:['Picture','صورة'],title:['Title','العنوان'],subtitle:['Subtitle','العنوان الفرعي'],author:['Author','المؤلف'],
 colour:['Background colour','لون الخلفية'],pattern:['Pattern','النقشة'],none:['None','بدون'],lines:['Lines','خطوط'],dots:['Dots','نقط'],frame:['Frame','إطار'],
 textColour:['Text colour','لون الكتابة'],font:['Font','الخط'],modern:['Modern','عصري'],classic:['Classic','كلاسيكي'],align:['Alignment','المحاذاة'],start:['Start','البداية'],center:['Centre','الوسط'],
@@ -223,6 +226,57 @@ async function load(){
   }
 }
 
+// Project file = the books as JSON, images inline.
+// ponytail: one JSON string with no checksums; move to a zip package when files grow or corruption must be detected.
+const MAX_PROJECT=50e6;
+const projectJson=list=>JSON.stringify({app:'book-maker',version:1,books:list});
+
+// The file is untrusted: build fresh objects from known fields only, reject anything else.
+function parseProject(raw){
+  const fail=()=>{throw new Error(t('badFile'))};
+  const str=v=>typeof v==='string'?v:fail(), arr=v=>Array.isArray(v)?v:fail();
+  const one=(v,...ok)=>ok.includes(v)?v:fail(), num=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max?v:fail();
+  const hex=v=>/^#[0-9a-f]{6}$/i.test(v)?v:fail();
+  // only embedded images: no remote URLs, nothing that can break out of CSS url("")
+  const src=v=>v===''||/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/]*=*$/i.test(str(v))?v:fail();
+  try{
+    const d=JSON.parse(raw);
+    if(d.app!=='book-maker'||d.version!==1)fail();
+    return arr(d.books).map(b=>{
+      const c=b.cover, chapters=arr(b.chapters).map(x=>chapter(str(x.title),arr(x.blocks).map(k=>
+        ({...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)}))));
+      if(!chapters.length)fail();
+      return book({mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
+        pattern:one(c.pattern,'none','lines','dots','frame'),ink:hex(c.ink),font:one(c.font,'modern','classic'),align:one(c.align,'start','center'),
+        place:one(c.place,'top','middle','bottom'),src:src(c.src),x:num(c.x,0,100),y:num(c.y,0,100),zoom:num(c.zoom,100,250)},chapters);
+    });
+  }catch{fail()}
+}
+
+async function exportBooks(list,name){
+  const data=projectJson(list), filename=(name.replace(/[^\p{L}\p{M}\p{N} _-]/gu,'').trim()||'book')+'.json';
+  if(new Blob([data]).size>MAX_PROJECT)return toast(t('tooBig50')); // never write a file we would refuse to import
+  try{
+    // inside a claude.ai artifact, page-started downloads are blocked; use its downloads capability
+    const host=window.claude?.use&&await window.claude.use('downloads');
+    if(host)await host.save({filename,data});
+    else{
+      const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+      h('a',{href:url,download:filename}).click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    toast(t('exported'));
+  }catch(e){console.warn(e);toast(t('exportFail'))}
+}
+
+// Import only ever adds books; it never replaces existing ones.
+function importProject(input){
+  const f=input.files[0]; input.value=''; if(!f)return;
+  if(f.size>MAX_PROJECT)return toast(t('tooBig50'));
+  f.text().then(raw=>{
+    const added=parseProject(raw); books.unshift(...added); touch(); go('library'); toast(t('imported')+added.length);
+  }).catch(e=>{console.warn(e);toast(t('badFile'))});
+}
+
 function coverEl(c){
   const img=c.mode==='image'&&c.src;
   const art=h('div',{className:'art '+(img||c.pattern==='frame'?'':c.pattern)});
@@ -304,10 +358,16 @@ const head=(title,...actions)=>h('div',{className:'head'},h('h1',{dir:'auto'},ti
 const views={
   library:()=>[
     h('div',{className:'head'},h('div',{},h('h1',{},t('myLibrary')),h('p',{className:'muted'},t('session'))),
-      btn('＋ '+t('newBook'),()=>{bk=book(newCover(''),[chapter(t('chapter')+' 1')]);books.unshift(bk);ch=bk.chapters[0];touch();go('cover')},{className:'primary'})),
+      h('div',{className:'row'},
+        h('input',{type:'file',id:'projectFile',accept:'.json,application/json',hidden:true,onchange:e=>importProject(e.target)}),
+        btn(t('importFile'),()=>$('#projectFile').click()),
+        btn(t('exportAll'),()=>exportBooks(books,'book-maker-library'),{disabled:!books.length}),
+        btn('＋ '+t('newBook'),()=>{bk=book(newCover(''),[chapter(t('chapter')+' 1')]);books.unshift(bk);ch=bk.chapters[0];touch();go('cover')},{className:'primary'}))),
     books.length?h('div',{className:'shelf'},books.map(b=>h('div',{},btn([coverEl(b.cover),h('b',{},h('bdi',{},b.cover.title||t('untitled'))),h('small',{},t('chapterCount')+b.chapters.length)],
       ()=>{bk=b;ch=b.chapters[0];go('editor')},{className:'book'}),
-      btn(t('delBook'),()=>drop(books,b,t('bookDeleted'),()=>{if(bk===b){bk=books[0]||null;ch=bk&&bk.chapters[0]}}),{className:'danger',style:'margin-top:8px;font-size:13px'}))))
+      h('div',{className:'row',style:'margin-top:8px;font-size:13px'},
+        btn(t('exportOne'),()=>exportBooks([b],b.cover.title||'book')),
+        btn(t('delBook'),()=>drop(books,b,t('bookDeleted'),()=>{if(bk===b){bk=books[0]||null;ch=bk&&bk.chapters[0]}}),{className:'danger'})))))
     :h('div',{className:'empty'},t('noBooks'))],
   editor:()=>[
     head(bk.cover.title||t('untitled'),btn(t('editCover'),()=>go('cover')),btn(t('addContent'),importDialog),btn(t('read'),()=>go('reader'),{className:'primary'})),
@@ -408,6 +468,11 @@ if(location.search==='?selftest'){
   console.assert(parseImport('{"content":[{"type":"list","items":["x","y"]}]}','json')[0].text==='x\ny','list items');
   for(const bad of ['','{','{"content":[{"type":"script","text":"x"}]}','{"content":[null]}']){
     let threw=false; try{parseImport(bad,'json')}catch{threw=true} console.assert(threw,'should reject '+bad);
+  }
+  const sample=[book(newCover('T'),[chapter('c',[block('paragraph','x')])])];
+  console.assert(parseProject(projectJson(sample))[0].chapters[0].blocks[0].text==='x','project round trip');
+  for(const bad of ['{','{}',projectJson(sample).replace('"src":""','"src":"https://x.test/a.png"'),projectJson(sample).replace('#ffffff','red')]){
+    let threw=false; try{parseProject(bad)}catch{threw=true} console.assert(threw,'should reject project');
   }
   console.log('selftest done');
 }
