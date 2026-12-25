@@ -2,86 +2,415 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f5f4f0">
-<title>Book Maker — UI Prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8">
+<title>Book Maker</title>
+<meta name="claude:search" content="A bilingual English and Arabic book maker prototype. Arrange chapters from editable blocks, design a cover, import text or JSON, and read the result. Modern light interface with a bookshelf library.">
 <style>
-:root{--bg:#f5f4f0;--panel:#fff;--ink:#20231f;--muted:#777d75;--line:#e7e8e1;--accent:#557a68;--accent-soft:#e9f0eb;--warm:#f3eee5;--shadow:0 14px 40px #25291e0c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}aside{background:#fbfbf8;border-inline-end:1px solid var(--line);padding:25px 17px;display:flex;flex-direction:column;gap:25px}.brand{display:flex;align-items:center;gap:11px;padding:0 9px}.logo{width:36px;height:36px;border-radius:12px;background:var(--accent);color:white;display:grid;place-items:center;font-weight:800}.brand strong{font-size:17px;letter-spacing:-.4px}.brand small{display:block;color:var(--muted);font-size:11px}.nav{display:grid;gap:6px}.nav button{border:0;background:transparent;text-align:start;padding:11px 12px;border-radius:10px;color:#60665f;display:flex;align-items:center;gap:12px}.nav button.active,.nav button:hover{background:var(--accent-soft);color:#345b47}.nav .ico{width:20px;text-align:center;font-size:17px}.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:12px;padding-inline:9px}.main{min-width:0}.topbar{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;background:#f9f8f5d9}.crumb{color:var(--muted);font-size:13px}.top-actions{display:flex;align-items:center;gap:10px}.lang,.ghost,.primary,.soft{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:white;color:var(--ink)}.lang{font-weight:700;min-width:54px}.primary{background:var(--accent);border-color:var(--accent);color:white;font-weight:650}.soft{background:var(--accent-soft);border-color:transparent;color:#345b47}.content{max-width:1160px;margin:0 auto;padding:34px}.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:25px}.eyebrow{text-transform:uppercase;letter-spacing:1.5px;font-size:10px;color:var(--accent);font-weight:800}.page-head h1{margin:5px 0 3px;font-size:30px;letter-spacing:-1px}.sub{margin:0;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}.stat,.book,.panel,.chapter,.reader-sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.stat{padding:17px 19px}.stat span{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:4px}.books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.book{padding:15px;cursor:pointer;transition:transform .18s,border-color .18s}.book:hover{transform:translateY(-3px);border-color:#b7c9bd}.cover{height:150px;border-radius:11px;margin-bottom:14px;padding:17px;display:flex;flex-direction:column;justify-content:space-between;color:#304b3c;background:linear-gradient(145deg,#dce8df,#eff1e8)}.cover.c2{background:linear-gradient(145deg,#eadfce,#f6efe5);color:#6b5339}.cover.c3{background:linear-gradient(145deg,#dfe3ef,#f0f1f7);color:#48526c}.cover small{font-size:10px;letter-spacing:1.4px;text-transform:uppercase}.cover b{font:600 22px/1.15 Georgia,serif;max-width:180px}.book h3{margin:0 0 3px;font-size:15px}.book p{margin:0;color:var(--muted);font-size:12px}.book-meta{display:flex;justify-content:space-between;margin-top:14px;color:var(--muted);font-size:11px}.workspace{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}.panel{padding:18px}.panel h3{margin:0 0 14px;font-size:14px}.chapter-list{display:grid;gap:7px}.chapter{padding:11px 12px;border-radius:10px;box-shadow:none;display:flex;justify-content:space-between;align-items:center;font-size:13px}.chapter.selected{background:var(--accent-soft);border-color:#c9d9ce;color:#315842}.chapter small{color:var(--muted)}.editor{min-width:0}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.toolbar button{border:1px solid var(--line);background:white;border-radius:9px;padding:8px 11px;color:#596159;font-size:12px}.editor-card{padding:22px}.editor-card h2{margin:0 0 5px;font-size:21px}.hint{font-size:12px;color:var(--muted);margin:0 0 18px}.tabs{display:flex;gap:5px;background:#f1f2ed;padding:4px;border-radius:11px;width:max-content;margin-bottom:14px}.tabs button{border:0;border-radius:8px;background:transparent;padding:8px 14px;color:var(--muted);font-size:12px}.tabs button.active{background:white;color:var(--ink);box-shadow:0 1px 4px #00000010}.field-label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}.field{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;color:var(--ink);outline:none}.field:focus{border-color:#8ba995;box-shadow:0 0 0 3px #557a6815}textarea.field{resize:vertical;min-height:180px;line-height:1.65}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.validation{font-size:12px;margin-top:9px;min-height:18px}.preview{margin-top:17px;border-top:1px solid var(--line);padding-top:16px}.preview h3{margin:0 0 7px;font:600 18px Georgia,serif}.preview p{margin:0;color:#555e55;white-space:pre-wrap;font-size:13px}.reader-sheet{max-width:700px;margin:0 auto;padding:55px 60px;min-height:430px}.reader-sheet .chapter-kicker{font-size:10px;letter-spacing:1.6px;color:var(--accent);text-transform:uppercase}.reader-sheet h2{font:600 34px/1.15 Georgia,serif;margin:12px 0}.reader-sheet p{font:16px/1.9 Georgia,serif;color:#4f554f}.hidden{display:none!important}.toast{position:fixed;bottom:22px;inset-inline-end:22px;background:#263b30;color:white;padding:11px 16px;border-radius:11px;box-shadow:var(--shadow);font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}[dir=rtl] .nav button{text-align:right}[dir=rtl] .topbar{direction:rtl}@media(max-width:900px){.app{grid-template-columns:74px minmax(0,1fr)}aside{padding:20px 9px;align-items:center}.brand{padding:0}.brand-copy,.nav .nav-label,.side-bottom{display:none}.nav{width:100%}.nav button{justify-content:center;padding:12px 5px}.workspace{grid-template-columns:1fr}.chapters-panel{display:none}.books{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.app{display:block}aside{position:sticky;top:0;z-index:4;height:60px;flex-direction:row;justify-content:space-between;border:0;border-bottom:1px solid var(--line);padding:8px 13px}.brand-copy{display:block}.brand{gap:8px}.logo{width:33px;height:33px}.nav{display:flex;width:auto;gap:2px}.nav button{padding:8px}.nav .nav-label{display:none}.topbar{height:54px;padding:0 16px}.content{padding:23px 16px}.page-head{align-items:flex-start;flex-direction:column}.page-head h1{font-size:26px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:20px}.stat span{font-size:10px}.books{grid-template-columns:1fr 1fr;gap:10px}.cover{height:115px;padding:12px}.cover b{font-size:17px}.book{padding:10px}.book-meta{font-size:10px}.reader-sheet{padding:32px 24px}.reader-sheet h2{font-size:27px}}
+:root{--bg:#f5f6f8;--paper:#fff;--ink:#172033;--muted:#616b7d;--line:#e0e4ea;--blue:#2d47d6;--blue-soft:#ebeefc;--red:#c93640;
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;--serif:"Iowan Old Style",Palatino,Georgia,"Noto Naskh Arabic",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:7px 14px;min-height:40px}
+button:hover{border-color:var(--blue)}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.danger{color:var(--red)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:calc(10px + env(safe-area-inset-top)) 24px 10px;background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:17px;white-space:nowrap}
+.brand i{width:18px;height:26px;background:var(--blue);border-radius:2px 5px 5px 2px;box-shadow:inset 4px 0 #0003}
+nav{display:flex;gap:4px;flex:1}
+nav button{border:0;background:none;color:var(--muted)}
+nav button[aria-current]{background:var(--blue-soft);color:var(--blue);font-weight:650}
+main{max-width:1120px;margin:auto;padding:32px 24px 120px}
+h1{font-size:32px;line-height:1.25;margin:0;letter-spacing:-.02em}
+[lang=ar] h1{letter-spacing:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted);margin:4px 0 0}
+/* shelf */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:36px 28px}
+.book{border:0;background:none;padding:0;text-align:start;display:block;width:100%}
+.book .cover{transition:transform .2s;box-shadow:0 2px 3px #17203326,0 18px 28px -12px #17203355}
+.book:hover .cover{transform:translateY(-6px)}
+.book b{display:block;margin-top:14px}
+.book small{color:var(--muted)}
+/* cover: scales with its own width */
+.cover{container-type:inline-size;position:relative;aspect-ratio:2/3;border-radius:3px 9px 9px 3px;overflow:hidden;background:#2d47d6 center/cover;color:#fff;width:100%}
+.cover::after{content:"";position:absolute;inset-block:0;left:0;width:7%;background:linear-gradient(90deg,#0004,#0000 45%,#fff3 60%,#0000)}
+.cover .art{position:absolute;inset:0;background-size:cover}
+.cover .txt{position:absolute;inset:0;display:flex;flex-direction:column;padding:11cqw 10cqw 9cqw 13cqw;gap:3cqw;overflow-wrap:anywhere}
+.cover .t{font-size:13cqw;font-weight:750;line-height:1.2}
+.cover .s{font-size:6cqw;opacity:.9}
+.cover .a{font-size:6cqw;margin-top:auto}
+.lines{background-image:repeating-linear-gradient(135deg,#ffffff1f 0 2px,#0000 2px 14px)}
+.dots{background-image:radial-gradient(#ffffff40 2px,#0000 2.5px);background-size:18px 18px!important}
+.frame::before{content:"";position:absolute;inset:5cqw 5cqw 5cqw 9cqw;border:1px solid currentColor;opacity:.6}
+/* editor */
+.work{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
+.chapters{display:grid;gap:4px;position:sticky;top:80px}
+.chapters button{text-align:start;border:0;background:none}
+.chapters button[aria-current]{background:var(--paper);box-shadow:inset 3px 0 var(--blue);font-weight:650}
+[dir=rtl] .chapters button[aria-current]{box-shadow:inset -3px 0 var(--blue)}
+.page{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:56px clamp(20px,6vw,68px);max-width:720px;width:100%;margin:auto;min-height:480px;font:17px/1.85 var(--serif);box-shadow:0 20px 40px -28px #17203350}
+.page h2{font-size:32px;line-height:1.3;margin:0 0 24px}
+.page h3{font-size:22px;margin:0}
+.block{position:relative;margin-bottom:12px;padding:6px 10px;border-radius:8px;border:1px solid transparent;overflow-wrap:anywhere}
+.editing .block:hover{border-color:var(--line)}
+.block.on{border-color:var(--blue)!important}
+.block p,.block blockquote{margin:0;white-space:pre-wrap}
+.block .card{background:var(--blue-soft);border-radius:10px;padding:16px 20px;white-space:pre-wrap}
+.block blockquote{border-inline-start:4px solid var(--blue);padding-inline-start:18px;font-style:italic}
+.block ul{margin:0;padding-inline-start:24px}
+.block table{width:100%;border-collapse:collapse}
+.block td{border:1px solid var(--line);padding:6px 10px;text-align:start}
+.block img{max-width:100%;display:block;margin:auto;border-radius:6px}
+.block figure{margin:0;text-align:center}
+.tools{font:14px/1.5 var(--sans);margin-top:10px;display:grid;gap:8px}
+.handle{cursor:grab;user-select:none;padding:0 8px;color:var(--muted)}
+.adder{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:16px auto 0;max-width:720px}
+.empty{color:var(--muted);text-align:center;padding:60px 0;font-family:var(--sans)}
+/* forms */
+label{display:grid;gap:4px;font-weight:600;font-size:13px}
+input:not([type=range]):not([type=color]),textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+textarea{min-height:90px;resize:vertical}
+dialog{border:0;border-radius:14px;width:min(560px,94vw);padding:24px;box-shadow:0 30px 80px #17203355}
+dialog::backdrop{background:#17203380}
+dialog form,.fields{display:grid;gap:14px}
+.studio{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:48px;align-items:start}
+.stage{position:sticky;top:90px}
+.stage .cover{box-shadow:0 30px 60px -20px #17203370}
+.swatch{width:40px;height:40px;border-radius:50%;padding:0;border:3px solid var(--paper);box-shadow:0 0 0 1px var(--line)}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#toast{position:fixed;inset-inline-start:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;display:flex;gap:14px;align-items:center;z-index:9;max-width:92vw}
+[dir=rtl] #toast{transform:translateX(50%)}
+#toast button{background:none;color:#fff;border-color:#fff6}
+@media(max-width:760px){
+header{gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;justify-content:space-between}
+nav{position:fixed;inset:auto 0 0 0;background:var(--paper);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;padding:6px 2px;font-size:13px}
+main{padding:20px 14px 120px}
+h1{font-size:26px}
+.work,.studio{grid-template-columns:minmax(0,1fr);gap:20px}
+.chapters{position:static;display:flex;overflow-x:auto}
+.chapters button{white-space:nowrap}
+.stage{position:static;width:min(230px,70%);margin:auto}
+.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px}
+.page{padding:28px 14px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-<aside>
-  <div class="brand"><div class="logo">B</div><div class="brand-copy"><strong>Book Maker</strong><small data-i18n="tagline">Your ideas, beautifully arranged</small></div></div>
-  <nav class="nav" aria-label="Main navigation">
-    <button class="active" data-page="library"><span class="ico">▦</span><span class="nav-label" data-i18n="library">Library</span></button>
-    <button data-page="editor"><span class="ico">✎</span><span class="nav-label" data-i18n="editor">Editor</span></button>
-    <button data-page="reader"><span class="ico">▤</span><span class="nav-label" data-i18n="reader">Reader</span></button>
-    <button data-page="settings"><span class="ico">⚙</span><span class="nav-label" data-i18n="settings">Settings</span></button>
-  </nav>
-  <div class="side-bottom" data-i18n="local">Local-first · Your books stay on this device</div>
-</aside>
-<main class="main">
-  <header class="topbar"><div class="crumb" id="breadcrumb">Workspace / Library</div><div class="top-actions"><button class="lang" id="languageBtn" aria-label="Switch language">عربي</button><button class="ghost" id="backupBtn" data-i18n="backup">Backup</button></div></header>
-  <section class="content" id="libraryPage">
-    <div class="page-head"><div><div class="eyebrow" data-i18n="workspace">YOUR WORKSPACE</div><h1 data-i18n="myLibrary">My Library</h1><p class="sub" data-i18n="librarySub">Pick up where you left off, or start something new.</p></div><button class="primary" id="newBook" data-i18n="newBook">＋ New book</button></div>
-    <div class="stats"><div class="stat"><span data-i18n="books">Books</span><strong>03</strong></div><div class="stat"><span data-i18n="chapters">Chapters</span><strong>18</strong></div><div class="stat"><span data-i18n="recentEdit">Recently edited</span><strong data-i18n="today">Today</strong></div></div>
-    <div class="books">
-      <article class="book" data-open="editor"><div class="cover"><small>PERSONAL NOTES</small><b>Ideas &amp; Everyday Notes</b><small>BOOK · 2026</small></div><h3 data-i18n="book1">Ideas & Everyday Notes</h3><p data-i18n="book1sub">A collection of thoughts and useful notes.</p><div class="book-meta"><span>6 chapters</span><span>Edited today</span></div></article>
-      <article class="book" data-open="editor"><div class="cover c2"><small>LEARNING</small><b>German Reading Journal</b><small>STUDY · 2026</small></div><h3 data-i18n="book2">German Reading Journal</h3><p data-i18n="book2sub">Texts, vocabulary and reflections.</p><div class="book-meta"><span>8 chapters</span><span>Edited yesterday</span></div></article>
-      <article class="book" data-open="editor"><div class="cover c3"><small>REFERENCE</small><b>Quick Reference Guide</b><small>COLLECTION · 2026</small></div><h3 data-i18n="book3">Quick Reference Guide</h3><p data-i18n="book3sub">Organized information for quick access.</p><div class="book-meta"><span>4 chapters</span><span>Edited 3 days ago</span></div></article>
-    </div>
-  </section>
-  <section class="content hidden" id="editorPage">
-    <div class="page-head"><div><div class="eyebrow" data-i18n="editingBook">EDITING BOOK</div><h1 data-i18n="book1">Ideas & Everyday Notes</h1><p class="sub" data-i18n="editorSub">Organize your content chapter by chapter.</p></div><button class="primary" id="readBook" data-i18n="openReader">Open reader ↗</button></div>
-    <div class="workspace">
-      <div class="panel chapters-panel"><div class="row"><h3 data-i18n="bookStructure">Book structure</h3><button class="soft" id="addChapter">＋</button></div><div class="chapter-list" id="chapterList"><div class="chapter selected"><span>01 · Getting started</span><small>●</small></div><div class="chapter"><span>02 · Daily thoughts</span><small>●</small></div><div class="chapter"><span>03 · Useful ideas</span><small>○</small></div><div class="chapter"><span>04 · References</span><small>○</small></div></div></div>
-      <div class="editor">
-        <div class="toolbar"><button data-i18n="addText">＋ Add text</button><button data-i18n="addImage">▧ Add image</button><button data-i18n="addCard">▤ Add card</button><button data-i18n="format">Aa Format</button></div>
-        <div class="panel editor-card">
-          <h2 data-i18n="addContent">Add content</h2><p class="hint" data-i18n="addContentHint">Choose how you want to bring content into this chapter.</p>
-          <div class="tabs"><button class="active" data-mode="text" data-i18n="plainText">Plain Text</button><button data-mode="json">JSON</button></div>
-          <div id="textMode"><label class="field-label" for="textTitle" data-i18n="contentTitle">Title (optional)</label><input class="field" id="textTitle" placeholder="A new idea..." data-placeholder="titlePlaceholder"><label class="field-label" for="plainText" data-i18n="contentText">Your content</label><textarea class="field" id="plainText" placeholder="Write or paste your text here..."></textarea><div class="row" style="margin-top:12px"><span class="hint" data-i18n="textHint">Text in any language is supported.</span><button class="primary" id="addTextContent" data-i18n="addToChapter">Add to chapter</button></div></div>
-          <div id="jsonMode" class="hidden"><label class="field-label" for="jsonInput" data-i18n="jsonLabel">Paste structured JSON</label><textarea class="field" id="jsonInput" spellcheck="false">{
-  "title": "A new section",
-  "content": [
-    { "type": "heading", "text": "Introduction" },
-    { "type": "paragraph", "text": "Your text goes here." },
-    { "type": "quote", "text": "An important thought." }
-  ]
-}</textarea><div class="row" style="margin-top:10px"><span class="hint" data-i18n="jsonHint">We'll validate the structure before importing.</span><button class="soft" id="validateJson" data-i18n="validate">Validate JSON</button></div><div class="validation" id="jsonStatus" aria-live="polite"></div><button class="primary" id="importJson" disabled data-i18n="importContent">Import content</button></div>
-          <div class="preview"><div class="eyebrow" data-i18n="preview">LIVE PREVIEW</div><h3 id="previewTitle" data-i18n="previewTitle">Your content preview</h3><p id="previewBody" data-i18n="previewBody">Your imported or written content will appear here before you add it to the book.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="content hidden" id="readerPage"><div class="page-head"><div><div class="eyebrow" data-i18n="readingMode">READING MODE</div><h1 data-i18n="reader">Reader</h1><p class="sub" data-i18n="readerSub">A calm space for reading your book.</p></div><button class="ghost" id="backEditor" data-i18n="backEditor">← Back to editor</button></div><article class="reader-sheet"><div class="chapter-kicker">CHAPTER 01</div><h2 id="readerTitle">Getting started</h2><p id="readerBody">This is a sample reading page. Your chapters and content will be displayed here in a clean, distraction-free layout. The reading view is separate from editing, so your book remains comfortable to read on both small and large screens.</p></article></section>
-  <section class="content hidden" id="settingsPage"><div class="page-head"><div><div class="eyebrow" data-i18n="preferences">PREFERENCES</div><h1 data-i18n="settings">Settings</h1><p class="sub" data-i18n="settingsSub">Make Book Maker feel comfortable to use.</p></div></div><div class="panel" style="max-width:650px"><h3 data-i18n="language">Interface language</h3><p class="hint" data-i18n="languageHint">English is the default. You can switch to Arabic at any time.</p><button class="lang" id="settingsLanguage">عربي</button><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3 data-i18n="storage">Storage & privacy</h3><p class="hint" data-i18n="storageHint">Books are intended to stay on this device. Export backups regularly before clearing browser data or moving to another device.</p><span class="soft" data-i18n="localOnly">Local storage · No account required</span></div></section>
-</main>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<header>
+  <div class="brand"><i></i>Book Maker</div>
+  <nav id="nav"></nav>
+  <small id="save" role="status" style="margin-inline-start:auto;white-space:nowrap"></small>
+  <button id="lang"></button>
+</header>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
 <script>
-const translations={
-en:{tagline:"Your ideas, beautifully arranged",library:"Library",editor:"Editor",reader:"Reader",settings:"Settings",local:"Local-first · Your books stay on this device",backup:"Backup",workspace:"YOUR WORKSPACE",myLibrary:"My Library",librarySub:"Pick up where you left off, or start something new.",newBook:"＋ New book",books:"Books",chapters:"Chapters",recentEdit:"Recently edited",today:"Today",book1:"Ideas & Everyday Notes",book1sub:"A collection of thoughts and useful notes.",book2:"German Reading Journal",book2sub:"Texts, vocabulary and reflections.",book3:"Quick Reference Guide",book3sub:"Organized information for quick access.",editingBook:"EDITING BOOK",editorSub:"Organize your content chapter by chapter.",openReader:"Open reader ↗",bookStructure:"Book structure",addText:"＋ Add text",addImage:"▧ Add image",addCard:"▤ Add card",format:"Aa Format",addContent:"Add content",addContentHint:"Choose how you want to bring content into this chapter.",plainText:"Plain Text",contentTitle:"Title (optional)",titlePlaceholder:"A new idea...",contentText:"Your content",textHint:"Text in any language is supported.",addToChapter:"Add to chapter",jsonLabel:"Paste structured JSON",jsonHint:"We'll validate the structure before importing.",validate:"Validate JSON",importContent:"Import content",preview:"LIVE PREVIEW",previewTitle:"Your content preview",previewBody:"Your imported or written content will appear here before you add it to the book.",readingMode:"READING MODE",readerSub:"A calm space for reading your book.",backEditor:"← Back to editor",preferences:"PREFERENCES",settingsSub:"Make Book Maker feel comfortable to use.",language:"Interface language",languageHint:"English is the default. You can switch to Arabic at any time.",storage:"Storage & privacy",storageHint:"Books are intended to stay on this device. Export backups regularly before clearing browser data or moving to another device.",localOnly:"Local storage · No account required"},
-ar:{tagline:"رتّب أفكارك وكتبك ببساطة",library:"المكتبة",editor:"المحرر",reader:"القارئ",settings:"الإعدادات",local:"محلي أولًا · كتبك على جهازك",backup:"نسخة احتياطية",workspace:"مساحة العمل",myLibrary:"مكتبتي",librarySub:"كمّل من حيث توقفت أو ابدأ كتابًا جديدًا.",newBook:"＋ كتاب جديد",books:"الكتب",chapters:"الفصول",recentEdit:"آخر تعديل",today:"اليوم",book1:"أفكار وملاحظات يومية",book1sub:"مجموعة من الأفكار والملاحظات المفيدة.",book2:"دفتر القراءة الألمانية",book2sub:"نصوص ومفردات وتأملات.",book3:"دليل مرجعي سريع",book3sub:"معلومات منظمة للوصول السريع.",editingBook:"تعديل الكتاب",editorSub:"نظّم محتواك فصلًا بعد فصل.",openReader:"فتح القارئ ↗",bookStructure:"هيكل الكتاب",addText:"＋ إضافة نص",addImage:"▧ إضافة صورة",addCard:"▤ إضافة بطاقة",format:"Aa تنسيق",addContent:"إضافة محتوى",addContentHint:"اختار الطريقة اللي تحب تضيف بيها المحتوى للفصل.",plainText:"نص عادي",contentTitle:"العنوان (اختياري)",titlePlaceholder:"فكرة جديدة...",contentText:"المحتوى",textHint:"تقدر تكتب بأي لغة.",addToChapter:"إضافة للفصل",jsonLabel:"الصق JSON منظم",jsonHint:"هنفحص صحة البنية قبل الاستيراد.",validate:"فحص JSON",importContent:"استيراد المحتوى",preview:"معاينة مباشرة",previewTitle:"معاينة المحتوى",previewBody:"المحتوى اللي هتكتبه أو تستورده هيظهر هنا قبل إضافته للكتاب.",readingMode:"وضع القراءة",readerSub:"مساحة هادئة لقراءة كتابك.",backEditor:"← العودة للمحرر",preferences:"التفضيلات",settingsSub:"اضبط Book Maker بالطريقة المريحة ليك.",language:"لغة الواجهة",languageHint:"الإنجليزية هي اللغة الافتراضية، وتقدر تحول للعربية في أي وقت.",storage:"التخزين والخصوصية",storageHint:"المفترض إن كتبك تفضل على جهازك. صدّر نسخًا احتياطية بانتظام قبل مسح بيانات المتصفح أو تغيير الجهاز.",localOnly:"تخزين محلي · بدون حساب"}
+'use strict';
+const T={ // key: [English, Arabic]
+library:['Library','المكتبة'],editor:['Editor','المحرر'],cover:['Cover','الغلاف'],reader:['Reader','القارئ'],
+myLibrary:['My library','مكتبتي'],session:['Your books are saved in this browser only. Clearing site data deletes them.','كتبك محفوظة في المتصفح ده بس. مسح بيانات الموقع بيمسحها.'],
+sSaved:['Saved','محفوظ'],sSaving:['Saving…','جاري الحفظ…'],sError:['Not saved','لم يُحفظ'],
+saveFail:['Could not save. Storage may be full or blocked. Keep this page open.','الحفظ فشل. ممكن المساحة مليانة أو محجوبة. سيب الصفحة مفتوحة.'],
+saveConflict:['Changed in another tab. Reload to get the latest version.','اتعدّل في تبويب تاني. حدّث الصفحة تاخد آخر نسخة.'],
+loadFail:['Saved books could not be read. Saving is off so nothing gets overwritten.','تعذّر قراءة الكتب المحفوظة. الحفظ متوقف عشان مفيش حاجة تتمسح.'],
+newBook:['New book','كتاب جديد'],untitled:['Untitled book','كتاب بدون عنوان'],chapter:['Chapter','الفصل'],newChapter:['New chapter','فصل جديد'],chapterCount:['Chapters: ','الفصول: '],
+read:['Read','قراءة'],edit:['Edit','تعديل'],editCover:['Edit cover','تعديل الغلاف'],addContent:['Import text or JSON','إضافة نص أو JSON'],chapterTitle:['Chapter title','عنوان الفصل'],
+heading:['Heading','عنوان'],paragraph:['Paragraph','فقرة'],card:['Card','بطاقة'],quote:['Quote','اقتباس'],list:['List','قائمة'],table:['Table','جدول'],image:['Image','صورة'],
+empty:['This chapter is empty. Add a block below.','الفصل فاضي. ضيف عنصر من تحت.'],
+listHint:['One item per line','عنصر في كل سطر'],tableHint:['One row per line, cells separated by |','صف في كل سطر، والخلايا بينها |'],captionHint:['Caption','وصف الصورة'],
+chooseImage:['Choose image','اختيار صورة'],up:['Move up','لفوق'],down:['Move down','لتحت'],del:['Delete','حذف'],done:['Done','تم'],drag:['Drag to reorder','اسحب للترتيب'],
+deleted:['Block deleted','اتحذف العنصر'],undo:['Undo','تراجع'],moveTo:['Move to chapter','نقل لفصل'],moved:['Block moved','اتنقل العنصر'],
+delChapter:['Delete chapter','حذف الفصل'],chapterDeleted:['Chapter deleted','اتحذف الفصل'],delBook:['Delete book','حذف الكتاب'],bookDeleted:['Book deleted','اتحذف الكتاب'],noBooks:['No books yet. Start with a new one.','مفيش كتب. ابدأ كتاب جديد.'],
+plain:['Plain text','نص عادي'],addTo:['Add to','الإضافة إلى'],preview:['Preview','معاينة'],add:['Add to chapter','إضافة للفصل'],cancel:['Cancel','إلغاء'],
+textHint:['A blank line starts a new paragraph.','السطر الفاضي بيبدأ فقرة جديدة.'],nothing:['Write or paste some content first.','اكتب أو الصق محتوى الأول.'],
+badJson:['Invalid JSON: ','JSON غير صالح: '],badShape:['Expected an object with a "content" array.','لازم يكون object فيه مصفوفة "content".'],badItem:['Unsupported item number ','عنصر غير مدعوم رقم '],
+added:['Content added','اتضاف المحتوى'],tooBig:['File is too large (limit 5 MB).','الملف كبير (الحد 5 ميجا).'],badImage:['Choose a PNG, JPG, WebP or GIF image.','اختار صورة PNG أو JPG أو WebP أو GIF.'],
+style:['Style','النمط'],colorStyle:['Colour','لون'],imageStyle:['Picture','صورة'],title:['Title','العنوان'],subtitle:['Subtitle','العنوان الفرعي'],author:['Author','المؤلف'],
+colour:['Background colour','لون الخلفية'],pattern:['Pattern','النقشة'],none:['None','بدون'],lines:['Lines','خطوط'],dots:['Dots','نقط'],frame:['Frame','إطار'],
+textColour:['Text colour','لون الكتابة'],font:['Font','الخط'],modern:['Modern','عصري'],classic:['Classic','كلاسيكي'],align:['Alignment','المحاذاة'],start:['Start','البداية'],center:['Centre','الوسط'],
+place:['Title position','مكان العنوان'],top:['Top','أعلى'],middle:['Middle','وسط'],bottom:['Bottom','أسفل'],posX:['Horizontal crop','القص الأفقي'],posY:['Vertical crop','القص الرأسي'],zoom:['Zoom','تكبير'],
+save:['Save cover','حفظ الغلاف'],saved:['Cover updated','اتحدّث الغلاف']};
+
+let lang='en'; try{lang=localStorage.getItem('bm-lang')==='ar'?'ar':'en'}catch{}
+const t=k=>T[k][lang==='ar'?1:0];
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+// Small DOM helper. Text always goes in as text nodes, never as HTML.
+function h(tag,props={},...kids){
+  const el=document.createElement(tag);
+  for(const [k,v] of Object.entries(props)){
+    if(v===false||v==null)continue;
+    if(k.startsWith('on'))el.addEventListener(k.slice(2),v);
+    else if(k in el&&k!=='list')el[k]=v; else el.setAttribute(k,v);
+  }
+  el.append(...kids.flat().filter(x=>x!=null&&x!==false));
+  return el;
+}
+const btn=(label,onclick,props={})=>h('button',{type:'button',onclick,...props},label);
+
+const block=(type,text='')=>({id:uid(),type,text,src:''});
+const chapter=(title,blocks=[])=>({id:uid(),title,blocks});
+const newCover=(title,color='#2d47d6',pattern='none')=>({mode:'color',title,subtitle:'',author:'',color,pattern,ink:'#ffffff',font:'modern',align:'start',place:'top',src:'',x:50,y:50,zoom:100});
+const book=(cover,chapters)=>({id:uid(),cover,chapters});
+
+let books=[
+  book(newCover('Everyday notes','#2d47d6','lines'),[chapter('Getting started',[block('heading','Why keep a book'),block('paragraph','Notes scatter. A book keeps them in order, so you can come back and read them.'),block('quote','Write it once, read it many times.')])]),
+  book(newCover('دفتر القراءة','#0f7b6c','dots'),[chapter('الفصل الأول',[block('paragraph','اقرأ النص مرة، وبعدين دوّن الكلمات الجديدة.'),block('list','كلمة جديدة\nمعناها\nمثال عليها')])]),
+  book(newCover('Quick reference','#8a3b5c','frame'),[chapter('Tables',[block('table','Term | Meaning\nRTL | Right to left\nLTR | Left to right')])])
+];
+let view='library', bk=books[0], ch=bk.chapters[0], sel=null, draft=null, dirty=false, toastTimer;
+let db=null, stored=0, edits=0, state='sSaved', saveTimer, saving=false, locked=false;
+
+function toast(msg,action){
+  const el=$('#toast'); clearTimeout(toastTimer);
+  el.replaceChildren(h('span',{},msg),...(action?[btn(t('undo'),()=>{el.hidden=true;action();touch()})]:[]));
+  el.hidden=false; toastTimer=setTimeout(()=>el.hidden=true,action?6000:2600);
+}
+
+// Persistence: the whole library is one IndexedDB record.
+// ponytail: rewrites every image on each save; split into per-book and asset stores when libraries get large.
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function status(next){state=next;const el=$('#save');el.textContent=t(state);el.className=state==='sError'?'danger':'muted'}
+function touch(){dirty=true;edits++;if(locked)return;status('sSaving');clearTimeout(saveTimer);saveTimer=setTimeout(save,400)}
+function save(){
+  clearTimeout(saveTimer);
+  if(!dirty||saving||locked)return;
+  if(!db){status('sError');return toast(t('saveFail'))}
+  saving=true; const at=edits;
+  const fail=key=>{saving=false;status('sError');toast(t(key))};
+  try{
+    const tx=db.transaction('kv','readwrite'), store=tx.objectStore('kv'), get=store.get('library');
+    let conflict=false;
+    get.onsuccess=()=>{ // same transaction, so another tab cannot slip in between check and write
+      if((get.result?.rev||0)!==stored){conflict=true;return}
+      store.put({rev:stored+1,books},'library');
+    };
+    tx.oncomplete=()=>{
+      saving=false;
+      if(conflict){locked=true;return fail('saveConflict')}
+      stored++;
+      if(edits===at){dirty=false;status('sSaved')}else save();
+    };
+    tx.onabort=()=>fail('saveFail');
+  }catch{fail('saveFail')}
+}
+async function load(){
+  try{
+    const open=indexedDB.open('book-maker',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('kv');
+    db=await req(open);
+    const rec=await req(db.transaction('kv').objectStore('kv').get('library'));
+    if(rec){
+      if(!Array.isArray(rec.books)||!rec.books.every(b=>b?.cover&&Array.isArray(b.chapters)&&b.chapters.length))throw new Error('bad data');
+      books=rec.books; stored=rec.rev; bk=books[0]||null; ch=bk&&bk.chapters[0];
+    }
+  }catch(e){
+    console.warn(e);
+    if(db){locked=true;status('sError');toast(t('loadFail'))} else status('sError');
+  }
+}
+
+function coverEl(c){
+  const img=c.mode==='image'&&c.src;
+  const art=h('div',{className:'art '+(img||c.pattern==='frame'?'':c.pattern)});
+  if(img)Object.assign(art.style,{backgroundImage:`url("${c.src}")`,backgroundPosition:`${c.x}% ${c.y}%`,transform:`scale(${c.zoom/100})`,transformOrigin:`${c.x}% ${c.y}%`});
+  const txt=h('div',{className:'txt '+(c.pattern==='frame'?'frame':''),dir:'auto'},
+    h('div',{className:'t'},c.title||t('untitled')),c.subtitle&&h('div',{className:'s'},c.subtitle),c.author&&h('div',{className:'a'},c.author));
+  const [title,sub,auth]=[txt.querySelector('.t'),txt.querySelector('.s'),txt.querySelector('.a')];
+  if(c.place!=='top')title.style.marginTop='auto';
+  if(c.place==='middle'){const last=sub||title;last.style.marginBottom='auto'}
+  if(auth&&c.place==='middle')auth.style.marginTop='0';
+  Object.assign(txt.style,{textAlign:c.align,color:c.ink,fontFamily:c.font==='classic'?'var(--serif)':'var(--sans)',textShadow:img?'0 1px 8px #000a':'none'});
+  const el=h('div',{className:'cover'},art,txt); el.style.backgroundColor=c.color; return el;
+}
+
+// One content model, used by both the editor page and the reader.
+function blockBody(b){
+  const lines=b.text.split('\n').filter(x=>x.trim());
+  switch(b.type){
+    case 'heading':return h('h3',{dir:'auto'},b.text||t('heading'));
+    case 'list':return h('ul',{dir:'auto'},lines.map(x=>h('li',{},x)));
+    case 'table':return h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{},c.trim()))))));
+    case 'quote':return h('blockquote',{dir:'auto'},b.text||t('quote'));
+    case 'card':return h('div',{className:'card',dir:'auto'},b.text||t('card'));
+    case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
+    default:return h('p',{dir:'auto'},b.text||t('paragraph'));
+  }
+}
+
+function readImage(input,done){
+  const f=input.files[0]; if(!f)return;
+  if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type))return toast(t('badImage'));
+  if(f.size>5e6)return toast(t('tooBig'));
+  const r=new FileReader(); r.onload=()=>done(r.result); r.onerror=()=>toast(t('badImage')); r.readAsDataURL(f);
+}
+const fileField=(done)=>h('label',{},t('chooseImage'),h('input',{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif',onchange:e=>readImage(e.target,done)}));
+
+function move(from,to){
+  if(to<0||to>=ch.blocks.length||from<0)return;
+  ch.blocks.splice(to,0,...ch.blocks.splice(from,1)); touch(); render();
+}
+function remove(i){
+  const list=ch.blocks,[gone]=list.splice(i,1); sel=null; touch(); render();
+  toast(t('deleted'),()=>{list.splice(i,0,gone);render()});
+}
+
+function drop(list,item,msg,after){
+  const i=list.indexOf(item); list.splice(i,1); sel=null; touch(); after(i); render();
+  toast(msg,()=>{list.splice(i,0,item);render()});
+}
+
+function blockEl(b,i){
+  const on=sel===b.id;
+  const el=h('div',{className:'block'+(on?' on':''),tabIndex:0,'data-id':b.id},blockBody(b));
+  el.addEventListener('click',()=>{if(!on){sel=b.id;render()}});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===el){sel=b.id;render();$('.block.on textarea').focus()}});
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('drop',e=>{e.preventDefault();move(ch.blocks.findIndex(x=>x.id===e.dataTransfer.getData('text/plain')),i)});
+  if(on){
+    const hint=b.type==='list'?t('listHint'):b.type==='table'?t('tableHint'):b.type==='image'?t('captionHint'):t(b.type);
+    const area=h('textarea',{value:b.text,dir:'auto','aria-label':hint,placeholder:hint,oninput:e=>{b.text=e.target.value;touch();el.replaceChild(blockBody(b),el.firstChild)}});
+    el.append(h('div',{className:'tools'},area,b.type==='image'&&fileField(src=>{b.src=src;touch();render()}),
+      h('div',{className:'row'},
+        h('span',{className:'handle',draggable:true,title:t('drag'),ondragstart:e=>e.dataTransfer.setData('text/plain',b.id)},'⠿'),
+        btn('↑',e=>{e.stopPropagation();move(i,i-1)},{'aria-label':t('up'),disabled:i===0}),
+        btn('↓',e=>{e.stopPropagation();move(i,i+1)},{'aria-label':t('down'),disabled:i===ch.blocks.length-1}),
+        btn(t('del'),e=>{e.stopPropagation();remove(i)},{className:'danger'}),
+        bk.chapters.length>1&&h('select',{'aria-label':t('moveTo'),style:'width:auto;min-height:40px',onclick:e=>e.stopPropagation(),onchange:e=>{
+          const dest=bk.chapters.find(c=>c.id===e.target.value),from=ch.blocks;
+          from.splice(from.indexOf(b),1);dest.blocks.push(b);sel=null;touch();render();
+          toast(t('moved'),()=>{dest.blocks.splice(dest.blocks.indexOf(b),1);from.splice(i,0,b);render()})}},
+          h('option',{value:''},t('moveTo')),bk.chapters.filter(c=>c!==ch).map(c=>h('option',{value:c.id},c.title||t('chapter')))),
+        btn(t('done'),e=>{e.stopPropagation();sel=null;render()},{className:'primary'}))));
+  }
+  return el;
+}
+
+const head=(title,...actions)=>h('div',{className:'head'},h('h1',{dir:'auto'},title),h('div',{className:'row'},actions));
+
+const views={
+  library:()=>[
+    h('div',{className:'head'},h('div',{},h('h1',{},t('myLibrary')),h('p',{className:'muted'},t('session'))),
+      btn('＋ '+t('newBook'),()=>{bk=book(newCover(''),[chapter(t('chapter')+' 1')]);books.unshift(bk);ch=bk.chapters[0];touch();go('cover')},{className:'primary'})),
+    books.length?h('div',{className:'shelf'},books.map(b=>h('div',{},btn([coverEl(b.cover),h('b',{},h('bdi',{},b.cover.title||t('untitled'))),h('small',{},t('chapterCount')+b.chapters.length)],
+      ()=>{bk=b;ch=b.chapters[0];go('editor')},{className:'book'}),
+      btn(t('delBook'),()=>drop(books,b,t('bookDeleted'),()=>{if(bk===b){bk=books[0]||null;ch=bk&&bk.chapters[0]}}),{className:'danger',style:'margin-top:8px;font-size:13px'}))))
+    :h('div',{className:'empty'},t('noBooks'))],
+  editor:()=>[
+    head(bk.cover.title||t('untitled'),btn(t('editCover'),()=>go('cover')),btn(t('addContent'),importDialog),btn(t('read'),()=>go('reader'),{className:'primary'})),
+    h('div',{className:'work'},
+      h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true',dir:'auto'})),
+        btn('＋ '+t('newChapter'),()=>{ch=chapter(t('chapter')+' '+(bk.chapters.length+1));bk.chapters.push(ch);sel=null;touch();render()})),
+      h('div',{},h('article',{className:'page editing'},
+          h('input',{value:ch.title,dir:'auto','aria-label':t('chapterTitle'),style:'font:700 28px var(--serif);border:0;margin-bottom:20px',
+            oninput:e=>{ch.title=e.target.value;touch();const tab=$('.chapters [aria-current]');tab.textContent=ch.title||t('chapter')}}),
+          ch.blocks.length?ch.blocks.map(blockEl):h('div',{className:'empty'},t('empty'))),
+        bk.chapters.length>1&&h('div',{className:'adder'},btn(t('delChapter'),()=>{const book=bk;drop(book.chapters,ch,t('chapterDeleted'),n=>ch=book.chapters[Math.max(0,n-1)])},{className:'danger'})),
+        h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image'].map(type=>btn('＋ '+t(type),()=>{const b=block(type);ch.blocks.push(b);sel=b.id;touch();render();$('.block.on textarea').focus()})))))],
+  cover:()=>{
+    draft=draft||{...bk.cover};
+    const stage=h('div',{className:'stage'},coverEl(draft));
+    const redraw=()=>stage.replaceChildren(coverEl(draft));
+    const set=(k,v,full)=>{draft[k]=v;full?render():redraw()};
+    const text=k=>h('label',{},t(k),h('input',{value:draft[k],dir:'auto',maxLength:90,oninput:e=>set(k,e.target.value)}));
+    const seg=(k,opts,label=k)=>h('div',{},h('label',{},t(label)),h('div',{className:'row seg'},opts.map(([v,key])=>btn(t(key),()=>set(k,v,true),{'aria-pressed':String(draft[k]===v)}))));
+    const range=(k,label,min,max)=>h('label',{},t(label),h('input',{type:'range',min,max,value:draft[k],oninput:e=>set(k,+e.target.value)}));
+    return [head(t('cover'),btn(t('cancel'),()=>go('library')),btn(t('save'),()=>{bk.cover={...draft};touch();go('editor');toast(t('saved'))},{className:'primary'})),
+      h('div',{className:'studio'},stage,h('div',{className:'fields'},
+        text('title'),text('subtitle'),text('author'),
+        seg('mode',[['color','colorStyle'],['image','imageStyle']],'style'),
+        draft.mode==='image'?[fileField(src=>set('src',src,true)),range('x','posX',0,100),range('y','posY',0,100),range('zoom','zoom',100,250)]
+        :[h('div',{},h('label',{},t('colour')),h('div',{className:'row'},['#2d47d6','#172033','#0f7b6c','#8a3b5c','#c2502e','#e9ecf2'].map(c=>btn('',()=>{draft.color=c;draft.ink=c==='#e9ecf2'?'#172033':'#ffffff';render()},{className:'swatch',style:'background:'+c,'aria-label':c,'aria-pressed':String(draft.color===c)})),
+            h('input',{type:'color',value:draft.color,'aria-label':t('colour'),oninput:e=>set('color',e.target.value)}))),
+          seg('pattern',[['none','none'],['lines','lines'],['dots','dots'],['frame','frame']])],
+        h('label',{},t('textColour'),h('input',{type:'color',value:draft.ink,oninput:e=>set('ink',e.target.value)})),
+        seg('font',[['modern','modern'],['classic','classic']]),
+        seg('align',[['start','start'],['center','center']]),
+        seg('place',[['top','top'],['middle','middle'],['bottom','bottom']])))];
+  },
+  reader:()=>[
+    head(bk.cover.title||t('untitled'),btn(t('edit'),()=>go('editor'))),
+    h('div',{className:'work'},
+      h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;render()},{'aria-current':c===ch&&'true',dir:'auto'}))),
+      h('article',{className:'page'},h('h2',{dir:'auto'},ch.title),ch.blocks.map(b=>h('div',{className:'block'},blockBody(b)))))]
 };
-let language="en",currentMode="text";
-const $=id=>document.getElementById(id);
-function setLanguage(next){language=next;document.documentElement.lang=next;document.documentElement.dir=next==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(translations[next][key])el.textContent=translations[next][key]});document.querySelectorAll("[data-placeholder]").forEach(el=>el.placeholder=translations[next][el.dataset.placeholder]||"");$("languageBtn").textContent=next==="en"?"عربي":"English";$("settingsLanguage").textContent=$("languageBtn").textContent;$("breadcrumb").textContent=(next==="en"?"Workspace / ":"مساحة العمل / ")+(translations[next][document.querySelector(".nav button.active").dataset.page]||"Library")}
-function showPage(page){document.querySelectorAll(".content").forEach(el=>el.classList.add("hidden"));$(page+"Page").classList.remove("hidden");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));setLanguage(language)}
-function setMode(mode){currentMode=mode;document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));$("textMode").classList.toggle("hidden",mode!=="text");$("jsonMode").classList.toggle("hidden",mode!=="json")}
-function toast(message){$("toast").textContent=message;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
-document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
-document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>showPage("editor")));
-$("languageBtn").addEventListener("click",()=>setLanguage(language==="en"?"ar":"en"));$("settingsLanguage").addEventListener("click",()=>setLanguage(language==="en"?"ar":"en"));
-document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
-$("newBook").addEventListener("click",()=>{showPage("editor");toast(language==="en"?"Sample editor opened. Book creation is not connected yet.":"تم فتح المحرر التجريبي. إنشاء الكتب الفعلي لسه مش مربوط.")});
-$("addTextContent").addEventListener("click",()=>{const text=$("plainText").value.trim();const title=$("textTitle").value.trim();if(!text){toast(language==="en"?"Write or paste some text first.":"اكتب أو الصق نص الأول.");return}$("previewTitle").textContent=title|| (language==="en"?"Untitled content":"محتوى بدون عنوان");$("previewBody").textContent=text;toast(language==="en"?"Preview updated — saving is not connected yet.":"تم تحديث المعاينة — الحفظ لسه مش مربوط.")});
-function validateJSON(){try{const data=JSON.parse($("jsonInput").value);if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("The root must be an object.");$("jsonStatus").style.color="#47765a";$("jsonStatus").textContent=language==="en"?"Valid JSON structure. Ready to preview.":"JSON صحيح من ناحية الصياغة. جاهز للمعاينة."; $("importJson").disabled=false;return data}catch(err){$("jsonStatus").style.color="#b24b42";$("jsonStatus").textContent=(language==="en"?"Invalid JSON: ":"JSON غير صالح: ")+err.message;$("importJson").disabled=true;return null}}
-$("validateJson").addEventListener("click",validateJSON);$("importJson").addEventListener("click",()=>{const data=validateJSON();if(!data)return;const title=data.title||data.name|| (language==="en"?"Imported content":"محتوى مستورد");const content=Array.isArray(data.content)?data.content.map(item=>typeof item==="string"?item:(item.text||item.content||JSON.stringify(item))).join("\n\n"):typeof data.content==="string"?data.content:JSON.stringify(data,null,2);$("previewTitle").textContent=title;$("previewBody").textContent=content;toast(language==="en"?"JSON preview created. No data has been saved.":"تم إنشاء معاينة JSON. لم يتم حفظ أي بيانات.")});
-$("readBook").addEventListener("click",()=>showPage("reader"));$("backEditor").addEventListener("click",()=>showPage("editor"));$("backupBtn").addEventListener("click",()=>toast(language==="en"?"Backup workflow will be designed next.":"هنصمم نظام النسخ الاحتياطي في المرحلة الجاية."));$("addChapter").addEventListener("click",()=>toast(language==="en"?"Chapter management is a visual placeholder in this prototype.":"إدارة الفصول شكل تجريبي في النموذج."));
-setLanguage("en");
+
+// Returns blocks, or throws a message the user can act on. Input is untrusted.
+function parseImport(raw,mode){
+  if(!raw.trim())throw new Error(t('nothing'));
+  if(mode==='text')return raw.split(/\n\s*\n/).filter(x=>x.trim()).map(x=>block('paragraph',x.trim()));
+  let data; try{data=JSON.parse(raw)}catch(e){throw new Error(t('badJson')+e.message)}
+  if(!data||!Array.isArray(data.content)||!data.content.length)throw new Error(t('badShape'));
+  return data.content.map((it,i)=>{
+    if(typeof it==='string')return block('paragraph',it);
+    const fail=()=>{throw new Error(t('badItem')+(i+1))};
+    if(!it||!['heading','paragraph','card','quote','list','table'].includes(it.type))fail();
+    let text=it.text;
+    if(it.type==='list'&&Array.isArray(it.items))text=it.items.join('\n');
+    if(it.type==='table'&&Array.isArray(it.rows))text=it.rows.map(r=>Array.isArray(r)?r.join(' | '):fail()).join('\n');
+    return typeof text==='string'?block(it.type,text):fail();
+  });
+}
+
+function importDialog(){
+  const dlg=$('#dlg'); let mode='text', parsed=null;
+  const out=h('div',{'aria-live':'polite'});
+  const reset=()=>{parsed=null;ok.disabled=true;out.replaceChildren()};
+  const area=h('textarea',{dir:'auto',style:'min-height:160px',oninput:reset,'aria-label':t('plain')});
+  const note=h('p',{className:'muted'},t('textHint'));
+  const tabs=[['text',t('plain')],['json','JSON']].map(([m,label])=>btn(label,()=>{mode=m;tabs.forEach((x,i)=>x.setAttribute('aria-pressed',String((i===0)===(m==='text'))));note.hidden=m!=='text';area.placeholder=m==='json'?'{"title":"…","content":[{"type":"heading","text":"…"}]}':'';reset()},{'aria-pressed':String(m==='text')}));
+  const target=h('select',{},bk.chapters.map(c=>h('option',{value:c.id,selected:c===ch},c.title||t('chapter'))),h('option',{value:''},'＋ '+t('newChapter')));
+  const ok=btn(t('add'),()=>{
+    let dest=bk.chapters.find(c=>c.id===target.value);
+    if(!dest){let name=t('newChapter');try{if(mode==='json'){const n=JSON.parse(area.value).title;if(typeof n==='string')name=n}}catch{}dest=chapter(name);bk.chapters.push(dest)}
+    dest.blocks.push(...parsed); ch=dest; touch(); dlg.close(); render(); toast(t('added'));
+  },{className:'primary',disabled:true});
+  const check=btn(t('preview'),()=>{
+    try{parsed=parseImport(area.value,mode);ok.disabled=false;out.replaceChildren(h('div',{className:'page',style:'min-height:0;padding:12px;max-height:220px;overflow:auto'},parsed.map(b=>h('div',{className:'block'},blockBody(b)))))}
+    catch(e){reset();out.replaceChildren(h('p',{className:'danger'},e.message))}
+  });
+  dlg.replaceChildren(h('form',{method:'dialog'},h('div',{className:'row seg'},tabs),note,area,out,h('label',{},t('addTo'),target),
+    h('div',{className:'row'},check,ok,btn(t('cancel'),()=>dlg.close()))));
+  dlg.showModal();
+}
+
+function go(v){if(!bk){bk=books[0]||null;ch=bk&&bk.chapters[0]}view=bk?v:'library';sel=null;draft=null;render();scrollTo(0,0)}
+function render(){
+  if(!bk&&books.length){bk=books[0];ch=bk.chapters[0]}
+  const root=document.documentElement; root.lang=lang; root.dir=lang==='ar'?'rtl':'ltr';
+  $('#lang').textContent=lang==='ar'?'English':'عربي';
+  status(state);
+  $('#nav').replaceChildren(...['library','editor','cover','reader'].map(v=>btn(t(v),()=>go(v),{'aria-current':view===v&&'page'})));
+  $('#main').replaceChildren(...views[view]());
+}
+$('#lang').addEventListener('click',()=>{lang=lang==='ar'?'en':'ar';try{localStorage.setItem('bm-lang',lang)}catch{}render()});
+addEventListener('beforeunload',e=>{if(dirty){save();e.preventDefault()}});
+addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+// Render only after loading, so early edits can never overwrite saved books.
+load().then(render);
+
+// Self-check: open with ?selftest
+if(location.search==='?selftest'){
+  console.assert(parseImport('a\n\nb','text').length===2,'text split');
+  console.assert(parseImport('{"content":[{"type":"list","items":["x","y"]}]}','json')[0].text==='x\ny','list items');
+  for(const bad of ['','{','{"content":[{"type":"script","text":"x"}]}','{"content":[null]}']){
+    let threw=false; try{parseImport(bad,'json')}catch{threw=true} console.assert(threw,'should reject '+bad);
+  }
+  console.log('selftest done');
+}
 </script>
 </body>
 </html>
