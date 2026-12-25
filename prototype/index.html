@@ -78,6 +78,10 @@ h1{font-size:32px;line-height:1.25;margin:0;letter-spacing:-.02em}
 .empty{color:var(--muted);text-align:center;padding:60px 0;font-family:var(--sans)}
 .hit{display:block;width:100%;text-align:start;margin-bottom:8px;overflow-wrap:anywhere}
 mark{background:#ffe27a;color:inherit}
+article [data-id]{scroll-margin-top:80px}
+.block.read{padding-inline-end:44px}
+.mark{position:absolute;inset-inline-end:0;top:2px;border:0;background:none;color:var(--blue);min-height:36px;padding:4px 10px;font-family:var(--sans)}
+.mark[aria-pressed=false]{opacity:.4}
 /* forms */
 label{display:grid;gap:4px;font-weight:600;font-size:13px}
 input:not([type=range]):not([type=color]):not([type=checkbox]),textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
@@ -153,6 +157,7 @@ empty:['This chapter is empty. Add a block below.','الفصل فاضي. ضيف 
 listHint:['One item per line','عنصر في كل سطر'],tableHint:['One row per line, cells separated by |','صف في كل سطر، والخلايا بينها |'],captionHint:['Caption','وصف الصورة'],
 chooseImage:['Choose image','اختيار صورة'],up:['Move up','لفوق'],down:['Move down','لتحت'],del:['Delete','حذف'],done:['Done','تم'],drag:['Drag to reorder','اسحب للترتيب'],
 deleted:['Block deleted','اتحذف العنصر'],undo:['Undo','تراجع'],
+bookmarks:['Bookmarks','العلامات المرجعية'],addMark:['Bookmark','إضافة علامة'],delMark:['Remove bookmark','إزالة العلامة'],
 search:['Search all books','ابحث في كل الكتب'],noMarks:['Ignore Arabic diacritics','تجاهل التشكيل'],results:['Results: ','النتائج: '],noResults:['No matches. Try fewer letters.','مفيش نتايج. جرّب حروف أقل.'],
 status:['Chapter status','حالة الفصل'],not_started:['Not started','لم يبدأ'],in_progress:['In progress','تحت الكتابة'],completed:['Completed','مكتمل'],
 contents:['Contents','الفهرس'],withToc:['Include contents page','إضافة صفحة الفهرس'],paper:['Paper size','حجم الورق'],print:['Print or save PDF','طباعة أو حفظ PDF'],
@@ -197,7 +202,7 @@ let books=[
   book(newCover('دفتر القراءة','#0f7b6c','dots'),[chapter('الفصل الأول',[block('paragraph','اقرأ النص مرة، وبعدين دوّن الكلمات الجديدة.'),block('list','كلمة جديدة\nمعناها\nمثال عليها')])]),
   book(newCover('Quick reference','#8a3b5c','frame'),[chapter('Tables',[block('table','Term | Meaning\nRTL | Right to left\nLTR | Left to right')])])
 ];
-let view='library', bk=books[0], ch=bk.chapters[0], sel=null, draft=null, dirty=false, toastTimer, paper='A4';
+let view='library', bk=books[0], ch=bk.chapters[0], sel=null, draft=null, dirty=false, toastTimer, paper='A4', fresh=null;
 const searchState={q:'',noMarks:false};
 let db=null, stored=0, edits=0, state='sSaved', saveTimer, saving=false, locked=false;
 
@@ -267,12 +272,13 @@ function parseProject(raw){
     const d=JSON.parse(raw);
     if(d.app!=='book-maker'||d.version!==1)fail();
     return arr(d.books).map(b=>{
+      const ids=new Map(), marks=arr(b.marks??[]).map(str);
       const c=b.cover, chapters=arr(b.chapters).map(x=>chapter(str(x.title),arr(x.blocks).map(k=>
-        ({...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)})),one(x.status??'not_started',...Object.keys(STATUS))));
+        {const n={...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)};ids.set(k.id,n.id);return n}),one(x.status??'not_started',...Object.keys(STATUS))));
       if(!chapters.length)fail();
       return {...book({mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
         pattern:one(c.pattern,'none','lines','dots','frame'),ink:hex(c.ink),font:one(c.font,'modern','classic'),align:one(c.align,'start','center'),
-        place:one(c.place,'top','middle','bottom'),src:src(c.src),x:num(c.x,0,100),y:num(c.y,0,100),zoom:num(c.zoom,100,250)},chapters),toc:b.toc===true};
+        place:one(c.place,'top','middle','bottom'),src:src(c.src),x:num(c.x,0,100),y:num(c.y,0,100),zoom:num(c.zoom,100,250)},chapters),toc:b.toc===true,marks:marks.map(x=>ids.get(x)).filter(Boolean)};
     });
   }catch{fail()}
 }
@@ -339,6 +345,35 @@ function searchBox(){
   const box=h('input',{type:'checkbox',checked:searchState.noMarks,onchange:run});
   queueMicrotask(run); // after the shelf is in the page
   return h('div',{style:'margin-bottom:28px'},input,h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},box,t('noMarks')),out);
+}
+
+const positions=()=>{try{return JSON.parse(localStorage.getItem('bm-pos'))||{}}catch{return {}}};
+function savePosition(){
+  if(view!=='reader'||!bk)return;
+  const top=$('header').offsetHeight;
+  const el=[...document.querySelectorAll('article [data-id]')].find(x=>x.getBoundingClientRect().bottom>top+8);
+  try{localStorage.setItem('bm-pos',JSON.stringify({...positions(),[bk.id]:{c:ch.id,k:scrollY>0&&el?el.dataset.id:null}}))}catch{}
+}
+function showBlock(id){
+  const el=id&&document.querySelector(`article [data-id="${CSS.escape(id)}"]`);
+  el?el.scrollIntoView({block:'start'}):scrollTo(0,0);
+}
+function openReader(){
+  const at=positions()[bk.id], c=at&&bk.chapters.find(x=>x.id===at.c);
+  if(c)ch=c;
+  view='reader';sel=null;draft=null;fresh=null;render();showBlock(c&&at.k);
+}
+function markList(){
+  const rows=bk.chapters.flatMap(c=>c.blocks.filter(k=>bk.marks?.includes(k.id)).map(k=>
+    btn('★ '+(k.text.slice(0,40)||t(k.type)),()=>{ch=c;render();showBlock(k.id);savePosition()},{dir:'auto'})));
+  return rows.length?[h('b',{style:'padding:12px 14px 0'},t('bookmarks')),...rows]:[];
+}
+function readerBlock(b){
+  const on=!!bk.marks?.includes(b.id);
+  return h('div',{className:'block read','data-id':b.id},blockBody(b),btn(on?'★':'☆',()=>{
+    bk.marks=on?bk.marks.filter(x=>x!==b.id):[...(bk.marks||[]),b.id];touch();
+    const y=scrollY;render();scrollTo(0,y);
+  },{className:'mark','aria-label':t(on?'delMark':'addMark'),'aria-pressed':String(on)}));
 }
 
 function coverEl(c){
@@ -409,6 +444,7 @@ function blockEl(b,i){
         btn(t('del'),e=>{e.stopPropagation();remove(i)},{className:'danger'}),
         bk.chapters.length>1&&h('select',{'aria-label':t('moveTo'),style:'width:auto;min-height:40px',onclick:e=>e.stopPropagation(),onchange:e=>{
           const dest=bk.chapters.find(c=>c.id===e.target.value),from=ch.blocks;
+          if(!dest)return;
           from.splice(from.indexOf(b),1);dest.blocks.push(b);sel=null;touch();render();
           toast(t('moved'),()=>{dest.blocks.splice(dest.blocks.indexOf(b),1);from.splice(i,0,b);render()})}},
           h('option',{value:''},t('moveTo')),bk.chapters.filter(c=>c!==ch).map(c=>h('option',{value:c.id},c.title||t('chapter')))),
@@ -426,7 +462,7 @@ const views={
         h('input',{type:'file',id:'projectFile',accept:'.json,application/json',hidden:true,onchange:e=>importProject(e.target)}),
         btn(t('importFile'),()=>$('#projectFile').click()),
         btn(t('exportAll'),()=>exportBooks(books,'book-maker-library'),{disabled:!books.length}),
-        btn('＋ '+t('newBook'),()=>{bk=book(newCover(''),[chapter(t('chapter')+' 1')]);books.unshift(bk);ch=bk.chapters[0];touch();go('cover')},{className:'primary'}))),
+        btn('＋ '+t('newBook'),()=>{bk=book(newCover(''),[chapter(t('chapter')+' 1')]);books.unshift(bk);ch=bk.chapters[0];touch();go('cover');fresh=bk},{className:'primary'}))),
     searchBox(),
     h('div',{id:'shelfArea'},books.length?h('div',{className:'shelf'},books.map(b=>h('div',{},btn([coverEl(b.cover),h('b',{},h('bdi',{},b.cover.title||t('untitled'))),h('small',{},t('chapterCount')+b.chapters.length)],
       ()=>{bk=b;ch=b.chapters[0];go('editor')},{className:'book'}),
@@ -455,11 +491,11 @@ const views={
     const text=k=>h('label',{},t(k),h('input',{value:draft[k],dir:'auto',maxLength:90,oninput:e=>set(k,e.target.value)}));
     const seg=(k,opts,label=k)=>h('div',{},h('label',{},t(label)),h('div',{className:'row seg'},opts.map(([v,key])=>btn(t(key),()=>set(k,v,true),{'aria-pressed':String(draft[k]===v)}))));
     const range=(k,label,min,max)=>h('label',{},t(label),h('input',{type:'range',min,max,value:draft[k],oninput:e=>set(k,+e.target.value)}));
-    return [head(t('cover'),btn(t('cancel'),()=>go('library')),btn(t('save'),()=>{bk.cover={...draft};touch();go('editor');toast(t('saved'))},{className:'primary'})),
+    return [head(t('cover'),btn(t('cancel'),()=>{if(fresh===bk){books.splice(books.indexOf(bk),1);bk=books[0]||null;ch=bk&&bk.chapters[0];touch()}fresh=null;go('library')}),btn(t('save'),()=>{fresh=null;bk.cover={...draft};touch();go('editor');toast(t('saved'))},{className:'primary'})),
       h('div',{className:'studio'},stage,h('div',{className:'fields'},
         text('title'),text('subtitle'),text('author'),
         seg('mode',[['color','colorStyle'],['image','imageStyle']],'style'),
-        draft.mode==='image'?[fileField(src=>set('src',src,true)),range('x','posX',0,100),range('y','posY',0,100),range('zoom','zoom',100,250)]
+        draft.mode==='image'?[fileField(src=>{if(draft)set('src',src,true)}),range('x','posX',0,100),range('y','posY',0,100),range('zoom','zoom',100,250)]
         :[h('div',{},h('label',{},t('colour')),h('div',{className:'row'},['#2d47d6','#172033','#0f7b6c','#8a3b5c','#c2502e','#e9ecf2'].map(c=>btn('',()=>{draft.color=c;draft.ink=c==='#e9ecf2'?'#172033':'#ffffff';render()},{className:'swatch',style:'background:'+c,'aria-label':c,'aria-pressed':String(draft.color===c)})),
             h('input',{type:'color',value:draft.color,'aria-label':t('colour'),oninput:e=>set('color',e.target.value)}))),
           seg('pattern',[['none','none'],['lines','lines'],['dots','dots'],['frame','frame']])],
@@ -474,8 +510,8 @@ const views={
       h('label',{style:'display:flex;align-items:center;gap:8px'},h('input',{type:'checkbox',id:'toc',checked:!!bk.toc,onchange:e=>{bk.toc=e.target.checked;touch()}}),t('withToc')),
       h('select',{id:'paper','aria-label':t('paper'),style:'width:auto',onchange:e=>paper=e.target.value},['A4','A5'].map(v=>h('option',{value:v,selected:v===paper},v)))),
     h('div',{className:'work'},
-      h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;render()},{'aria-current':c===ch&&'true',dir:'auto'}))),
-      h('article',{className:'page'},h('h2',{dir:'auto'},ch.title),ch.blocks.map(b=>h('div',{className:'block'},blockBody(b)))))]
+      h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;render();scrollTo(0,0);savePosition()},{'aria-current':c===ch&&'true',dir:'auto'})),markList()),
+      h('article',{className:'page'},h('h2',{dir:'auto'},ch.title),ch.blocks.map(readerBlock)))]
 };
 
 // ponytail: browser print only, and no page numbers in the contents (CSS cannot compute them in Chromium);
@@ -533,7 +569,7 @@ function importDialog(){
   dlg.showModal();
 }
 
-function go(v){if(!bk){bk=books[0]||null;ch=bk&&bk.chapters[0]}view=bk?v:'library';sel=null;draft=null;render();scrollTo(0,0)}
+function go(v){if(v==='reader'&&bk)return openReader();if(v!=='cover')fresh=null;if(!bk){bk=books[0]||null;ch=bk&&bk.chapters[0]}view=bk?v:'library';sel=null;draft=null;render();scrollTo(0,0)}
 function render(){
   if(!bk&&books.length){bk=books[0];ch=bk.chapters[0]}
   const root=document.documentElement; root.lang=lang; root.dir=lang==='ar'?'rtl':'ltr';
@@ -547,6 +583,8 @@ addEventListener('beforeunload',e=>{if(dirty){save();e.preventDefault()}});
 addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 // Render only after loading, so early edits can never overwrite saved books.
 load().then(render);
+let scrollTimer;
+addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(savePosition,300)},{passive:true});
 // Installable and offline when served over http(s); does nothing when opened as a file.
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
@@ -570,6 +608,8 @@ if(location.search==='?selftest'){
   console.assert(parseProject(projectJson(sample).replace(',"status":"completed"','').replace(',"toc":true',''))[0].chapters[0].status==='not_started','old files');
   console.assert(String(findIn('Hello World','world'))==='6,11','case fold');
   console.assert(findIn('مُحَمَّد','محمد',false)===null&&String(findIn('مُحَمَّد','محمد',true))==='0,8','diacritics');
+  sample[0].marks=[sample[0].chapters[0].blocks[0].id];
+  const moved=parseProject(projectJson(sample))[0]; console.assert(moved.marks[0]===moved.chapters[0].blocks[0].id,'bookmarks follow new ids');
   console.log('selftest done');
 }
 </script>
