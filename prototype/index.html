@@ -76,9 +76,11 @@ h1{font-size:32px;line-height:1.25;margin:0;letter-spacing:-.02em}
 .handle{cursor:grab;user-select:none;padding:0 8px;color:var(--muted)}
 .adder{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:16px auto 0;max-width:720px}
 .empty{color:var(--muted);text-align:center;padding:60px 0;font-family:var(--sans)}
+.hit{display:block;width:100%;text-align:start;margin-bottom:8px;overflow-wrap:anywhere}
+mark{background:#ffe27a;color:inherit}
 /* forms */
 label{display:grid;gap:4px;font-weight:600;font-size:13px}
-input:not([type=range]):not([type=color]),textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+input:not([type=range]):not([type=color]):not([type=checkbox]),textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 textarea{min-height:90px;resize:vertical}
 dialog{border:0;border-radius:14px;width:min(560px,94vw);padding:24px;box-shadow:0 30px 80px #17203355}
 dialog::backdrop{background:#17203380}
@@ -151,6 +153,7 @@ empty:['This chapter is empty. Add a block below.','الفصل فاضي. ضيف 
 listHint:['One item per line','عنصر في كل سطر'],tableHint:['One row per line, cells separated by |','صف في كل سطر، والخلايا بينها |'],captionHint:['Caption','وصف الصورة'],
 chooseImage:['Choose image','اختيار صورة'],up:['Move up','لفوق'],down:['Move down','لتحت'],del:['Delete','حذف'],done:['Done','تم'],drag:['Drag to reorder','اسحب للترتيب'],
 deleted:['Block deleted','اتحذف العنصر'],undo:['Undo','تراجع'],
+search:['Search all books','ابحث في كل الكتب'],noMarks:['Ignore Arabic diacritics','تجاهل التشكيل'],results:['Results: ','النتائج: '],noResults:['No matches. Try fewer letters.','مفيش نتايج. جرّب حروف أقل.'],
 status:['Chapter status','حالة الفصل'],not_started:['Not started','لم يبدأ'],in_progress:['In progress','تحت الكتابة'],completed:['Completed','مكتمل'],
 contents:['Contents','الفهرس'],withToc:['Include contents page','إضافة صفحة الفهرس'],paper:['Paper size','حجم الورق'],print:['Print or save PDF','طباعة أو حفظ PDF'],
 noPrint:['Printing is blocked in this preview. Open the app file in a browser.','الطباعة محجوبة في المعاينة دي. افتح ملف التطبيق في المتصفح.'],moveTo:['Move to chapter','نقل لفصل'],moved:['Block moved','اتنقل العنصر'],
@@ -195,6 +198,7 @@ let books=[
   book(newCover('Quick reference','#8a3b5c','frame'),[chapter('Tables',[block('table','Term | Meaning\nRTL | Right to left\nLTR | Left to right')])])
 ];
 let view='library', bk=books[0], ch=bk.chapters[0], sel=null, draft=null, dirty=false, toastTimer, paper='A4';
+const searchState={q:'',noMarks:false};
 let db=null, stored=0, edits=0, state='sSaved', saveTimer, saving=false, locked=false;
 
 function toast(msg,action){
@@ -297,6 +301,46 @@ function importProject(input){
   }).catch(e=>{console.warn(e);toast(t('badFile'))});
 }
 
+// Search scans the books directly. ponytail: no index; build one if typing starts to lag.
+const MARKS=/[\u064B-\u065F\u0670\u0640]/; // tashkeel and tatweel
+// Returns [start,end) in the ORIGINAL text, so highlighting stays right when marks are skipped.
+function findIn(text,query,noMarks){
+  const fold=str=>{let out='';const at=[];for(let i=0;i<str.length;i++){
+    if(noMarks&&MARKS.test(str[i]))continue;
+    for(const u of str[i].toLowerCase()){out+=u;for(let k=0;k<u.length;k++)at.push(i)}}
+    return {out,at}};
+  const hay=fold(text), needle=fold(query).out; if(!needle)return null;
+  const i=hay.out.indexOf(needle); if(i<0)return null;
+  let end=hay.at[i+needle.length-1]+1; while(noMarks&&end<text.length&&MARKS.test(text[end]))end++;
+  return [hay.at[i],end];
+}
+function searchBooks(query,noMarks){
+  const hits=[];
+  const add=(b,c,k,text)=>{const m=findIn(text,query,noMarks);if(m)hits.push({b,c,k,text,m})};
+  for(const b of books){
+    for(const f of ['title','subtitle','author'])add(b,b.chapters[0],null,b.cover[f]);
+    for(const c of b.chapters){add(b,c,null,c.title);for(const k of c.blocks)add(b,c,k,k.text)}
+  }
+  return hits;
+}
+function searchBox(){
+  const out=h('div',{'aria-live':'polite'});
+  const run=()=>{
+    searchState.q=input.value; searchState.noMarks=box.checked;
+    const q=input.value.trim(); $('#shelfArea').hidden=!!q; if(!q)return out.replaceChildren();
+    const hits=searchBooks(q,box.checked);
+    out.replaceChildren(h('p',{className:'muted'},hits.length?t('results')+hits.length:t('noResults')),
+      ...hits.slice(0,100).map(({b,c,k,text,m:[a,z]})=>btn([
+        h('small',{className:'muted'},h('bdi',{},b.cover.title||t('untitled')),' / ',h('bdi',{},c.title||t('chapter'))),
+        h('div',{dir:'auto'},(a>40?'…':'')+text.slice(Math.max(0,a-40),a),h('mark',{},text.slice(a,z)),text.slice(z,z+60)+(text.length>z+60?'…':''))],
+        ()=>{bk=b;ch=c;view='editor';sel=k&&k.id;draft=null;render();$('.block.on')?.scrollIntoView({block:'center'})},{className:'hit'})));
+  };
+  const input=h('input',{type:'search',id:'q',value:searchState.q,dir:'auto',placeholder:t('search'),'aria-label':t('search'),oninput:run});
+  const box=h('input',{type:'checkbox',checked:searchState.noMarks,onchange:run});
+  queueMicrotask(run); // after the shelf is in the page
+  return h('div',{style:'margin-bottom:28px'},input,h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},box,t('noMarks')),out);
+}
+
 function coverEl(c){
   const img=c.mode==='image'&&c.src;
   const art=h('div',{className:'art '+(img||c.pattern==='frame'?'':c.pattern)});
@@ -383,12 +427,13 @@ const views={
         btn(t('importFile'),()=>$('#projectFile').click()),
         btn(t('exportAll'),()=>exportBooks(books,'book-maker-library'),{disabled:!books.length}),
         btn('＋ '+t('newBook'),()=>{bk=book(newCover(''),[chapter(t('chapter')+' 1')]);books.unshift(bk);ch=bk.chapters[0];touch();go('cover')},{className:'primary'}))),
-    books.length?h('div',{className:'shelf'},books.map(b=>h('div',{},btn([coverEl(b.cover),h('b',{},h('bdi',{},b.cover.title||t('untitled'))),h('small',{},t('chapterCount')+b.chapters.length)],
+    searchBox(),
+    h('div',{id:'shelfArea'},books.length?h('div',{className:'shelf'},books.map(b=>h('div',{},btn([coverEl(b.cover),h('b',{},h('bdi',{},b.cover.title||t('untitled'))),h('small',{},t('chapterCount')+b.chapters.length)],
       ()=>{bk=b;ch=b.chapters[0];go('editor')},{className:'book'}),
       h('div',{className:'row',style:'margin-top:8px;font-size:13px'},
         btn(t('exportOne'),()=>exportBooks([b],b.cover.title||'book')),
         btn(t('delBook'),()=>drop(books,b,t('bookDeleted'),()=>{if(bk===b){bk=books[0]||null;ch=bk&&bk.chapters[0]}}),{className:'danger'})))))
-    :h('div',{className:'empty'},t('noBooks'))],
+    :h('div',{className:'empty'},t('noBooks')))],
   editor:()=>[
     head(bk.cover.title||t('untitled'),btn(t('editCover'),()=>go('cover')),btn(t('addContent'),importDialog),btn(t('read'),()=>go('reader'),{className:'primary'})),
     h('div',{className:'work'},
@@ -523,6 +568,8 @@ if(location.search==='?selftest'){
   sample[0].toc=true; sample[0].chapters[0].status='completed';
   const back=parseProject(projectJson(sample))[0]; console.assert(back.toc&&back.chapters[0].status==='completed','status and toc round trip');
   console.assert(parseProject(projectJson(sample).replace(',"status":"completed"','').replace(',"toc":true',''))[0].chapters[0].status==='not_started','old files');
+  console.assert(String(findIn('Hello World','world'))==='6,11','case fold');
+  console.assert(findIn('مُحَمَّد','محمد',false)===null&&String(findIn('مُحَمَّد','محمد',true))==='0,8','diacritics');
   console.log('selftest done');
 }
 </script>
