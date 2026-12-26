@@ -62,9 +62,9 @@ h1{font-size:32px;line-height:1.25;margin:0;letter-spacing:-.02em}
 body.home #toast{bottom:170px}
 /* coloured sections */
 .c0{--c:#2f6fd6;--t:#e8f0fd}.c1{--c:#1f8a5f;--t:#e4f5ec}.c2{--c:#c2621d;--t:#fdefe1}.c3{--c:#7b4fc4;--t:#f1eafc}.c4{--c:#c23b63;--t:#fce8ee}.c5{--c:#0d8591;--t:#e1f4f5}
-.sec{border:1.5px solid var(--c);border-radius:16px;background:#fff;color:#222;margin-bottom:18px;box-shadow:0 6px 18px -12px var(--c);text-align:start}
-.sec-head{display:flex;align-items:center;gap:10px;background:var(--t);padding:8px 12px;border-radius:14px 14px 0 0;break-after:avoid}
-.sec-head.slim{padding-block:2px;min-height:14px;justify-content:flex-end}
+.sec{border:1.5px solid color-mix(in srgb,var(--c) 35%,#fff);border-top:4px solid var(--c);border-radius:16px;background:#fff;color:#222;margin-bottom:18px;box-shadow:0 6px 18px -12px var(--c);text-align:start}
+.sec-head{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-inline:4px;border-bottom:2px solid var(--t);break-after:avoid}
+.sec-head.slim{padding-block:0;min-height:12px;justify-content:flex-end;border:0}
 .sec-head.slim .sec-title{display:none}
 .sec-title{flex:1;min-width:0}
 .sec-title .block{margin:0}
@@ -83,16 +83,63 @@ body.home #toast{bottom:170px}
 .sec .block tr:first-child td{background:var(--t);color:var(--c)}
 .sec .block td{border-color:color-mix(in srgb,var(--c) 30%,#fff)}
 .swatch.c0,.swatch.c1,.swatch.c2,.swatch.c3,.swatch.c4,.swatch.c5{background:var(--c)}
+.sec-title h3 span,.sec-title h3 small{display:block}
+.sec-title h3 small{font-size:.75em;color:#555;font-weight:600}
+.card .ct{font-weight:750;margin-bottom:4px}
+.sec .block .card[class*=k-],.block .card[class*=k-]{background:var(--t);border:1px solid color-mix(in srgb,var(--c) 30%,#fff);border-inline-start:5px solid var(--c)}
+.card[class*=k-] .ct,.sec .card[class*=k-] b{color:var(--c)}
+.k-rule{--c:#2f62d6;--t:#eef3fd}.k-explain{--c:#2c6e49;--t:#eaf5ee}.k-tip{--c:#0f8577;--t:#e9f8f4}.k-warn{--c:#b3323c;--t:#fdecee}.k-note{--c:#a56a12;--t:#fdf4e3}.k-example{--c:#8a4a3c;--t:#f9efec}
+.term{display:inline-block;background:#fbeee8;border:1px solid #e3b9a8;border-radius:6px;padding:0 5px;color:#2447a8;font-weight:650;line-height:1.5}
+.formula{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
+.formula span{background:var(--t);border:1px solid var(--c);color:var(--c);border-radius:8px;padding:0 8px;font-weight:700;font-family:var(--sans)}
+.formula span+span::before{content:"+ ";opacity:.6}
+.pair{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:8px 10px;margin-block:5px;list-style:none}
+.pair>div:first-child{border-left:3px solid #8a4a3c;padding-left:8px;text-align:left;font-weight:600}
+.pair>div:last-child{border-right:3px solid #2a9d8f;padding-right:8px;text-align:right}
+.sub{font-weight:750;font-family:var(--sans)}
+.block td:first-child{font-weight:700}
+.block table{font-family:var(--sans);font-size:.85em}
+.sheet table{font-size:11px}
 /* paper view */
 #sheets{display:grid;justify-items:center;gap:14px}
-.sheet{position:relative;background:#fff;box-shadow:0 8px 24px -12px #3a2f2877;padding:40px;font:14px/1.75 var(--serif);color:#222}
-.sheet .body{height:100%;overflow:hidden;display:flow-root}
-.sheet h2{font-size:24px;line-height:1.35;margin:0 0 16px}
-.sheet h3{font-size:18px;margin:0}
-.sheet>small{position:absolute;bottom:12px;inset-inline:0;text-align:center;color:#999}
+.sheet{position:relative;background:#fff;box-shadow:0 8px 24px -12px #3a2f2877;padding:32px;line-height:1.6;font-family:var(--serif);color:#222}
+.sheet .inner{height:100%;display:flex;flex-direction:column}
+.sheet .columns{flex:1;min-height:0;display:flex;gap:12px}
+.sheet .body{flex:1;min-width:0;min-height:0;overflow:hidden;display:flow-root;overflow-wrap:anywhere}
+.sheet h2{font-size:1.6em;line-height:1.35;margin:0 0 .6em}
+.sheet h3{font-size:1.15em;margin:0}
+.sheet p,.sheet ul,.sheet ol{margin-block:.4em}
+.sheet .block{margin-bottom:.5em}
+.sheet .sec{margin-bottom:10px;border-radius:10px;box-shadow:none}
+.sheet .sec-head{padding:4px 8px;gap:6px}
+.sheet .sec-body{padding:6px 6px 0}
+.sheet .num{width:1.9em;height:1.9em;font-size:.9em;border-radius:6px}
+.sheet .block .card{padding:6px 8px}
+.sheet ul,.sheet ol{padding-inline:1.6em}
+.sheet table{width:100%;font-size:.85em}
+.sheet td{padding:2px 3px}
+.block td{overflow-wrap:normal;word-break:normal}
+.tbl{overflow-x:auto}
+.sheet .tbl{overflow:visible}
+.sheet.cols3 .pair,.sheet.cols4 .pair{grid-template-columns:1fr!important}
+.sheet.tall{height:auto!important}
+.sheet.tall .body,.sheet.tall .inner{height:auto;overflow:visible}
+.sheet>small{position:absolute;bottom:8px;inset-inline:0;text-align:center;color:#999;font-size:11px}
 .sheet.front{padding:0}
 .sheet.front .cover{height:100%;aspect-ratio:auto;border-radius:0}
 .sheet.front>small{display:none}
+.paperBar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:end}
+.paperBar label{flex:1;min-width:74px;font-size:12px}
+.paperBar label.check{flex-basis:100%;display:flex;gap:8px;align-items:center}
+.tocList{list-style:none;padding:0;display:grid;gap:10px}
+.tocList button{width:100%;display:flex;gap:12px;align-items:center;text-align:start;border:1px solid var(--c);border-inline-start-width:6px;border-radius:12px;padding:12px}
+.tocList button>span:last-child{flex:1;min-width:0}
+.tocList small{display:block;color:var(--muted)}
+.tocList .num{width:30px;height:30px}
+.options{list-style:none;border:0!important;padding:0!important}
+.options li{display:flex;gap:.6em;align-items:center;border:1px solid var(--line);border-radius:10px;padding:.45em .7em;margin-block:.35em;background:#fff}
+.options li b{flex:none;display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:var(--t,#f6ecda);color:var(--c,#96692f)}
+.options li span{flex:1}
 dialog.sheet{margin:auto auto 0;width:min(560px,100%);max-width:100%;border-radius:20px 20px 0 0;background:var(--paper);height:fit-content;box-shadow:0 -10px 40px #0003;font:inherit;padding:20px}
 dialog.sheet h3{margin:0;font-size:18px}
 /* cover: scales with its own width */
@@ -171,10 +218,8 @@ body{background:#fff}
 header,nav,main,dialog,#toast{display:none!important}
 #print{display:block}
 #print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#print section+section{break-before:page}
-#print .page{border:0;box-shadow:none;padding:0;min-height:0;max-width:none}
-#print .block{break-inside:avoid-page}
-#print h2,#print h3{break-after:avoid}
+#print .sheet{break-after:page;box-shadow:none;margin:0 auto}
+#print .sheet:last-child{break-after:auto}
 #print .cover{box-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -239,6 +284,7 @@ readAs:['Read as','اقرأ بصيغة'],asHtml:['HTML — flows with your scree
 editContent:['Edit content','تعديل المحتوى'],addFav:['Add to favourites','إضافة للمفضلة'],delFav:['Remove from favourites','إزالة من المفضلة'],category:['Category','التصنيف'],noTag:['No category','بدون تصنيف'],
 language:['عربي','English'],noneHere:['Nothing here yet.','مفيش حاجة هنا لسه.'],
 sectionColour:['Section colour','لون القسم'],
+resume:['Continue reading','تابع القراءة'],orientation:['Orientation','اتجاه الصفحة'],portrait:['Portrait','طولي'],landscape:['Landscape','عرضي'],fontSize:['Font size','حجم الخط'],columns:['Columns','الأعمدة'],
 save:['Save cover','حفظ الغلاف'],saved:['Cover updated','اتحدّث الغلاف']};
 
 let lang='ar'; try{lang=localStorage.getItem('bm-lang')==='en'?'en':'ar'}catch{}
@@ -271,7 +317,7 @@ let books=[
   book(newCover('دفتر القراءة','#2c5138','dots'),[chapter('الفصل الأول',[block('paragraph','اقرأ النص مرة، وبعدين دوّن الكلمات الجديدة.'),block('list','كلمة جديدة\nمعناها\nمثال عليها')])]),
   book(newCover('Quick reference','#a9553c','frame'),[chapter('Tables',[block('table','Term | Meaning\nRTL | Right to left\nLTR | Left to right')])])
 ];
-let tab='all', tag='', view='library', bk=books[0], ch=bk.chapters[0], sel=null, draft=null, dirty=false, toastTimer, paper='A4', fresh=null;
+let tab='all', tag='', view='library', bk=books[0], ch=bk.chapters[0], sel=null, draft=null, dirty=false, toastTimer, readMode='reader', jump=null, fresh=null;
 const searchState={q:'',noMarks:false};
 let db=null, stored=0, edits=0, state='sSaved', saveTimer, saving=false, locked=false;
 
@@ -576,10 +622,51 @@ function coverEl(c){
 
 // In an Arabic line, keep a Latin phrase together with its own punctuation ("… : Wie alt bist du?").
 const LATIN=/([A-Za-zÀ-ɏ](?:[A-Za-zÀ-ɏ0-9 ,'’\-]*[A-Za-zÀ-ɏ0-9])?(?:(?<=[A-Za-zÀ-ɏ0-9] [A-Za-zÀ-ɏ0-9]+)[.?!…]+)?)/;
-function rich(x){
-  const first=x.match(/[A-Za-zÀ-ɏ\u0590-\u08FF]/);
-  if(!first||!/[\u0590-\u08FF]/.test(first[0]))return x;
-  return x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part);
+const ARABIC=/[\u0600-\u06FF]/;
+const isRtl=x=>ARABIC.test(x.match(/[A-Za-zÀ-ɏ\u0590-\u08FF]/)?.[0]||'');
+function rich(x,rtl=isRtl(x)){
+  return rtl?x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):x;
+}
+const TERM=/(\*\*[^*]+\*\*|„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
+const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
+const FORMULA=new RegExp(`(${W}(?: ${W})*(?: \\+ ${W}(?: ${W})*)+)`); // spaces are required, so there is one way to match
+function inline(x,rtl=isRtl(x)){
+  return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
+    ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>h('span',{className:'c'+n%6},w.trim())))]
+    :f.split(TERM).map((part,j)=>j%2?h('bdi',{className:'term'},part.replace(/^\*\*|\*\*$/g,'')):rich(part,rtl)));
+}
+// labelled boxes: kind, icon, words that start them
+const KINDS=[['rule','ℹ️','القاعدة|قاعدة|grammatikregel|regel'],['explain','💡','الشرح|شرح|erklärung|الفكرة|تعريف'],['tip','✨','merktipp|shortcut|tipp|tip|الخلاصة|خلاصة|summary'],
+  ['warn','⚠️','تنبيه|تحذير|مهم|هام|warning|important|hinweis'],['note','📝','ملاحظات مهمة|ملاحظات|ملاحظة|ملحوظة|note'],['example','📋','أمثلة|مثال|beispiele|beispiel']];
+const LABEL=new RegExp('^\\**((?:'+KINDS.map(k=>k[2]).join('|')+')(?:\\s*[/(][^:：]{0,40})?)\\s*[:：]\\**\\s*(.*)$','i');
+const kindOf=label=>KINDS.find(k=>new RegExp('^(?:'+k[2]+')','i').test(label));
+// a Latin sentence followed by its Arabic meaning is shown side by side
+function rows(lines,draw){
+  const out=[];
+  for(let i=0;i<lines.length;i++){
+    let j=i+1; while(lines[j]==='')j++;
+    const a=lines[i], b=(lines[j]||'').replace(/^(?:الترجمة|المعنى)\s*[:：]\s*/,'');
+    if(a&&!ARABIC.test(a)&&/[.?!]$/.test(a)&&isRtl(b)){out.push(draw([h('div',{dir:'ltr'},inline(a)),h('div',{dir:'rtl'},inline(b))],'pair'));i=j}
+    else out.push(draw(a?line(a):'',a?'':'gap',a));
+  }
+  return out;
+}
+function callout(text){
+  const lines=text.split('\n'), m=lines[0].match(LABEL);
+  if(!m)return h('div',{className:'card'},rows(lines,(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
+  const [kind,icon]=kindOf(m[1]);
+  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:'auto'},icon+' ',rich(m[1])),
+    rows([m[2],...lines.slice(1)].filter((x,i)=>x||i),(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
+}
+function paragraph(text){
+  if(LABEL.test(text))return callout(text);
+  if(/[:：]$/.test(text)&&text.length<50)return h('p',{dir:'auto',className:'sub'},'▸ ',rich(text));
+  return h('p',{dir:'auto'},line(text));
+}
+// "Deutsch – عربي" titles go on two lines
+function title(text){
+  const p=text.split(/\s+[–—]\s+/);
+  return p.length===2&&ARABIC.test(p[0])!==ARABIC.test(p[1])?[h('span',{dir:'auto'},p[0]),h('small',{dir:'auto'},p[1])]:rich(text);
 }
 // A section is a heading plus what follows it. The colour lives on the heading (or on the chapter for the part before any heading).
 const COLORS=6;
@@ -609,19 +696,20 @@ const plainBlock=b=>h('div',{className:'block','data-id':b.id},blockBody(b));
 // "Label: rest" shows the label in bold
 function line(x){
   const m=x.match(/^([^:：.!?؟]{2,28}[:：])\s+(.+)$/);
-  return m?[h('b',{},rich(m[1])),' ',h('bdi',{},rich(m[2]))]:rich(x);
+  return m?[h('b',{},rich(m[1])),' ',h('bdi',{},inline(m[2]))]:inline(x);
 }
 // One content model, used by both the editor page and the reader.
 function blockBody(b){
   const lines=b.text.split('\n').filter(x=>x.trim());
   switch(b.type){
-    case 'heading':return h('h3',{dir:'auto'},b.text||t('heading'));
-    case 'list':return h('ul',{dir:'auto'},lines.map(x=>h('li',{dir:'auto'},line(x))));
-    case 'table':return h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:'auto'},rich(c.trim())))))));
+    case 'heading':return h('h3',{dir:'auto'},title(b.text||t('heading')));
+    case 'list':if(lines.every(x=>/^[A-Da-d][.)]\s/.test(x)))return h('ul',{className:'options'},lines.map(x=>h('li',{},h('b',{},x[0].toUpperCase()),h('span',{dir:'auto'},inline(x.slice(2).trim())))));
+      return h('ul',{dir:'auto'},rows(lines,(kids,cls)=>h('li',{dir:'auto',className:cls},kids)));
+    case 'table':return h('div',{className:'tbl'},h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:'auto'},inline(c.trim()))))))));
     case 'quote':return h('blockquote',{dir:'auto'},rich(b.text||t('quote')));
-    case 'card':return h('div',{className:'card'},(b.text||t('card')).split('\n').map(x=>h('div',{dir:'auto',className:x?'':'gap'},x?line(x):'')));
+    case 'card':return callout(b.text||t('card'));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
-    default:return h('p',{dir:'auto'},line(b.text||t('paragraph')));
+    default:return paragraph(b.text||t('paragraph'));
   }
 }
 
@@ -699,11 +787,17 @@ function sheet(title,...kids){
   if(!dlg.open)dlg.showModal();
 }
 const item=(label,action,props={})=>btn(label,()=>{$('#dlg').close();action()},props);
-const openBook=b=>{const use=v=>{bk=b;ch=b.chapters[0];go(v)};
+function openChapter(c){
+  ch=c;
+  if(readMode==='pages'){jump=c.id;return go('pages')}
+  view='reader';sel=null;draft=null;fresh=null;render();scrollTo(0,0);savePosition();
+}
+const openBook=b=>{const use=v=>{bk=b;ch=b.chapters[0];readMode=v;go(b.chapters.length>1?'toc':v)};
   sheet(t('readAs')+' — '+(b.cover.title||t('untitled')),item(t('asHtml'),()=>use('reader'),{className:'primary'}),item(t('asPdf'),()=>use('pages')))};
 function bookMenu(b){
   const use=()=>{bk=b;ch=b.chapters[0]};
   sheet(b.cover.title||t('untitled'),
+    item(t('contents'),()=>{use();readMode='reader';go('toc')}),
     item(t('editContent'),()=>{use();go('editor')}),
     item(t('addContent'),()=>{use();go('editor');importDialog()}),
     item(t('editCover'),()=>{use();go('cover')}),
@@ -722,22 +816,41 @@ function settings(){
     DRIVE_CLIENT_ID&&!locked&&item(t('drive'),driveDialog));
 }
 
+const PAPERS={A4:[794,1123,'210mm','297mm'],A5:[559,794,'148mm','210mm']}; // CSS pixels at 96dpi, so point sizes come out true
+const setup={size:'A4',land:false,font:11,cols:1};
+try{const saved=JSON.parse(localStorage.getItem('bm-paper'));
+  if(PAPERS[saved.size])setup.size=saved.size; setup.land=saved.land===true;
+  if(saved.font>=7&&saved.font<=18)setup.font=saved.font; if([1,2,3,4].includes(saved.cols))setup.cols=saved.cols}catch{}
+function setPaper(key,value){
+  setup[key]=value; try{localStorage.setItem('bm-paper',JSON.stringify(setup))}catch{}
+  const y=scrollY; render(); scrollTo(0,y);
+}
+function paperControls(){
+  const pick=(key,label,options,read=v=>v)=>h('label',{},t(label),h('select',{id:'p-'+key,onchange:e=>setPaper(key,read(e.target.value))},options.map(([v,text])=>h('option',{value:v,selected:String(setup[key])===String(v)},text))));
+  return h('div',{className:'paperBar'},
+    pick('size','paper',['A4','A5'].map(v=>[v,v])),
+    pick('land','orientation',[['false',t('portrait')],['true',t('landscape')]],v=>v==='true'),
+    pick('font','fontSize',[7,8,9,10,11,12,13,14,16,18].map(v=>[v,num(v)]),Number),
+    pick('cols','columns',[1,2,3,4].map(v=>[v,num(v)]),Number),
+    h('label',{className:'check'},h('input',{type:'checkbox',id:'toc',checked:!!bk.toc,onchange:e=>{bk.toc=e.target.checked;touch();render()}}),t('withToc')));
+}
 // Paper view: fixed-size sheets filled block by block.
 // ponytail: measures in the DOM and splits long blocks by line or word; the browser's own print breaks can differ slightly.
 async function paginate(box){
-  const width=paper==='A4'?560:420, zoom=Math.min(1,box.clientWidth/width);
-  let body;
-  const newSheet=(...kids)=>{
-    body=h('div',{className:'body'},kids);
-    const el=h('div',{className:'sheet'},body,h('small',{},num(box.children.length+1)));
-    el.style.cssText=`width:${width}px;height:${Math.round(width*1.414)}px;zoom:${zoom}`;
+  const [w,l]=PAPERS[setup.size], width=setup.land?l:w, height=(setup.land?w:l)-1, zoom=Math.min(1,box.clientWidth/width);
+  let body, columns, at;
+  const newSheet=(cols=setup.cols,...heading)=>{
+    columns=Array.from({length:cols},()=>h('div',{className:'body'})); at=0; body=columns[0];
+    const el=h('div',{className:'sheet cols'+cols},h('div',{className:'inner'},heading,h('div',{className:'columns'},columns)),h('small',{},num(box.children.length+1)));
+    el.style.cssText=`width:${width}px;height:${height}px;font-size:${setup.font}pt;zoom:${zoom}`;
     box.append(el); return el;
   };
+  const nextColumn=()=>{if(++at<columns.length)body=columns[at];else newSheet()};
   box.replaceChildren();
-  newSheet(coverEl(bk.cover)).classList.add('front');
-  if(bk.toc)newSheet(h('h2',{},t('contents')),h('ol',{},bk.chapters.map(c=>h('li',{dir:'auto'},c.title||t('chapter')))));
+  const front=newSheet(1); front.classList.add('front'); body.append(coverEl(bk.cover));
+  if(bk.toc){newSheet(1,h('h2',{},t('contents')));body.append(h('ol',{},bk.chapters.map(c=>h('li',{dir:'auto'},c.title||t('chapter')))))}
   for(const c of bk.chapters){
-    newSheet(h('h2',{dir:'auto'},c.title));
+    newSheet(setup.cols,h('h2',{dir:'auto'},c.title)).dataset.ch=c.id;
     const queue=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
     let sec=null, owner=null;
     while(queue.length){
@@ -750,13 +863,15 @@ async function paginate(box){
       if(!isHead)sec.lastChild.append(el);
       await el.querySelector('img')?.decode().catch(()=>{});
       if(!box.isConnected)return;
+      const table=el.querySelector('table');
+      if(table&&table.offsetWidth>el.clientWidth)el.style.zoom=el.clientWidth/table.offsetWidth;
       if(body.scrollHeight<=body.clientHeight+1)continue;
       el.remove(); if(fresh)sec.remove();
-      if([...body.children].some(e=>e.tagName!=='H2')){
+      if(body.children.length){
         // never leave a heading alone at the foot of a page
         const last=body.lastChild;
         if(last.classList.contains('sec')&&!last.lastChild.children.length&&body.children.length>1){last.remove();queue.unshift({k:x.head,x},q)}else queue.unshift(q);
-        newSheet();sec=null;continue;
+        nextColumn();sec=null;continue;
       }
       const lines=k.text.split('\n'), parts=lines.length>1?lines:k.text.split(' '), sep=lines.length>1?'\n':' ';
       if(k.type!=='image'&&!isHead&&parts.length>1){
@@ -765,11 +880,12 @@ async function paginate(box){
         sec=null;
       }else{
         if(fresh){body.append(sec)} if(!isHead)sec.lastChild.append(el);
-        body.parentNode.style.height='auto';
+        body.closest('.sheet').classList.add('tall');
       }
     }
   }
   box.dataset.done='1';
+  if(jump){box.querySelector(`[data-ch="${jump}"]`)?.scrollIntoView({block:'start'});jump=null}
 }
 
 const head=(title,...actions)=>h('div',{className:'head'},h('h1',{dir:'auto'},title),h('div',{className:'row'},actions));
@@ -818,33 +934,32 @@ const views={
         seg('align',[['start','start'],['center','center']]),
         seg('place',[['top','top'],['middle','middle'],['bottom','bottom']])))];
   },
+  toc:()=>[
+    head(bk.cover.title||t('untitled'),positions()[bk.id]&&readMode==='reader'&&btn(t('resume'),()=>go('reader'),{className:'primary'})),
+    h('h3',{},t('contents')),
+    h('ol',{className:'tocList'},bk.chapters.map((c,i)=>h('li',{},btn([h('span',{className:'num'},num(i+1)),h('span',{dir:'auto'},title(c.title||t('chapter')))],()=>openChapter(c),{className:'c'+i%6}))))
+  ],
   pages:()=>{
     const box=h('div',{id:'sheets'}); queueMicrotask(()=>paginate(box));
-    return [head(bk.cover.title||t('untitled'),btn('HTML',()=>go('reader')),btn(t('print'),printBook,{className:'primary'})),
-      h('div',{className:'row',style:'margin-bottom:16px;justify-content:center'},h('select',{id:'paper','aria-label':t('paper'),style:'width:auto',onchange:e=>{paper=e.target.value;render()}},['A4','A5'].map(v=>h('option',{value:v,selected:v===paper},v)))),
-      box];
+    return [head(bk.cover.title||t('untitled'),bk.chapters.length>1&&btn(t('contents'),()=>{readMode='pages';go('toc')}),btn('HTML',()=>go('reader')),btn(t('print'),printBook,{className:'primary'})),
+      paperControls(), box];
   },
   reader:()=>[
-    head(bk.cover.title||t('untitled'),btn('PDF',()=>go('pages')),btn(t('print'),printBook,{className:'primary'})),
-    h('div',{className:'row',style:'margin-bottom:20px'},
-      h('label',{style:'display:flex;align-items:center;gap:8px'},h('input',{type:'checkbox',id:'toc',checked:!!bk.toc,onchange:e=>{bk.toc=e.target.checked;touch()}}),t('withToc')),
-      h('select',{id:'paper','aria-label':t('paper'),style:'width:auto',onchange:e=>paper=e.target.value},['A4','A5'].map(v=>h('option',{value:v,selected:v===paper},v)))),
+    head(bk.cover.title||t('untitled'),bk.chapters.length>1&&btn(t('contents'),()=>{readMode='reader';go('toc')}),btn('PDF',()=>go('pages'))),
     h('div',{className:'work'},
       h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;render();scrollTo(0,0);savePosition()},{'aria-current':c===ch&&'true',dir:'auto'})),markList()),
       h('article',{className:'page'},h('h2',{dir:'auto'},ch.title),sections(ch).map(x=>sectionEl(x,readerBlock))))]
 };
 
-// ponytail: browser print only, and no page numbers in the contents (CSS cannot compute them in Chromium);
-// use a pagination engine when numbered contents or exact page preview is needed.
+// ponytail: browser print only; the sheets on screen are copied as they are, without page numbers in the contents.
 function buildPrint(){
-  $('#print').replaceChildren(
-    h('style',{},`@page{size:${paper};margin:18mm}`),
-    h('section',{},coverEl(bk.cover)),
-    bk.toc?h('section',{className:'page'},h('h2',{},t('contents')),h('ol',{},bk.chapters.map(c=>h('li',{dir:'auto'},c.title||t('chapter'))))):'',
-    ...bk.chapters.map(c=>h('section',{className:'page'},h('h2',{dir:'auto'},c.title),sections(c).map(x=>sectionEl(x,plainBlock,false)))));
+  const [w,l,wmm,lmm]=PAPERS[setup.size], sheets=[...document.querySelectorAll('#sheets>.sheet')].map(x=>{const c=x.cloneNode(true);c.style.zoom='';return c});
+  $('#print').replaceChildren(h('style',{},`@page{size:${setup.land?lmm+' '+wmm:wmm+' '+lmm};margin:0}`),...sheets);
 }
 function printBook(){
   if(window.claude?.use)return toast(t('noPrint'));
+  if(view!=='pages')return go('pages');
+  if(!$('#sheets').dataset.done)return toast(t('driveBusy'));
   buildPrint();
   // wait for embedded images, otherwise they can print blank
   Promise.all([...document.querySelectorAll('#print img')].map(i=>i.decode().catch(()=>{}))).then(()=>print());
@@ -870,34 +985,35 @@ function parseImport(raw){
 function autoFormat(raw){
   if(!raw.trim())throw new Error(t('nothing'));
   // drop markdown escapes and bold marks
-  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').replace(/\*\*/g,'').split('\n').map(x=>x.trim());
+  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').replace(/^(\s*)\*\*([^*\n]+[:：])\*\*/gm,'$1$2').split('\n').map(x=>x.trim())
+    .flatMap(x=>/(?:^|\s)A[.)]\s.*\sB[.)]\s/.test(x)?x.split(/\s+(?=[A-D][.)]\s)/):[x]);
   const md=lines.some(x=>/^#{1,6}\s/.test(x)); // headings are marked, so don't guess them
   const OPTION=/^[A-Da-d][.)]\s+/;
   const BULLET=/^(?:[-•*▪●◦–]\s*(?=\D)|[\d٠-٩]{1,2}\s*[.)\-]\s+)/;
   const CHAPTER=/^(?:#\s+|(?:الفصل|الباب)\s+(?:ال\S+|[\d٠-٩]+)|(?:chapter|kapitel)\s+\d+)/i;
-  const BOX=/^(?:القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)\s*[:：]/i;
+  const BOX=/^(?:grammatikregel|erklärung|merktipp|shortcut|regel|hinweis|tipp|القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)(?:\s*[\/(][^:：]{0,40})?\s*[:：]/i;
   const short=x=>!!x&&x.length<=60&&x.split(/\s+/).length<=9&&!/[.!?؟،,؛;]$/.test(x);
   const cells=x=>x.includes('|')||x.includes('\t');
   const out=[]; let under=false, gap=true, last=null; // under: inside a headed section; last: block that may still grow
   const push=(type,text)=>{const b=block(type,text);out.push(b);last=b;return b};
-  const heading=x=>{push('heading',x.replace(/^#+\s*/,'').replace(/\s*[:：]$/,''));under=true;last=null};
+  const heading=x=>{push('heading',x.replace(/^#+\s*|\*\*/g,'').replace(/\s*[:：]$/,''));under=true;last=null};
   for(let i=0;i<lines.length;i++){
     const x=lines[i], next=lines.slice(i+1).find(Boolean);
     if(!x){gap=true;last=null;continue}
     if(/^(?:-{3,}|\*{3,}|_{3,})$/.test(x))continue;
     // in markdown: "#", the opening title and numbered sections ("### 2. …") each start a chapter
     const top=md&&/^#{1,6}\s/.test(x)&&(!out.length||/^#{1,6}\s+[\d٠-٩]+[.)]\s/.test(x));
-    if(top||(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x))){push('chapter',x.replace(/^#+\s+/,''));under=md;last=null}
+    if(top||(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x))){push('chapter',x.replace(/^#+\s+|\*\*/g,''));under=md;last=null}
     else if(/^#{2,}\s/.test(x))heading(x);
     else if(cells(x)&&(last?.type==='table'||cells(lines[i+1]||''))){
       if(/^[|\s:\-]+$/.test(x))continue; // markdown divider row
       const row=x.replace(/^\||\|$/g,'').split(/[|\t]/).map(c=>c.trim()).join(' | ');
       last?.type==='table'?last.text+='\n'+row:push('table',row);
     }
-    else if(BOX.test(x)){push('card',x);last=null}
+    else if(BOX.test(x)){push('card',x);if(!/[:：]$/.test(x)||BULLET.test(next||''))last=null;else{gap=false;continue}}
     else if(/^[>«]/.test(x))push('quote',x.replace(/^>\s*/,''));
     else if(OPTION.test(x))out.at(-1)?.type==='list'?(last=out.at(-1)).text+='\n'+x:push('list',x);
-    else if(md&&/^[\d٠-٩]{1,2}[.)]\s/.test(x)&&next&&OPTION.test(next))heading(x); // quiz question
+    else if(/^[\d٠-٩]{1,2}[.)]\s/.test(x)&&next&&OPTION.test(next))heading(x); // quiz question
     else if(BULLET.test(x)){
       const item=x.replace(BULLET,'');
       // a lone numbered short line is a section title, not a one-item list
@@ -957,14 +1073,31 @@ function importDialog(){
   dlg.showModal();
 }
 
+// One history entry per screen, so the phone's back button walks back through the app. The library is always the root.
+function track(){
+  const cur=history.state, key=[view,view==='library'?'':bk?.id,view==='library'?'':ch?.id].join('|');
+  if(cur?.key===key)return;
+  if(view==='library'&&cur?.n>0)return history.go(-cur.n);
+  const state={key,view,b:bk?.id,c:ch?.id,n:cur?cur.n:0};
+  if(!cur||cur.view===view)history.replaceState(state,'');else history.pushState({...state,n:cur.n+1},'');
+}
+addEventListener('popstate',e=>{
+  const state=e.state; if(!state)return;
+  const b=books.find(x=>x.id===state.b), next=b||state.view==='library'?state.view:'library';
+  if(view!=='library'&&next==='library')backup(bk);
+  if($('#dlg').open)$('#dlg').close();
+  if(b){bk=b;ch=b.chapters.find(c=>c.id===state.c)||b.chapters[0]}
+  view=next;sel=null;draft=null;fresh=null;render();scrollTo(0,0);
+});
 function go(v){if(v==='library'&&view!=='library')backup(bk);if(v==='reader'&&bk)return openReader();if(v!=='cover')fresh=null;if(!bk){bk=books[0]||null;ch=bk&&bk.chapters[0]}view=bk?v:'library';sel=null;draft=null;render();scrollTo(0,0)}
 function render(){
   if(!bk&&books.length){bk=books[0];ch=bk.chapters[0]}
   const root=document.documentElement; root.lang=lang; root.dir=lang==='ar'?'rtl':'ltr';
-    status(state);
+    track();
+  status(state);
   const home=view==='library';
   document.body.classList.toggle('home',home);
-  $('#brand').replaceChildren(...(home?[h('h1',{},t('myBooks')),h('small',{},t('tagline'))]:[btn((lang==='ar'?'→ ':'← ')+t('back'),()=>go('library'))]));
+  $('#brand').replaceChildren(...(home?[h('h1',{},t('myBooks')),h('small',{},t('tagline'))]:[btn((lang==='ar'?'→ ':'← ')+t('back'),()=>history.state?.n>0?history.back():go('library'))]));
   const navItem=(icon,label,action,current)=>btn([h('i',{'aria-hidden':'true'},icon),h('span',{},t(label))],action,{'aria-current':current&&'page'});
   $('#nav').hidden=!home;
   $('#nav').replaceChildren(
@@ -1024,6 +1157,13 @@ if(location.search==='?selftest'){
   const sc=chapter('c',[block('paragraph','intro'),block('heading','A'),block('list','x'),block('heading','B')]);
   console.assert(sections(sc).map(x=>[x.head?.text||'-',x.items.length,x.color].join()).join(';')==='-,1,0;A,1,1;B,0,2','sections');
   sc.blocks[1].color=4; const sb=parseProject(projectJson([book(newCover('x'),[sc])]))[0].chapters[0]; console.assert(sb.blocks[1].color===4&&sections(sb)[1].color===4,'section colour is kept');
+  const ex=blockBody(block('card','القاعدة: versuchen + zu + Infinitiv'));
+  console.assert(ex.classList.contains('k-rule')&&ex.querySelectorAll('.formula span').length===3,'labelled box and formula');
+  console.assert(blockBody(block('list','Ich helfe dir.\nأنا أساعدك.')).querySelectorAll('.pair').length===1,'sentence pair');
+  console.assert(blockBody(block('paragraph','يأخذ **Dativ** دائمًا')).querySelector('.term').textContent==='Dativ','highlighted term');
+  console.assert(String(autoFormat('1. Was?\nA. eins B. zwei C. drei\n2. Wo?\nA. hier\nB. da').map(k=>k.type))==='heading,list,heading,list','quiz options are separate');
+  console.assert(blockBody(block('list','A. x\nB. y')).classList.contains('options'),'options look');
+  console.assert(inline('Karim Hassan ist siebenundzwanzig Jahre alt und kommt aus Alexandria '.repeat(20)).length>0,'long Latin text does not hang');
   console.log('selftest done');
 }
 </script>
