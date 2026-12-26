@@ -906,7 +906,7 @@ async function paginate(box){
           const first=plainBlock({...k,text:parts.slice(0,best).join(sep)});
           const partFresh=!sec||!body.contains(sec)||owner!==x.owner;
           if(partFresh){sec=sectionEl({...x,head:null,index:0,items:[]},()=>first,false);owner=x.owner;body.append(sec)}
-          else sec.lastChild.append(first);
+          sec.lastChild.append(first);
           const rest=isTable?[parts[0],...parts.slice(best)]:parts.slice(best);
           queue.unshift({k:{...k,text:rest.join(sep)},x});
           nextColumn();sec=null;continue;
