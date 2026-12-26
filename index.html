@@ -121,6 +121,11 @@ body.home #toast{bottom:170px}
 .block td{overflow-wrap:normal;word-break:normal}
 .tbl{overflow-x:auto}
 .sheet .tbl{overflow:visible}
+.sheet table.stack,.sheet .stack tbody,.sheet .stack tr,.sheet .stack td{display:block}
+.sheet .stack tr:first-child{display:none}
+.sheet .stack tr{border:1px solid var(--line);border-radius:6px;margin-bottom:4px;padding:2px 6px}
+.sheet .stack td{border:0;text-align:start}
+.sheet .stack td::before{content:attr(data-h) ": ";font-weight:700;color:var(--c,#96692f)}
 .sheet.cols3 .pair,.sheet.cols4 .pair{grid-template-columns:1fr!important}
 .sheet.tall{height:auto!important}
 .sheet.tall .body,.sheet.tall .inner{height:auto;overflow:visible}
@@ -836,6 +841,12 @@ function paperControls(){
 }
 // Paper view: fixed-size sheets filled block by block.
 // ponytail: measures in the DOM and splits long blocks by line or word; the browser's own print breaks can differ slightly.
+function stack(table){
+  const [head,...rows]=table.rows, labels=[...head.cells].map(c=>c.textContent);
+  if(!rows.length)return;
+  table.classList.add('stack');
+  for(const row of rows)[...row.cells].forEach((cell,i)=>cell.dataset.h=labels[i]||'');
+}
 async function paginate(box){
   const [w,l]=PAPERS[setup.size], width=setup.land?l:w, height=(setup.land?w:l)-1, zoom=Math.min(1,box.clientWidth/width);
   let body, columns, at;
@@ -864,7 +875,10 @@ async function paginate(box){
       await el.querySelector('img')?.decode().catch(()=>{});
       if(!box.isConnected)return;
       const table=el.querySelector('table');
-      if(table&&table.offsetWidth>el.clientWidth)el.style.zoom=el.clientWidth/table.offsetWidth;
+      if(table&&table.offsetWidth>el.clientWidth){
+        const fit=el.clientWidth/table.offsetWidth;
+        if(fit>=.8)el.style.zoom=fit; else stack(table);
+      }
       if(body.scrollHeight<=body.clientHeight+1)continue;
       el.remove(); if(fresh)sec.remove();
       if(body.children.length){
@@ -874,9 +888,10 @@ async function paginate(box){
         nextColumn();sec=null;continue;
       }
       const lines=k.text.split('\n'), parts=lines.length>1?lines:k.text.split(' '), sep=lines.length>1?'\n':' ';
-      if(k.type!=='image'&&!isHead&&parts.length>1){
-        const half=Math.ceil(parts.length/2);
-        queue.unshift({k:{...k,text:parts.slice(0,half).join(sep)},x},{k:{...k,text:parts.slice(half).join(sep)},x});
+      const isTable=k.type==='table'; // both halves of a split table keep the header row
+      if(k.type!=='image'&&!isHead&&parts.length>(isTable?2:1)){
+        const half=Math.ceil(parts.length/2), rest=parts.slice(half);
+        queue.unshift({k:{...k,text:parts.slice(0,half).join(sep)},x},{k:{...k,text:(isTable?[parts[0],...rest]:rest).join(sep)},x});
         sec=null;
       }else{
         if(fresh){body.append(sec)} if(!isHead)sec.lastChild.append(el);
@@ -952,8 +967,9 @@ const views={
 };
 
 // ponytail: browser print only; the sheets on screen are copied as they are, without page numbers in the contents.
+const FIT=.935; // 279mm (Letter) / 297mm (A4): Android often prints on Letter whatever @page asks for
 function buildPrint(){
-  const [w,l,wmm,lmm]=PAPERS[setup.size], sheets=[...document.querySelectorAll('#sheets>.sheet')].map(x=>{const c=x.cloneNode(true);c.style.zoom='';return c});
+  const [w,l,wmm,lmm]=PAPERS[setup.size], sheets=[...document.querySelectorAll('#sheets>.sheet')].map(x=>{const c=x.cloneNode(true);c.style.zoom=FIT;return c});
   $('#print').replaceChildren(h('style',{},`@page{size:${setup.land?lmm+' '+wmm:wmm+' '+lmm};margin:0}`),...sheets);
 }
 function printBook(){
