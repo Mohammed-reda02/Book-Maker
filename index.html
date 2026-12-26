@@ -66,9 +66,10 @@ h1{font-size:32px;line-height:1.25;margin:0;letter-spacing:-.02em}
 .block.on{border-color:var(--blue)!important}
 .block p,.block blockquote{margin:0;white-space:pre-wrap}
 .block .card{background:var(--blue-soft);border:1px solid #2d47d633;border-radius:10px;padding:16px 20px;white-space:pre-wrap}
-.block ul{border:1px solid var(--line);border-radius:10px;padding-block:12px;padding-inline-end:16px}
+.block ul{border:1px solid var(--line);border-radius:10px;padding-block:12px}
+.block tr:first-child td{font-weight:700;background:var(--blue-soft)}
 .block blockquote{border-inline-start:4px solid var(--blue);padding-inline-start:18px;font-style:italic}
-.block ul{margin:0;padding-inline-start:24px}
+.block ul{margin:0;padding-inline:24px}
 .block table{width:100%;border-collapse:collapse}
 .block td{border:1px solid var(--line);padding:6px 10px;text-align:start}
 .block img{max-width:100%;display:block;margin:auto;border-radius:6px}
@@ -152,7 +153,7 @@ saveFail:['Could not save. Storage may be full or blocked. Keep this page open.'
 saveConflict:['Changed in another tab. Reload to get the latest version.','اتعدّل في تبويب تاني. حدّث الصفحة تاخد آخر نسخة.'],
 loadFail:['Saved books could not be read. Saving is off so nothing gets overwritten.','تعذّر قراءة الكتب المحفوظة. الحفظ متوقف عشان مفيش حاجة تتمسح.'],
 newBook:['New book','كتاب جديد'],untitled:['Untitled book','كتاب بدون عنوان'],chapter:['Chapter','الفصل'],newChapter:['New chapter','فصل جديد'],chapterCount:['Chapters: ','الفصول: '],
-read:['Read','قراءة'],edit:['Edit','تعديل'],editCover:['Edit cover','تعديل الغلاف'],addContent:['Import text or JSON','إضافة نص أو JSON'],chapterTitle:['Chapter title','عنوان الفصل'],
+read:['Read','قراءة'],edit:['Edit','تعديل'],editCover:['Edit cover','تعديل الغلاف'],addContent:['Add content','إضافة محتوى'],chapterTitle:['Chapter title','عنوان الفصل'],
 heading:['Heading','عنوان'],paragraph:['Paragraph','فقرة'],card:['Card','بطاقة'],quote:['Quote','اقتباس'],list:['List','قائمة'],table:['Table','جدول'],image:['Image','صورة'],
 empty:['This chapter is empty. Add a block below.','الفصل فاضي. ضيف عنصر من تحت.'],
 listHint:['One item per line','عنصر في كل سطر'],tableHint:['One row per line, cells separated by |','صف في كل سطر، والخلايا بينها |'],captionHint:['Caption','وصف الصورة'],
@@ -164,9 +165,9 @@ status:['Chapter status','حالة الفصل'],not_started:['Not started','لم
 contents:['Contents','الفهرس'],withToc:['Include contents page','إضافة صفحة الفهرس'],paper:['Paper size','حجم الورق'],print:['Print or save PDF','طباعة أو حفظ PDF'],
 noPrint:['Printing is blocked in this preview. Open the app file in a browser.','الطباعة محجوبة في المعاينة دي. افتح ملف التطبيق في المتصفح.'],moveTo:['Move to chapter','نقل لفصل'],moved:['Block moved','اتنقل العنصر'],
 delChapter:['Delete chapter','حذف الفصل'],chapterDeleted:['Chapter deleted','اتحذف الفصل'],delBook:['Delete book','حذف الكتاب'],bookDeleted:['Book deleted','اتحذف الكتاب'],noBooks:['No books yet. Start with a new one.','مفيش كتب. ابدأ كتاب جديد.'],
-plain:['Plain text','نص عادي'],addTo:['Add to','الإضافة إلى'],preview:['Preview','معاينة'],add:['Add to chapter','إضافة للفصل'],cancel:['Cancel','إلغاء'],
-textHint:['Headings, lists, tables and boxes are picked up automatically. Check the preview before adding.','العناوين والقوائم والجداول والمربعات بتتعرف تلقائي. راجع المعاينة قبل الإضافة.'],
-auto:['Auto format','تنسيق تلقائي'],nothing:['Write or paste some content first.','اكتب أو الصق محتوى الأول.'],
+addTo:['Add to','الإضافة إلى'],preview:['Preview','معاينة'],add:['Add to chapter','إضافة للفصل'],cancel:['Cancel','إلغاء'],
+textHint:['Paste text, Markdown or JSON, or choose a file. The format is detected automatically.','الصق نص أو Markdown أو JSON، أو اختار ملف. التنسيق بيتعرف لوحده.'],
+chooseFile:['Choose a file (.md, .txt, .json)','اختار ملف (.md أو .txt أو .json)'],nothing:['Write or paste some content first.','اكتب أو الصق محتوى الأول.'],
 badJson:['Invalid JSON: ','JSON غير صالح: '],badShape:['Expected an object with a "content" array.','لازم يكون object فيه مصفوفة "content".'],badItem:['Unsupported item number ','عنصر غير مدعوم رقم '],
 added:['Content added','اتضاف المحتوى'],tooBig:['File is too large (limit 5 MB).','الملف كبير (الحد 5 ميجا).'],tooBig50:['Project file is over 50 MB. Export books one at a time.','ملف المشروع أكبر من 50 ميجا. صدّر الكتب واحد واحد.'],badImage:['Choose a PNG, JPG, WebP or GIF image.','اختار صورة PNG أو JPG أو WebP أو GIF.'],
 style:['Style','النمط'],colorStyle:['Colour','لون'],imageStyle:['Picture','صورة'],title:['Title','العنوان'],subtitle:['Subtitle','العنوان الفرعي'],author:['Author','المؤلف'],
@@ -518,10 +519,10 @@ function blockBody(b){
   const lines=b.text.split('\n').filter(x=>x.trim());
   switch(b.type){
     case 'heading':return h('h3',{dir:'auto'},b.text||t('heading'));
-    case 'list':return h('ul',{dir:'auto'},lines.map(x=>h('li',{},x)));
-    case 'table':return h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{},c.trim()))))));
+    case 'list':return h('ul',{dir:'auto'},lines.map(x=>h('li',{dir:'auto'},x)));
+    case 'table':return h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:'auto'},c.trim()))))));
     case 'quote':return h('blockquote',{dir:'auto'},b.text||t('quote'));
-    case 'card':return h('div',{className:'card',dir:'auto'},b.text||t('card'));
+    case 'card':return h('div',{className:'card'},(b.text||t('card')).split('\n').map(x=>h('div',{dir:'auto'},x||'\u00a0')));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
     default:return h('p',{dir:'auto'},b.text||t('paragraph'));
   }
@@ -656,9 +657,7 @@ function printBook(){
 }
 
 // Returns blocks, or throws a message the user can act on. Input is untrusted.
-function parseImport(raw,mode){
-  if(!raw.trim())throw new Error(t('nothing'));
-  if(mode==='text')return raw.split(/\n\s*\n/).filter(x=>x.trim()).map(x=>block('paragraph',x.trim()));
+function parseImport(raw){
   let data; try{data=JSON.parse(raw)}catch(e){throw new Error(t('badJson')+e.message)}
   if(!data||!Array.isArray(data.content)||!data.content.length)throw new Error(t('badShape'));
   return data.content.map((it,i)=>{
@@ -676,10 +675,13 @@ function parseImport(raw,mode){
 // ponytail: line heuristics, so a short unpunctuated line can be read as a heading; the preview and editor are the fix.
 function autoFormat(raw){
   if(!raw.trim())throw new Error(t('nothing'));
-  const lines=raw.replace(/\r/g,'').split('\n').map(x=>x.trim());
+  // drop markdown escapes and bold marks
+  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').replace(/\*\*/g,'').split('\n').map(x=>x.trim());
+  const md=lines.some(x=>/^#{1,6}\s/.test(x)); // headings are marked, so don't guess them
+  const OPTION=/^[A-Da-d][.)]\s+/;
   const BULLET=/^(?:[-•*▪●◦–]\s*(?=\D)|[\d٠-٩]{1,2}\s*[.)\-]\s+)/;
   const CHAPTER=/^(?:#\s+|(?:الفصل|الباب)\s+(?:ال\S+|[\d٠-٩]+)|(?:chapter|kapitel)\s+\d+)/i;
-  const BOX=/^(?:ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)\s*[:：]/i;
+  const BOX=/^(?:القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)\s*[:：]/i;
   const short=x=>!!x&&x.length<=60&&x.split(/\s+/).length<=9&&!/[.!?؟،,؛;]$/.test(x);
   const cells=x=>x.includes('|')||x.includes('\t');
   const out=[]; let under=false, gap=true, last=null; // under: inside a headed section; last: block that may still grow
@@ -688,7 +690,10 @@ function autoFormat(raw){
   for(let i=0;i<lines.length;i++){
     const x=lines[i], next=lines.slice(i+1).find(Boolean);
     if(!x){gap=true;last=null;continue}
-    if(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x)){push('chapter',x.replace(/^#\s+/,''));under=false;last=null}
+    if(/^(?:-{3,}|\*{3,}|_{3,})$/.test(x))continue;
+    // in markdown: "#", the opening title and numbered sections ("### 2. …") each start a chapter
+    const top=md&&/^#{1,6}\s/.test(x)&&(!out.length||/^#{1,6}\s+[\d٠-٩]+[.)]\s/.test(x));
+    if(top||(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x))){push('chapter',x.replace(/^#+\s+/,''));under=md;last=null}
     else if(/^#{2,}\s/.test(x))heading(x);
     else if(cells(x)&&(last?.type==='table'||cells(lines[i+1]||''))){
       if(/^[|\s:\-]+$/.test(x))continue; // markdown divider row
@@ -697,19 +702,22 @@ function autoFormat(raw){
     }
     else if(BOX.test(x)){push('card',x);last=null}
     else if(/^[>«]/.test(x))push('quote',x.replace(/^>\s*/,''));
+    else if(OPTION.test(x))out.at(-1)?.type==='list'?(last=out.at(-1)).text+='\n'+x:push('list',x);
+    else if(md&&/^[\d٠-٩]{1,2}[.)]\s/.test(x)&&next&&OPTION.test(next))heading(x); // quiz question
     else if(BULLET.test(x)){
       const item=x.replace(BULLET,'');
       // a lone numbered short line is a section title, not a one-item list
-      if(last?.type!=='list'&&/^[\d٠-٩]/.test(x)&&short(item)&&next&&!BULLET.test(next))heading(x);
-      else last?.type==='list'?last.text+='\n'+item:push('list',item);
+      if(!md&&last?.type!=='list'&&/^[\d٠-٩]/.test(x)&&short(item)&&next&&!BULLET.test(next))heading(x);
+      else out.at(-1)?.type==='list'?(last=out.at(-1)).text+='\n'+item:push('list',item);
     }
-    else if(short(x)&&next&&(gap||/[:：]$/.test(x)||(last?.type==='card'&&/[.!?؟]$/.test(last.text)&&short(next))))heading(x);
-    else if(under&&short(x)&&(last?.type==='list'||(short(lines[i+1]||'')&&!gap)))last?.type==='list'?last.text+='\n'+x:push('list',x);
+    else if(!md&&short(x)&&next&&(gap||/[:：]$/.test(x)||(last?.type==='card'&&/[.!?؟]$/.test(last.text)&&short(next))))heading(x);
+    else if(!md&&under&&short(x)&&(last?.type==='list'||(short(lines[i+1]||'')&&!gap)))last?.type==='list'?last.text+='\n'+x:push('list',x);
     else{
-      const type=under?'card':'paragraph';
+      // a label such as "مثال:" stays plain text above its list
+      const type=under&&!(/[:：]$/.test(x)&&BULLET.test(next||''))?'card':'paragraph';
       // join lines wrapped by copy and paste; paragraphs of one section share a box
       if(last?.type===type&&!gap&&!/[.!?؟:]$/.test(last.text)&&last.text.length>=40)last.text+=' '+x;
-      else if(last?.type==='card'||(under&&out.at(-1)?.type==='card'&&gap&&!BOX.test(out.at(-1).text))){last=out.at(-1);last.text+=(gap?'\n\n':'\n')+x}
+      else if(type==='card'&&(last?.type==='card'||(under&&out.at(-1)?.type==='card'&&gap&&!BOX.test(out.at(-1).text)))){last=out.at(-1);last.text+=(gap?'\n\n':'\n')+x}
       else push(type,x);
     }
     gap=out.at(-1)?.type==='chapter'; // a chapter title starts a section
@@ -718,19 +726,24 @@ function autoFormat(raw){
   return out.flatMap(b=>b.type==='paragraph'&&b.text.length>600?b.text.match(/[\s\S]{300,}?[.!?؟](?=\s)|[\s\S]+/g).map(x=>block('paragraph',x.trim())):[b]);
 }
 
+const isJson=raw=>raw.trim().startsWith('{');
+const readContent=raw=>isJson(raw)?parseImport(raw):autoFormat(raw); // plain text and Markdown share one reader
+
 function importDialog(){
-  const dlg=$('#dlg'); let mode='text', parsed=null;
+  const dlg=$('#dlg'); let parsed=null;
   const out=h('div',{'aria-live':'polite'});
   const reset=()=>{parsed=null;ok.disabled=true;out.replaceChildren()};
-  const area=h('textarea',{dir:'auto',style:'min-height:160px',oninput:reset,'aria-label':t('plain')});
+  const area=h('textarea',{dir:'auto',style:'min-height:160px',oninput:reset,'aria-label':t('addContent')});
   const note=h('p',{className:'muted'},t('textHint'));
-  const auto=h('input',{type:'checkbox',checked:true,onchange:reset});
-  const autoRow=h('label',{style:'display:flex;gap:8px;align-items:center;font-weight:400'},auto,t('auto'));
-  const tabs=[['text',t('plain')],['json','JSON']].map(([m,label])=>btn(label,()=>{mode=m;tabs.forEach((x,i)=>x.setAttribute('aria-pressed',String((i===0)===(m==='text'))));note.hidden=autoRow.hidden=m!=='text';area.placeholder=m==='json'?'{"title":"…","content":[{"type":"heading","text":"…"}]}':'';reset()},{'aria-pressed':String(m==='text')}));
+  const file=h('input',{type:'file',accept:'.md,.markdown,.txt,.json,text/markdown,text/plain,application/json',onchange:e=>{
+    const f=e.target.files[0]; if(!f)return;
+    if(f.size>5e6)return toast(t('tooBig'));
+    f.text().then(x=>{area.value=x;reset();check.click()}).catch(()=>toast(t('badFile')));
+  }});
   const target=h('select',{},bk.chapters.map(c=>h('option',{value:c.id,selected:c===ch},c.title||t('chapter'))),h('option',{value:''},'＋ '+t('newChapter')));
   const ok=btn(t('add'),()=>{
     let dest=bk.chapters.find(c=>c.id===target.value);
-    if(!dest){let name=t('newChapter');try{if(mode==='json'){const n=JSON.parse(area.value).title;if(typeof n==='string')name=n}}catch{}dest=chapter(name)}
+    if(!dest){let name=t('newChapter');try{if(isJson(area.value)){const n=JSON.parse(area.value).title;if(typeof n==='string')name=n}}catch{}dest=chapter(name)}
     backup(bk); // before the content goes in
     if(!bk.chapters.includes(dest))bk.chapters.push(dest);
     let into=dest, first=null;
@@ -741,10 +754,10 @@ function importDialog(){
     ch=first||into; touch(); dlg.close(); render(); toast(t('added'));
   },{className:'primary',disabled:true});
   const check=btn(t('preview'),()=>{
-    try{parsed=mode==='text'&&auto.checked?autoFormat(area.value):parseImport(area.value,mode);ok.disabled=false;out.replaceChildren(h('div',{className:'page',style:'min-height:0;padding:12px;max-height:220px;overflow:auto'},parsed.map(b=>h('div',{className:'block'},b.type==='chapter'?h('h2',{dir:'auto'},b.text):blockBody(b)))))}
+    try{parsed=readContent(area.value);ok.disabled=false;out.replaceChildren(h('div',{className:'page',style:'min-height:0;padding:12px;max-height:220px;overflow:auto'},parsed.map(b=>h('div',{className:'block'},b.type==='chapter'?h('h2',{dir:'auto'},b.text):blockBody(b)))))}
     catch(e){reset();out.replaceChildren(h('p',{className:'danger'},e.message))}
   });
-  dlg.replaceChildren(h('form',{method:'dialog'},h('div',{className:'row seg'},tabs),note,autoRow,area,out,h('label',{},t('addTo'),target),
+  dlg.replaceChildren(h('form',{method:'dialog'},note,h('label',{},t('chooseFile'),file),area,out,h('label',{},t('addTo'),target),
     h('div',{className:'row'},check,ok,btn(t('cancel'),()=>dlg.close()))));
   dlg.showModal();
 }
@@ -773,10 +786,10 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
 
 // Self-check: open with ?selftest
 if(location.search==='?selftest'){
-  console.assert(parseImport('a\n\nb','text').length===2,'text split');
-  console.assert(parseImport('{"content":[{"type":"list","items":["x","y"]}]}','json')[0].text==='x\ny','list items');
+  console.assert(readContent('a.\n\nb.').length===2&&readContent(' {"content":["x"]}')[0].type==='paragraph','detects kind');
+  console.assert(parseImport('{"content":[{"type":"list","items":["x","y"]}]}')[0].text==='x\ny','list items');
   for(const bad of ['','{','{"content":[{"type":"script","text":"x"}]}','{"content":[null]}']){
-    let threw=false; try{parseImport(bad,'json')}catch{threw=true} console.assert(threw,'should reject '+bad);
+    let threw=false; try{parseImport(bad)}catch{threw=true} console.assert(threw,'should reject '+bad);
   }
   const sample=[book(newCover('T'),[chapter('c',[block('paragraph','x')])])];
   console.assert(parseProject(projectJson(sample))[0].chapters[0].blocks[0].text==='x','project round trip');
@@ -798,6 +811,8 @@ if(location.search==='?selftest'){
   console.assert(String(auto.map(b=>b.type))==='chapter,heading,card,heading,list,card,table','auto format: '+auto.map(b=>b.type));
   console.assert(String(autoFormat('مقدمة\nنص الفقرة هنا.\n\nالأعراض\nصداع\nدوخة').map(b=>b.type))==='heading,card,heading,list','heading after blank line');
   console.assert(autoFormat('كلمة '.repeat(100)+'انتهى. '+'كلمة '.repeat(100)).length===2,'long text split');
+  const md=autoFormat('### Lesetext 01\nنص.\n### 1\\. Text\nHallo.\n\n### الجملة 1\n* a\n| x | y |\n| --- | --- |\n1. Was?\n\nA. ja\n\nB. nein');
+  console.assert(String(md.map(b=>b.type))==='chapter,card,chapter,card,heading,list,table,heading,list','markdown: '+md.map(b=>b.type));
   console.log('selftest done');
 }
 </script>
