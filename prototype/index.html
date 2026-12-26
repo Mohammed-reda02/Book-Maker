@@ -1068,7 +1068,7 @@ function autoFormat(raw,splitChapters=false){
       else out.at(-1)?.type==='list'?(last=out.at(-1)).text+='\n'+item:push('list',item);
     }
     else if(md&&gap&&next&&(/^(?:aufgabe|frage|exercise)\s*\d/i.test(x)||(short(x)&&!/[:：]$/.test(x)&&next.length>60)))heading(x);
-    else if(!md&&last?.type==='heading'&&short(x)&&next)subheading(x);
+    else if(!md&&out.at(-1)?.type==='heading'&&short(x)&&next)subheading(x);
     else if(!md&&short(x)&&next&&(gap||/[:：]$/.test(x)||(last?.type==='card'&&/[.!?؟]$/.test(last.text)&&short(next))))heading(x);
     else if(!md&&under&&short(x)&&(last?.type==='list'||(short(lines[i+1]||'')&&!gap)))last?.type==='list'?last.text+='\n'+x:push('list',x);
     else{
@@ -1201,6 +1201,7 @@ if(location.search==='?selftest'){
   console.assert(String(autoFormat('# Treatment\n## Medications\n### Antibiotics\nDetails').map(b=>b.type))==='heading,heading,subheading,card','markdown heading hierarchy');
   console.assert(autoFormat('# Chapter 1\nBody',true)[0].type==='chapter','chapter splitting opt-in');
   console.assert(autoFormat('# Chapter 1\nBody',false)[0].type==='heading','chapter splitting off by default');
+  console.assert(String(autoFormat('Treatment\n\nMedications\n\nAntibiotics are used to treat infections.').map(b=>b.type))==='heading,subheading,card','plain text heading hierarchy');
   const extra=book(newCover('x'),[chapter('c')]); extra.fav=true; extra.tag='study';
   const b2=parseProject(projectJson([extra]))[0]; console.assert(b2.fav&&b2.tag==='study','favourite and category');
   const sc=chapter('c',[block('paragraph','intro'),block('heading','A'),block('list','x'),block('heading','B')]);
