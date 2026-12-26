@@ -1047,7 +1047,7 @@ function autoFormat(raw,splitChapters=false){
       const level=mdHead[1].length, text=mdHead[2].replace(/\*\*/g,'').trim();
       const numbered=/^[\d٠-٩]+[.)]\s/.test(text);
       if(splitChapters&&(level===1||numbered)){push('chapter',text);under=true;last=null}
-      else if(level<=2)heading(text);
+      else if(level===1)heading(text);
       else subheading(text);
     }
     else if(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x)){
@@ -1198,7 +1198,7 @@ if(location.search==='?selftest'){
   console.assert(String(md.map(b=>b.type))==='chapter,card,chapter,card,heading,list,table,heading,list','markdown: '+md.map(b=>b.type));
   console.assert(rich('للسؤال: Wie alt bist du?')[1].textContent==='Wie alt bist du?'&&rich('يأخذ Dativ.')[1].textContent==='Dativ','mixed direction');
   console.assert(autoFormat('# T\n\nAufgabe 1: Idee\nWas?')[1].type==='heading','unmarked title');
-  console.assert(String(autoFormat('# Treatment\n## Medications\n### Antibiotics\nDetails').map(b=>b.type))==='heading,heading,subheading,card','markdown heading hierarchy');
+  console.assert(String(autoFormat('# Treatment\n## Medications\n### Antibiotics\nDetails').map(b=>b.type))==='heading,subheading,subheading,card','markdown heading hierarchy');
   console.assert(autoFormat('# Chapter 1\nBody',true)[0].type==='chapter','chapter splitting opt-in');
   console.assert(autoFormat('# Chapter 1\nBody',false)[0].type==='heading','chapter splitting off by default');
   console.assert(String(autoFormat('Treatment\n\nMedications\n\nAntibiotics are used to treat infections.').map(b=>b.type))==='heading,subheading,card','plain text heading hierarchy');
