@@ -171,6 +171,10 @@ style:['Style','النمط'],colorStyle:['Colour','لون'],imageStyle:['Picture
 colour:['Background colour','لون الخلفية'],pattern:['Pattern','النقشة'],none:['None','بدون'],lines:['Lines','خطوط'],dots:['Dots','نقط'],frame:['Frame','إطار'],
 textColour:['Text colour','لون الكتابة'],font:['Font','الخط'],modern:['Modern','عصري'],classic:['Classic','كلاسيكي'],align:['Alignment','المحاذاة'],start:['Start','البداية'],center:['Centre','الوسط'],
 place:['Title position','مكان العنوان'],top:['Top','أعلى'],middle:['Middle','وسط'],bottom:['Bottom','أسفل'],posX:['Horizontal crop','القص الأفقي'],posY:['Vertical crop','القص الرأسي'],zoom:['Zoom','تكبير'],
+backups:['Backups','النسخ الاحتياطية'],noBackups:['No backups yet. One is made when you leave the book.','لسه مفيش نسخ. بتتعمل نسخة لما تخرج من الكتاب.'],
+bakNote:['The last 5 copies, stored in this browser only. Export the book to keep a copy elsewhere.','آخر 5 نسخ، محفوظة في المتصفح ده بس. صدّر الكتاب لو عايز نسخة برّه.'],
+blockCount:['Blocks: ','العناصر: '],restore:['Replace current book','استبدال الكتاب الحالي'],restoreNew:['Restore as new book','استعادة ككتاب جديد'],
+restored:['Backup restored','اتستعادت النسخة'],bakFail:['Backup failed. Older copies were not touched.','النسخ الاحتياطي فشل. النسخ القديمة زي ما هي.'],
 save:['Save cover','حفظ الغلاف'],saved:['Cover updated','اتحدّث الغلاف']};
 
 let lang='en'; try{lang=localStorage.getItem('bm-lang')==='ar'?'ar':'en'}catch{}
@@ -305,6 +309,60 @@ function importProject(input){
   f.text().then(raw=>{
     const added=parseProject(raw); books.unshift(...added); touch(); go('library'); toast(t('imported')+added.length);
   }).catch(e=>{console.warn(e);toast(t('badFile'))});
+}
+
+// Backups: per book, in the same store, under 'bak:<book id>', oldest first.
+// ponytail: each copy holds the images again, and copies of deleted books stay behind; dedupe assets and add cleanup when storage gets tight.
+const WEEK=7*864e5;
+function rotate(list,data,at,trim=true){
+  if(list.at(-1)?.data===data)return list; // unchanged since the last copy
+  const next=[...list,{at,data}];
+  return trim?next.slice(-5):next;
+}
+// Resolves true once a validated copy of the book's current state is stored. The book is read before the first await.
+function backup(b,{trim=true,weekly=false}={}){
+  if(!db||locked||!b)return Promise.resolve(false);
+  return new Promise(done=>{
+    const fail=e=>{console.warn(e);toast(t('bakFail'));done(false)};
+    try{
+      const data=projectJson([b]); parseProject(data);
+      const tx=db.transaction('kv','readwrite'), store=tx.objectStore('kv'), get=store.get('bak:'+b.id);
+      get.onsuccess=()=>{
+        const list=get.result||[];
+        if(weekly&&list.length&&Date.now()-list.at(-1).at<WEEK)return;
+        const next=rotate(list,data,Date.now(),trim);
+        if(next!==list)store.put(next,'bak:'+b.id);
+      };
+      tx.oncomplete=()=>done(true); tx.onabort=()=>fail(tx.error);
+    }catch(e){fail(e)}
+  });
+}
+async function restoreBackup(b,data,asNew){
+  let copy; try{copy=parseProject(data)[0]}catch{return toast(t('badFile'))}
+  if(asNew)books.unshift(copy);
+  else{
+    // safety copy first; trim:false so it cannot push out an older copy during the restore
+    if(!await backup(b,{trim:false}))return;
+    const i=books.indexOf(b); if(i<0)return;
+    copy.id=b.id; books[i]=copy;
+    if(bk===b){bk=copy;ch=copy.chapters[0]}
+  }
+  touch(); $('#dlg').close(); render(); toast(t('restored'));
+}
+async function backupDialog(b){
+  if(!db)return toast(t('saveFail'));
+  let list; try{list=await req(db.transaction('kv').objectStore('kv').get('bak:'+b.id))||[]}catch(e){console.warn(e);return toast(t('badFile'))}
+  const dlg=$('#dlg');
+  const rows=[...list].reverse().map(({at,data})=>{
+    const when=h('b',{},new Date(at).toLocaleString(lang==='ar'?'ar-EG':'en-GB'));
+    try{
+      const x=parseProject(data)[0];
+      return h('div',{},when,h('p',{className:'muted'},h('bdi',{},x.cover.title||t('untitled')),' · '+t('chapterCount')+x.chapters.length+' · '+t('blockCount')+x.chapters.reduce((n,c)=>n+c.blocks.length,0)),
+        h('div',{className:'row'},btn(t('restore'),()=>restoreBackup(b,data,false)),btn(t('restoreNew'),()=>restoreBackup(b,data,true))));
+    }catch{return h('div',{},when,h('p',{className:'danger'},t('badFile')))}
+  });
+  dlg.replaceChildren(h('div',{className:'fields'},h('p',{className:'muted'},t('bakNote')),rows.length?rows:h('p',{},t('noBackups')),btn(t('cancel'),()=>dlg.close())));
+  dlg.showModal();
 }
 
 // Search scans the books directly. ponytail: no index; build one if typing starts to lag.
@@ -468,6 +526,7 @@ const views={
       ()=>{bk=b;ch=b.chapters[0];go('editor')},{className:'book'}),
       h('div',{className:'row',style:'margin-top:8px;font-size:13px'},
         btn(t('exportOne'),()=>exportBooks([b],b.cover.title||'book')),
+        btn(t('backups'),()=>backupDialog(b)),
         btn(t('delBook'),()=>drop(books,b,t('bookDeleted'),()=>{if(bk===b){bk=books[0]||null;ch=bk&&bk.chapters[0]}}),{className:'danger'})))))
     :h('div',{className:'empty'},t('noBooks')))],
   editor:()=>[
@@ -557,7 +616,9 @@ function importDialog(){
   const target=h('select',{},bk.chapters.map(c=>h('option',{value:c.id,selected:c===ch},c.title||t('chapter'))),h('option',{value:''},'＋ '+t('newChapter')));
   const ok=btn(t('add'),()=>{
     let dest=bk.chapters.find(c=>c.id===target.value);
-    if(!dest){let name=t('newChapter');try{if(mode==='json'){const n=JSON.parse(area.value).title;if(typeof n==='string')name=n}}catch{}dest=chapter(name);bk.chapters.push(dest)}
+    if(!dest){let name=t('newChapter');try{if(mode==='json'){const n=JSON.parse(area.value).title;if(typeof n==='string')name=n}}catch{}dest=chapter(name)}
+    backup(bk); // before the content goes in
+    if(!bk.chapters.includes(dest))bk.chapters.push(dest);
     dest.blocks.push(...parsed); ch=dest; touch(); dlg.close(); render(); toast(t('added'));
   },{className:'primary',disabled:true});
   const check=btn(t('preview'),()=>{
@@ -569,7 +630,7 @@ function importDialog(){
   dlg.showModal();
 }
 
-function go(v){if(v==='reader'&&bk)return openReader();if(v!=='cover')fresh=null;if(!bk){bk=books[0]||null;ch=bk&&bk.chapters[0]}view=bk?v:'library';sel=null;draft=null;render();scrollTo(0,0)}
+function go(v){if(v==='library'&&view!=='library')backup(bk);if(v==='reader'&&bk)return openReader();if(v!=='cover')fresh=null;if(!bk){bk=books[0]||null;ch=bk&&bk.chapters[0]}view=bk?v:'library';sel=null;draft=null;render();scrollTo(0,0)}
 function render(){
   if(!bk&&books.length){bk=books[0];ch=bk.chapters[0]}
   const root=document.documentElement; root.lang=lang; root.dir=lang==='ar'?'rtl':'ltr';
@@ -580,9 +641,9 @@ function render(){
 }
 $('#lang').addEventListener('click',()=>{lang=lang==='ar'?'en':'ar';try{localStorage.setItem('bm-lang',lang)}catch{}render()});
 addEventListener('beforeunload',e=>{if(dirty){save();e.preventDefault()}});
-addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+addEventListener('visibilitychange',()=>{if(document.hidden){save();if(view!=='library')backup(bk)}});
 // Render only after loading, so early edits can never overwrite saved books.
-load().then(render);
+load().then(()=>{render();if(stored)books.forEach(b=>backup(b,{weekly:true}))});
 let scrollTimer;
 addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(savePosition,300)},{passive:true});
 // Installable and offline when served over http(s); does nothing when opened as a file.
@@ -610,6 +671,10 @@ if(location.search==='?selftest'){
   console.assert(findIn('مُحَمَّد','محمد',false)===null&&String(findIn('مُحَمَّد','محمد',true))==='0,8','diacritics');
   sample[0].marks=[sample[0].chapters[0].blocks[0].id];
   const moved=parseProject(projectJson(sample))[0]; console.assert(moved.marks[0]===moved.chapters[0].blocks[0].id,'bookmarks follow new ids');
+  let copies=[]; for(let i=0;i<7;i++)copies=rotate(copies,'v'+i,i);
+  console.assert(copies.length===5&&copies[0].data==='v2','keeps last five');
+  console.assert(rotate(copies,'v6',9)===copies,'skips unchanged');
+  console.assert(rotate(copies,'v7',9,false).length===6,'safety copy drops nothing');
   console.log('selftest done');
 }
 </script>
