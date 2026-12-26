@@ -902,7 +902,9 @@ async function paginate(box){
           probe.remove(); if(probeFresh)probeSec.remove();
           if(fits){best=mid;lo=mid+1}else hi=mid-1;
         }
-        if(best>0){
+        // Tables must include at least the header and one data row in the first fragment;
+        // otherwise the repeated header would make the remainder identical and never advance.
+        if(best>(isTable?1:0)){
           const first=plainBlock({...k,text:parts.slice(0,best).join(sep)});
           const partFresh=!sec||!body.contains(sec)||owner!==x.owner;
           if(partFresh){sec=sectionEl({...x,head:null,index:0,items:[]},()=>first,false);owner=x.owner;body.append(sec)}
