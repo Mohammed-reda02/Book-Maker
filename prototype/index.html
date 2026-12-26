@@ -175,6 +175,9 @@ backups:['Backups','النسخ الاحتياطية'],noBackups:['No backups yet
 bakNote:['The last 5 copies, stored in this browser only. Export the book to keep a copy elsewhere.','آخر 5 نسخ، محفوظة في المتصفح ده بس. صدّر الكتاب لو عايز نسخة برّه.'],
 blockCount:['Blocks: ','العناصر: '],restore:['Replace current book','استبدال الكتاب الحالي'],restoreNew:['Restore as new book','استعادة ككتاب جديد'],
 restored:['Backup restored','اتستعادت النسخة'],bakFail:['Backup failed. Older copies were not touched.','النسخ الاحتياطي فشل. النسخ القديمة زي ما هي.'],
+drive:['Google Drive','Google Drive'],driveNote:['Copies go to a hidden app folder in your own Google Drive. The last 5 are kept. Restoring adds books and replaces nothing.','النسخ بتتحفظ في فولدر مخفي للتطبيق في Drive بتاعك. بنحتفظ بآخر 5. الاسترجاع بيضيف الكتب ومش بيستبدل حاجة.'],
+driveSave:['Save all books to Drive','احفظ كل الكتب على Drive'],driveList:['Show Drive copies','اعرض النسخ اللي على Drive'],driveNone:['No copies on Drive yet.','مفيش نسخ على Drive لسه.'],
+driveBusy:['Working…','ثانية…'],driveSaved:['Saved to Drive','اتحفظ على Drive'],driveFail:['Google Drive failed. Check the connection and sign-in, then try again.','Google Drive ما اشتغلش. اتأكد من النت وتسجيل الدخول وجرّب تاني.'],
 save:['Save cover','حفظ الغلاف'],saved:['Cover updated','اتحدّث الغلاف']};
 
 let lang='en'; try{lang=localStorage.getItem('bm-lang')==='ar'?'ar':'en'}catch{}
@@ -365,6 +368,66 @@ async function backupDialog(b){
   dlg.showModal();
 }
 
+// Google Drive: optional, manual. The client ID is public by design; the button stays hidden until it is set.
+// ponytail: whole library per copy and no auto sync; add per-book sync with conflict handling if two devices are used daily.
+const DRIVE_CLIENT_ID='';
+const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.appdata';
+let driveToken=null, driveExpires=0;
+function loadGoogle(){
+  if(window.google?.accounts)return Promise.resolve();
+  return new Promise((ok,no)=>document.head.append(h('script',{src:'https://accounts.google.com/gsi/client',onload:ok,onerror:e=>{e.target.remove();no(new Error('script'))}})));
+}
+// Call straight from a click, before any await, or the browser blocks the sign-in popup.
+function driveSignIn(){
+  if(driveToken&&Date.now()<driveExpires)return Promise.resolve(driveToken);
+  return new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:DRIVE_CLIENT_ID,scope:DRIVE_SCOPE,error_callback:no,callback:r=>{
+    if(r.error||!google.accounts.oauth2.hasGrantedAllScopes(r,DRIVE_SCOPE))return no(new Error(r.error||'scope'));
+    driveToken=r.access_token; driveExpires=Date.now()+(r.expires_in-60)*1000; ok(driveToken);
+  }}).requestAccessToken());
+}
+async function driveFetch(url,options={}){
+  const res=await fetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+driveToken}});
+  if(res.status===401)driveToken=null;
+  if(!res.ok)throw new Error('drive '+res.status);
+  return res;
+}
+const DRIVE_FILES='https://www.googleapis.com/drive/v3/files';
+const driveCopies=async()=>(await (await driveFetch(DRIVE_FILES+'?spaces=appDataFolder&orderBy=createdTime%20desc&pageSize=100&fields=files(id,createdTime,size)')).json()).files;
+async function driveUpload(data){
+  // resumable upload: the simple kinds stop at 5 MB, and books with pictures go over that
+  const start=await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'library.json',parents:['appDataFolder']})});
+  await driveFetch(start.headers.get('Location'),{method:'PUT',headers:{'Content-Type':'application/json'},body:data});
+  // trim only after the new copy is stored; a failed delete just leaves an extra copy
+  try{for(const f of (await driveCopies()).slice(5))await driveFetch(DRIVE_FILES+'/'+f.id,{method:'DELETE'})}catch(e){console.warn(e)}
+}
+async function driveDialog(){
+  try{await loadGoogle()}catch{return toast(t('driveFail'))}
+  const dlg=$('#dlg'), out=h('div',{className:'fields','aria-live':'polite'});
+  let busy=false;
+  const run=async work=>{
+    if(busy)return; busy=true;
+    const signIn=driveSignIn(); // before any await
+    out.replaceChildren(h('p',{},t('driveBusy')));
+    try{await signIn;await work()}catch(e){console.warn(e);out.replaceChildren(h('p',{className:'danger'},t('driveFail')))}
+    busy=false;
+  };
+  const save=()=>run(async()=>{
+    const data=projectJson(books);
+    if(new Blob([data]).size>MAX_PROJECT)return out.replaceChildren(h('p',{className:'danger'},t('tooBig50')));
+    await driveUpload(data); out.replaceChildren(h('p',{},t('driveSaved')));
+  });
+  const list=()=>run(async()=>{
+    const files=await driveCopies();
+    out.replaceChildren(...(files.length?files.map(f=>btn(new Date(f.createdTime).toLocaleString(lang==='ar'?'ar-EG':'en-GB')+' · '+(f.size/1e6).toFixed(1)+' MB',()=>run(async()=>{
+      if(f.size>MAX_PROJECT)return out.replaceChildren(h('p',{className:'danger'},t('tooBig50')));
+      const added=parseProject(await (await driveFetch(DRIVE_FILES+'/'+f.id+'?alt=media')).text());
+      books.unshift(...added); touch(); dlg.close(); go('library'); toast(t('imported')+added.length);
+    }))):[h('p',{},t('driveNone'))]));
+  });
+  dlg.replaceChildren(h('div',{className:'fields'},h('p',{className:'muted'},t('driveNote')),btn(t('driveSave'),save,{className:'primary',disabled:!books.length}),btn(t('driveList'),list),out,btn(t('cancel'),()=>dlg.close())));
+  dlg.showModal();
+}
+
 // Search scans the books directly. ponytail: no index; build one if typing starts to lag.
 const MARKS=/[\u064B-\u065F\u0670\u0640]/; // tashkeel and tatweel
 // Returns [start,end) in the ORIGINAL text, so highlighting stays right when marks are skipped.
@@ -518,6 +581,7 @@ const views={
     h('div',{className:'head'},h('div',{},h('h1',{},t('myLibrary')),h('p',{className:'muted'},t('session'))),
       h('div',{className:'row'},
         h('input',{type:'file',id:'projectFile',accept:'.json,application/json',hidden:true,onchange:e=>importProject(e.target)}),
+        DRIVE_CLIENT_ID&&!locked&&btn(t('drive'),driveDialog),
         btn(t('importFile'),()=>$('#projectFile').click()),
         btn(t('exportAll'),()=>exportBooks(books,'book-maker-library'),{disabled:!books.length}),
         btn('＋ '+t('newBook'),()=>{bk=book(newCover(''),[chapter(t('chapter')+' 1')]);books.unshift(bk);ch=bk.chapters[0];touch();go('cover');fresh=bk},{className:'primary'}))),
