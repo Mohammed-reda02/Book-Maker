@@ -60,6 +60,29 @@ h1{font-size:32px;line-height:1.25;margin:0;letter-spacing:-.02em}
 .fab span{background:var(--paper);border-radius:30px;padding:6px 14px;box-shadow:0 4px 14px #3a2f2826}
 .fab i{font-style:normal;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--paper);box-shadow:0 6px 18px #3a2f2833;color:var(--blue);font-size:18px}
 body.home #toast{bottom:170px}
+/* coloured sections */
+.c0{--c:#2f6fd6;--t:#e8f0fd}.c1{--c:#1f8a5f;--t:#e4f5ec}.c2{--c:#c2621d;--t:#fdefe1}.c3{--c:#7b4fc4;--t:#f1eafc}.c4{--c:#c23b63;--t:#fce8ee}.c5{--c:#0d8591;--t:#e1f4f5}
+.sec{border:1.5px solid var(--c);border-radius:16px;background:#fff;color:#222;margin-bottom:18px;box-shadow:0 6px 18px -12px var(--c);text-align:start}
+.sec-head{display:flex;align-items:center;gap:10px;background:var(--t);padding:8px 12px;border-radius:14px 14px 0 0;break-after:avoid}
+.sec-head.slim{padding-block:2px;min-height:14px;justify-content:flex-end}
+.sec-head.slim .sec-title{display:none}
+.sec-title{flex:1;min-width:0}
+.sec-title .block{margin:0}
+.sec-title h3{color:var(--c);font:700 1.2em/1.5 var(--sans)}
+.num{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--c);color:#fff;font:700 14px var(--sans)}
+.paint{flex:none;border:0;background:none;padding:0 4px;min-height:32px;font-size:15px;opacity:.7}
+.sec-body{padding:8px 6px 2px}
+.sec-body:empty{display:none}
+.sec .block .card{background:var(--t);border:0;border-inline-start:4px solid var(--c);border-radius:10px;padding:12px 14px}
+.block .card .gap{height:.7em}
+.sec .block ul{border:1px solid var(--t);border-radius:10px}
+.sec li{margin-block:4px}
+.sec li::marker{color:var(--c);font-size:1.2em}
+.sec li b,.sec .card b{color:var(--c)}
+.sec .block blockquote{border-color:var(--c)}
+.sec .block tr:first-child td{background:var(--t);color:var(--c)}
+.sec .block td{border-color:color-mix(in srgb,var(--c) 30%,#fff)}
+.swatch.c0,.swatch.c1,.swatch.c2,.swatch.c3,.swatch.c4,.swatch.c5{background:var(--c)}
 /* paper view */
 #sheets{display:grid;justify-items:center;gap:14px}
 .sheet{position:relative;background:#fff;box-shadow:0 8px 24px -12px #3a2f2877;padding:40px;font:14px/1.75 var(--serif);color:#222}
@@ -89,7 +112,7 @@ dialog.sheet h3{margin:0;font-size:18px}
 .chapters button{text-align:start;border:0;background:none}
 .chapters button[aria-current]{background:var(--paper);box-shadow:inset 3px 0 var(--blue);font-weight:650}
 [dir=rtl] .chapters button[aria-current]{box-shadow:inset -3px 0 var(--blue)}
-.page{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:56px clamp(20px,6vw,68px);max-width:720px;width:100%;margin:auto;min-height:480px;font:17px/1.85 var(--serif);box-shadow:0 20px 40px -28px #17203350}
+.page{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:56px clamp(12px,6vw,68px);max-width:720px;width:100%;margin:auto;min-height:480px;font:17px/1.85 var(--serif);box-shadow:0 20px 40px -28px #17203350}
 .page h2{font-size:32px;line-height:1.3;margin:0 0 24px}
 .page h3{font-size:22px;margin:0}
 .block{position:relative;margin-bottom:12px;padding:6px 10px;border-radius:8px;border:1px solid transparent;overflow-wrap:anywhere}
@@ -140,7 +163,7 @@ h1{font-size:26px}
 .chapters button{white-space:nowrap}
 .stage{position:static;width:min(230px,70%);margin:auto}
 .shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
-.page{padding:28px 14px}
+.page{padding:24px 8px}
 }
 #print{display:none}
 @media print{
@@ -215,6 +238,7 @@ searchTab:['Search','البحث'],favourites:['Favourites','المفضلة'],set
 readAs:['Read as','اقرأ بصيغة'],asHtml:['HTML — flows with your screen','HTML — نص مرن على مقاس الشاشة'],asPdf:['PDF — paper pages','PDF — صفحات زي الورق'],
 editContent:['Edit content','تعديل المحتوى'],addFav:['Add to favourites','إضافة للمفضلة'],delFav:['Remove from favourites','إزالة من المفضلة'],category:['Category','التصنيف'],noTag:['No category','بدون تصنيف'],
 language:['عربي','English'],noneHere:['Nothing here yet.','مفيش حاجة هنا لسه.'],
+sectionColour:['Section colour','لون القسم'],
 save:['Save cover','حفظ الغلاف'],saved:['Cover updated','اتحدّث الغلاف']};
 
 let lang='ar'; try{lang=localStorage.getItem('bm-lang')==='en'?'en':'ar'}catch{}
@@ -230,7 +254,7 @@ function h(tag,props={},...kids){
     if(k.startsWith('on'))el.addEventListener(k.slice(2),v);
     else if(k in el&&k!=='list')el[k]=v; else el.setAttribute(k,v);
   }
-  el.append(...kids.flat().filter(x=>x!=null&&x!==false));
+  el.append(...kids.flat(3).filter(x=>x!=null&&x!==false));
   return el;
 }
 const btn=(label,onclick,props={})=>h('button',{type:'button',onclick,...props},label);
@@ -316,10 +340,11 @@ function parseProject(raw){
   try{
     const d=JSON.parse(raw);
     if(d.app!=='book-maker'||d.version!==1)fail();
+    const isColor=v=>Number.isInteger(v)&&v>=0&&v<COLORS;
     return arr(d.books).map(b=>{
       const ids=new Map(), marks=arr(b.marks??[]).map(str);
-      const c=b.cover, chapters=arr(b.chapters).map(x=>chapter(str(x.title),arr(x.blocks).map(k=>
-        {const n={...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)};ids.set(k.id,n.id);return n}),one(x.status??'not_started',...Object.keys(STATUS))));
+      const c=b.cover, chapters=arr(b.chapters).map(x=>Object.assign(chapter(str(x.title),arr(x.blocks).map(k=>
+        {const n={...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)};ids.set(k.id,n.id);if(isColor(k.color))n.color=k.color;return n}),one(x.status??'not_started',...Object.keys(STATUS))),isColor(x.color)?{color:x.color}:{}));
       if(!chapters.length)fail();
       return {...book({mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
         pattern:one(c.pattern,'none','lines','dots','frame'),ink:hex(c.ink),font:one(c.font,'modern','classic'),align:one(c.align,'start','center'),
@@ -556,17 +581,47 @@ function rich(x){
   if(!first||!/[\u0590-\u08FF]/.test(first[0]))return x;
   return x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part);
 }
+// A section is a heading plus what follows it. The colour lives on the heading (or on the chapter for the part before any heading).
+const COLORS=6;
+function sections(c){
+  const list=[];
+  c.blocks.forEach((b,i)=>{
+    if(b.type==='heading'||!list.length)list.push({head:b.type==='heading'?b:null,owner:b.type==='heading'?b:c,items:[]});
+    if(b.type!=='heading')list.at(-1).items.push({b,i});else list.at(-1).index=i;
+  });
+  return list.map((x,n)=>({...x,n,color:x.owner.color??n%COLORS}));
+}
+function pickColor(owner){
+  sheet(t('sectionColour'),h('div',{className:'row'},Array.from({length:COLORS},(_,i)=>btn('',()=>{
+    owner.color=i;touch();$('#dlg').close();const y=scrollY;render();scrollTo(0,y);
+  },{className:'swatch c'+i,'aria-label':t('sectionColour')+' '+(i+1)}))));
+}
+// wrap(block, index) draws one block: plain, with a bookmark button, or editable.
+function sectionEl(x,wrap,paint=true){
+  return h('section',{className:'sec c'+x.color},
+    h('div',{className:'sec-head'+(x.head?'':' slim')},
+      x.head&&h('span',{className:'num'},num(x.n+1)),
+      h('div',{className:'sec-title'},x.head&&wrap(x.head,x.index)),
+      paint&&btn('🎨',()=>pickColor(x.owner),{className:'paint','aria-label':t('sectionColour')})),
+    h('div',{className:'sec-body'},x.items.map(({b,i})=>wrap(b,i))));
+}
+const plainBlock=b=>h('div',{className:'block','data-id':b.id},blockBody(b));
+// "Label: rest" shows the label in bold
+function line(x){
+  const m=x.match(/^([^:：.!?؟]{2,28}[:：])\s+(.+)$/);
+  return m?[h('b',{},rich(m[1])),' ',h('bdi',{},rich(m[2]))]:rich(x);
+}
 // One content model, used by both the editor page and the reader.
 function blockBody(b){
   const lines=b.text.split('\n').filter(x=>x.trim());
   switch(b.type){
     case 'heading':return h('h3',{dir:'auto'},b.text||t('heading'));
-    case 'list':return h('ul',{dir:'auto'},lines.map(x=>h('li',{dir:'auto'},rich(x))));
+    case 'list':return h('ul',{dir:'auto'},lines.map(x=>h('li',{dir:'auto'},line(x))));
     case 'table':return h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:'auto'},rich(c.trim())))))));
     case 'quote':return h('blockquote',{dir:'auto'},rich(b.text||t('quote')));
-    case 'card':return h('div',{className:'card'},(b.text||t('card')).split('\n').map(x=>h('div',{dir:'auto'},x?rich(x):'\u00a0')));
+    case 'card':return h('div',{className:'card'},(b.text||t('card')).split('\n').map(x=>h('div',{dir:'auto',className:x?'':'gap'},x?line(x):'')));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
-    default:return h('p',{dir:'auto'},rich(b.text||t('paragraph')));
+    default:return h('p',{dir:'auto'},line(b.text||t('paragraph')));
   }
 }
 
@@ -683,20 +738,35 @@ async function paginate(box){
   if(bk.toc)newSheet(h('h2',{},t('contents')),h('ol',{},bk.chapters.map(c=>h('li',{dir:'auto'},c.title||t('chapter')))));
   for(const c of bk.chapters){
     newSheet(h('h2',{dir:'auto'},c.title));
-    const queue=[...c.blocks];
+    const queue=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
+    let sec=null, owner=null;
     while(queue.length){
-      const k=queue.shift(), el=h('div',{className:'block','data-id':k.id},blockBody(k));
-      body.append(el);
+      const q=queue.shift(), {k,x}=q, isHead=k===x.head;
+      const el=plainBlock(k);
+      const fresh=!sec||!body.contains(sec)||owner!==x.owner;
+      if(fresh){
+        sec=sectionEl({...x,head:isHead?k:null,index:0,items:[]},()=>el,false);owner=x.owner;body.append(sec);
+      }
+      if(!isHead)sec.lastChild.append(el);
       await el.querySelector('img')?.decode().catch(()=>{});
       if(!box.isConnected)return;
       if(body.scrollHeight<=body.clientHeight+1)continue;
-      el.remove();
-      if([...body.children].some(x=>x.tagName!=='H2')){newSheet();queue.unshift(k);continue}
+      el.remove(); if(fresh)sec.remove();
+      if([...body.children].some(e=>e.tagName!=='H2')){
+        // never leave a heading alone at the foot of a page
+        const last=body.lastChild;
+        if(last.classList.contains('sec')&&!last.lastChild.children.length&&body.children.length>1){last.remove();queue.unshift({k:x.head,x},q)}else queue.unshift(q);
+        newSheet();sec=null;continue;
+      }
       const lines=k.text.split('\n'), parts=lines.length>1?lines:k.text.split(' '), sep=lines.length>1?'\n':' ';
-      if(k.type!=='image'&&parts.length>1){
+      if(k.type!=='image'&&!isHead&&parts.length>1){
         const half=Math.ceil(parts.length/2);
-        queue.unshift({...k,text:parts.slice(0,half).join(sep)},{...k,text:parts.slice(half).join(sep)});
-      }else{body.append(el);body.parentNode.style.height='auto'}
+        queue.unshift({k:{...k,text:parts.slice(0,half).join(sep)},x},{k:{...k,text:parts.slice(half).join(sep)},x});
+        sec=null;
+      }else{
+        if(fresh){body.append(sec)} if(!isHead)sec.lastChild.append(el);
+        body.parentNode.style.height='auto';
+      }
     }
   }
   box.dataset.done='1';
@@ -724,7 +794,7 @@ const views={
             oninput:e=>{ch.title=e.target.value;touch();$('.chapters [aria-current] bdi').textContent=ch.title||t('chapter')}}),
           h('label',{style:'font:600 13px var(--sans);max-width:200px;margin-bottom:20px'},t('status'),h('select',{id:'status',onchange:e=>{ch.status=e.target.value;touch();render()}},
             Object.keys(STATUS).map(k=>h('option',{value:k,selected:k===(ch.status||'not_started')},t(k))))),
-          ch.blocks.length?ch.blocks.map(blockEl):h('div',{className:'empty'},t('empty'))),
+          ch.blocks.length?sections(ch).map(x=>sectionEl(x,blockEl)):h('div',{className:'empty'},t('empty'))),
         bk.chapters.length>1&&h('div',{className:'adder'},btn(t('delChapter'),()=>{const book=bk;drop(book.chapters,ch,t('chapterDeleted'),n=>ch=book.chapters[Math.max(0,n-1)])},{className:'danger'})),
         h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image'].map(type=>btn('＋ '+t(type),()=>{const b=block(type);ch.blocks.push(b);sel=b.id;touch();render();$('.block.on textarea').focus()})))))],
   cover:()=>{
@@ -761,7 +831,7 @@ const views={
       h('select',{id:'paper','aria-label':t('paper'),style:'width:auto',onchange:e=>paper=e.target.value},['A4','A5'].map(v=>h('option',{value:v,selected:v===paper},v)))),
     h('div',{className:'work'},
       h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;render();scrollTo(0,0);savePosition()},{'aria-current':c===ch&&'true',dir:'auto'})),markList()),
-      h('article',{className:'page'},h('h2',{dir:'auto'},ch.title),ch.blocks.map(readerBlock)))]
+      h('article',{className:'page'},h('h2',{dir:'auto'},ch.title),sections(ch).map(x=>sectionEl(x,readerBlock))))]
 };
 
 // ponytail: browser print only, and no page numbers in the contents (CSS cannot compute them in Chromium);
@@ -771,7 +841,7 @@ function buildPrint(){
     h('style',{},`@page{size:${paper};margin:18mm}`),
     h('section',{},coverEl(bk.cover)),
     bk.toc?h('section',{className:'page'},h('h2',{},t('contents')),h('ol',{},bk.chapters.map(c=>h('li',{dir:'auto'},c.title||t('chapter'))))):'',
-    ...bk.chapters.map(c=>h('section',{className:'page'},h('h2',{dir:'auto'},c.title),c.blocks.map(b=>h('div',{className:'block'},blockBody(b))))));
+    ...bk.chapters.map(c=>h('section',{className:'page'},h('h2',{dir:'auto'},c.title),sections(c).map(x=>sectionEl(x,plainBlock,false)))));
 }
 function printBook(){
   if(window.claude?.use)return toast(t('noPrint'));
@@ -951,6 +1021,9 @@ if(location.search==='?selftest'){
   console.assert(autoFormat('# T\n\nAufgabe 1: Idee\nWas?')[1].type==='heading','unmarked title');
   const extra=book(newCover('x'),[chapter('c')]); extra.fav=true; extra.tag='study';
   const b2=parseProject(projectJson([extra]))[0]; console.assert(b2.fav&&b2.tag==='study','favourite and category');
+  const sc=chapter('c',[block('paragraph','intro'),block('heading','A'),block('list','x'),block('heading','B')]);
+  console.assert(sections(sc).map(x=>[x.head?.text||'-',x.items.length,x.color].join()).join(';')==='-,1,0;A,1,1;B,0,2','sections');
+  sc.blocks[1].color=4; const sb=parseProject(projectJson([book(newCover('x'),[sc])]))[0].chapters[0]; console.assert(sb.blocks[1].color===4&&sections(sb)[1].color===4,'section colour is kept');
   console.log('selftest done');
 }
 </script>
