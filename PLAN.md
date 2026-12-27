@@ -424,3 +424,11 @@
 تم: خطوط ADLaM Display وCairo وInter (WOFF2 داخل `prototype/fonts` وتعمل بدون إنترنت)، قائمة ⋮ بشكل القائمة الجانبية وتُغلق من خارجها، فهرس تُفرد فيه الفصول، وحذف فصول متعددة من أعلى المحرر مع تراجع.
 
 اختُبر على Chromium فقط.
+
+## 27 Dec 2026 (batch 3): visible theme colour + design/motion docs
+- [x] Theme colour in header, bottom bar, buttons, headings, selected states, search, sheets (light/dark, wine/ocean)
+- [x] Motion tokens from MOTION_AND_LOADING.md; transform/opacity only; 1ms reduced-motion policy; page-layout skeleton after 300ms, error + retry
+- [x] 8-pt spacing and 4 font sizes for app chrome (book pages keep relative scale); line icons replace emoji; author on library tile
+- [x] Chromium: selftest, flows, PDF page count, offline, no horizontal scroll
+- [ ] Real phone / Safari / Firefox / Android print
+- [ ] Publish to gh-pages (needs the user's approval)
