@@ -279,3 +279,17 @@ If any answer is **No**, fix the issue before marking the screen complete. Do no
 
 **Definition of done:** The actual rendered screen has been reviewed at relevant viewport sizes and themes; identified issues are addressed; the existing design system and product decisions remain intact; and any checks that could not be run are clearly reported.
 
+---
+
+## 8. Motion & Loading System
+
+For every UI implementation, audit and apply `MOTION_AND_LOADING.md` before introducing transitions, entrance effects, or loading placeholders.
+
+- Reuse the shared duration/easing tokens; do not add competing motion systems.
+- Prefer transform/opacity; avoid animated layout geometry except documented cases such as accordion expansion.
+- Apply the ten interaction patterns only where they improve feedback and preserve the product's existing design language.
+- Respect reduced motion, RTL/LTR, touch devices, Light/Dark/System themes, keyboard access, and screen readers.
+- Choose skeleton only when the incoming content shape is known; match final geometry exactly and provide timeout/error/retry handling.
+- Never strand hidden content when JavaScript or IntersectionObserver fails.
+- Review the live demos before implementation: `motion-demo.html` and `skeleton-demo.html`.
+
