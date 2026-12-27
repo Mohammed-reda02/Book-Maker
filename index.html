@@ -10,13 +10,17 @@
 <link rel="icon" href="icon-192.png">
 <meta name="claude:search" content="A bilingual English and Arabic book maker prototype. Arrange chapters from editable blocks, design a cover, import text or JSON, and read the result. Modern light interface with a bookshelf library.">
 <style>
+@font-face{font-family:"BM Latin";src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"BM Arabic";src:url(fonts/cairo.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+/* one weight, declared as a range so the browser never fakes a bold; it has no Arabic letters */
+@font-face{font-family:"BM Display";src:url(fonts/adlam.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root,.sheet{--card:#fff;--tint:10%;--lift:0%;--on:#fff;--red:#b3323c}
 :root,[data-theme=wine] .sheet{--bg:#faf6f6;--paper:#fffdfd;--ink:#33252a;--muted:#86747a;--line:#ecdde0;--blue:#7b1e3a;--blue-soft:#f6e3e8;--g1:#9d2a4a;--g2:#5b0f26}
 :root[data-theme=ocean],[data-theme=ocean] .sheet{--bg:#f3f9fa;--paper:#fcfeff;--ink:#17313a;--muted:#5f7a82;--line:#d6e8ec;--blue:#0e7490;--blue-soft:#dff3f7;--g1:#0891b2;--g2:#075985}
 :root[data-mode=dark]{color-scheme:dark;--card:#241d24;--tint:22%;--lift:48%;--on:#1a1015;--red:#ff8b93;--bg:#141014;--paper:#1d171d;--ink:#eee5e9;--muted:#ab99a1;--line:#3b2f38;--blue:#ea93a9;--blue-soft:#3d2029;--g1:#6d1f37;--g2:#2c0914}
 :root[data-theme=ocean][data-mode=dark]{--card:#17262c;--on:#06222b;--bg:#0b1316;--paper:#121e23;--ink:#e2eef1;--muted:#8fa8b0;--line:#263a41;--blue:#63cfe4;--blue-soft:#123640;--g1:#0b5568;--g2:#06222f}
 :root{--hs:1;--ss:.85;
---sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;--serif:"Iowan Old Style",Palatino,Georgia,"Noto Naskh Arabic",serif}
+--sans:"BM Latin","BM Arabic",system-ui,sans-serif;--display:"BM Display","BM Arabic",system-ui,sans-serif;--classic:"Iowan Old Style",Palatino,Georgia,"BM Arabic",serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans)}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -29,7 +33,7 @@ button:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:calc(10px + env(safe-area-inset-top)) 24px 10px;background:var(--paper);border-bottom:1px solid var(--line)}
 #brand{display:flex;flex-direction:column;line-height:1.3}
-#brand h1{font-size:30px}
+#brand h1{font-size:30px;line-height:1.6}
 #brand small{color:var(--muted)}
 nav{position:fixed;inset:auto 0 0 0;display:flex;justify-content:center;align-items:center;background:var(--paper);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
 nav button{flex:1;max-width:120px;display:grid;justify-items:center;border:0;background:none;color:var(--muted);font-size:12px;padding:4px 2px}
@@ -107,7 +111,7 @@ body.home #toast{bottom:170px}
 .block table{font-family:var(--sans);font-size:.85em}
 /* paper view */
 #sheets{display:grid;justify-items:center;gap:14px}
-.sheet{color-scheme:light;position:relative;background:#fff;box-shadow:0 8px 24px -12px #3a2f2877;padding:32px;line-height:1.6;font-family:var(--serif);color:var(--ink)}
+.sheet{color-scheme:light;position:relative;background:#fff;box-shadow:0 8px 24px -12px #3a2f2877;padding:32px;line-height:1.6;font-family:var(--sans);color:var(--ink)}
 .sheet .inner{height:100%;display:flex;flex-direction:column}
 .sheet .columns{flex:1;min-height:0;display:flex;gap:12px}
 .sheet .body{flex:1;min-width:0;min-height:0;overflow:hidden;display:flow-root;overflow-wrap:anywhere}
@@ -141,9 +145,14 @@ body.home #toast{bottom:170px}
 .paperBar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:end}
 .paperBar label{flex:1;min-width:74px;font-size:12px}
 .paperBar label.check{flex-basis:100%;display:flex;gap:8px;align-items:center}
-.tocList{list-style:none;padding:0;display:grid;gap:10px}
-.tocList button{width:100%;display:flex;gap:12px;align-items:center;text-align:start;border:1px solid var(--c);border-inline-start-width:6px;border-radius:12px;padding:12px}
-.tocList button>span:last-child{flex:1;min-width:0}
+.tocList{display:grid;gap:10px}
+.tocList details{border:1px solid var(--c);border-inline-start-width:6px;border-radius:14px;background:var(--paper);padding:0 10px}
+.tocList summary{display:flex;gap:12px;align-items:center;min-height:56px;cursor:pointer;list-style:none;font-weight:700}
+.tocList summary::-webkit-details-marker{display:none}
+.tocList summary>span:nth-child(2){flex:1;min-width:0}
+.tocList details[open] .chev{transform:rotate(180deg)}
+.tocList details>button{display:block;width:100%;text-align:start;margin-bottom:8px}
+.tocList details>button.sub-h{margin-inline-start:22px;width:calc(100% - 22px);border-style:dashed}
 .tocList small{display:block;color:var(--muted)}
 .tocList .num{width:30px;height:30px}
 .options{list-style:none;border:0!important;padding:0!important}
@@ -169,7 +178,7 @@ dialog.sheet h3{margin:0;font-size:18px}
 .chapters button{text-align:start;border:0;background:none}
 .chapters button[aria-current]{background:var(--paper);box-shadow:inset 3px 0 var(--blue);font-weight:650}
 [dir=rtl] .chapters button[aria-current]{box-shadow:inset -3px 0 var(--blue)}
-.page{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:56px clamp(12px,6vw,68px);max-width:720px;width:100%;margin:auto;min-height:480px;font:17px/1.85 var(--serif);box-shadow:0 20px 40px -28px #17203350}
+.page{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:56px clamp(12px,6vw,68px);max-width:720px;width:100%;margin:auto;min-height:480px;font:17px/1.85 var(--sans);box-shadow:0 20px 40px -28px #17203350}
 .page h2{font-size:32px;line-height:1.3;margin:0 0 24px}
 .page h3{font-size:22px;margin:0}
 .block{position:relative;margin-bottom:12px;padding:6px 10px;border-radius:8px;border:1px solid transparent;overflow-wrap:anywhere}
@@ -229,17 +238,25 @@ h1{font-size:26px}
 .sec-body h3.lv1,.sec-body h3.lv2,.sec-body h3.lv3{color:var(--c);border-inline-start:3px solid var(--c);padding-inline-start:8px;break-after:avoid}
 .sec-body h3.lv3{border-inline-start-style:dotted}
 .block blockquote,.block figcaption,.block table,.card.k-note,.card.k-tip,.card.k-example,.pair>div:last-child{font-size:calc(1em*var(--ss))}
-.tocList .sub-h{margin-inline-start:22px;width:calc(100% - 22px);padding-block:6px;border-inline-start-width:3px}
 .typeRow{display:flex;gap:8px}.typeRow label{flex:1}
 /* side menu: floating glass panel; a drawer on phones */
 .ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+dialog.menu{position:fixed;inset-block:12px;inset-inline:12px auto;margin:0;width:min(286px,86vw);height:auto;max-height:none;padding:14px 10px;border-radius:28px;color:#fff;border:1px solid #ffffff2e;background:linear-gradient(165deg,var(--g1),var(--g2));overflow:auto}
+dialog.menu[open]{display:flex;flex-direction:column;gap:4px;animation:slide .28s cubic-bezier(.3,.8,.3,1)}
+dialog.menu h3{margin:0;padding:4px 12px 8px;font-size:17px;overflow-wrap:anywhere}
+.menu label{padding:4px 12px;color:#fff}
+.menu select{color:var(--ink)}
+.menu .srow.danger{color:#ffd0d0}
+@keyframes slide{from{opacity:0;transform:translateX(-40px)}}
+[dir=rtl] dialog.menu[open]{animation-name:slide-rtl}
+@keyframes slide-rtl{from{opacity:0;transform:translateX(40px)}}
 #side{position:fixed;z-index:8;inset-block:12px;inset-inline-start:12px;width:270px;display:flex;flex-direction:column;gap:4px;padding:14px 10px;border-radius:28px;color:#fff;overflow:hidden auto;scrollbar-width:none;
 background:linear-gradient(165deg,color-mix(in srgb,var(--g1) 93%,transparent),color-mix(in srgb,var(--g2) 97%,transparent));-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid #ffffff2e;box-shadow:0 18px 40px -18px #000a;transition:width .3s,transform .3s}
-#side button{color:#fff;border:0;background:none;flex:none}
-#side :focus-visible{outline-color:#fff}
+.glass.glass button{color:#fff;border:0;background:none;flex:none}
+.glass :focus-visible{outline-color:#fff}
 .srow{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 12px;border-radius:14px;text-align:start;position:relative;z-index:1;white-space:nowrap}
-#side .srow:hover{background:#ffffff14}
-#side .srow[aria-current]{font-weight:700}
+.glass.glass .srow:hover{background:#ffffff14}
+.glass.glass .srow[aria-current]{font-weight:700}
 .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s}
 .count{font-size:11px;background:#ffffff26;border-radius:20px;padding:0 8px;line-height:18px}
 .brand{display:flex;align-items:center;gap:10px;padding:0 2px 8px;white-space:nowrap}
@@ -301,6 +318,11 @@ nav .ic{margin-block:3px}
 main.enter{animation:in .25s ease}
 dialog[open]{animation:in .2s ease}
 dialog.sheet[open]{animation:up .28s cubic-bezier(.3,.8,.3,1)}
+/* big headings and highlighted words */
+h1,h2,.page h2,.sec-title h3,.block h3.lv1,.term,.formula span,.ct,.brand b,.card b,li b{font-family:var(--display)}
+.cover .t{font-family:var(--display)}
+.pick{display:flex;gap:10px;align-items:center;min-height:40px}
+dialog.sheet{max-height:88vh;overflow:auto}
 #print{display:none}
 @media print{
 body{background:#fff}
@@ -316,7 +338,7 @@ body{padding:0!important}
 </style>
 </head>
 <body>
-<aside id="side"></aside>
+<aside id="side" class="glass"></aside>
 <div id="scrim"></div>
 <header>
   <button type="button" id="menuBtn" aria-controls="side" aria-expanded="false"></button>
@@ -354,7 +376,7 @@ search:['Search all books','ابحث في كل الكتب'],noMarks:['Ignore Ara
 status:['Chapter status','حالة الفصل'],not_started:['Not started','لم يبدأ'],in_progress:['In progress','تحت الكتابة'],completed:['Completed','مكتمل'],
 contents:['Contents','الفهرس'],withToc:['Include contents page','إضافة صفحة الفهرس'],paper:['Paper size','حجم الورق'],print:['Print or save PDF','طباعة أو حفظ PDF'],
 noPrint:['Printing is blocked in this preview. Open the app file in a browser.','الطباعة محجوبة في المعاينة دي. افتح ملف التطبيق في المتصفح.'],moveTo:['Move to chapter','نقل لفصل'],moved:['Block moved','اتنقل العنصر'],
-delChapter:['Delete chapter','حذف الفصل'],chapterDeleted:['Chapter deleted','اتحذف الفصل'],delBook:['Delete book','حذف الكتاب'],bookDeleted:['Book deleted','اتحذف الكتاب'],noBooks:['No books yet. Start with a new one.','مفيش كتب. ابدأ كتاب جديد.'],
+delChapters:['Delete chapters','حذف فصول'],delSelected:['Delete selected','احذف المحدد'],selectAll:['Select all','تحديد الكل'],chaptersDeleted:['Chapters deleted: ','الفصول المحذوفة: '],openChapter:['Open chapter','افتح الفصل'],delBook:['Delete book','حذف الكتاب'],bookDeleted:['Book deleted','اتحذف الكتاب'],noBooks:['No books yet. Start with a new one.','مفيش كتب. ابدأ كتاب جديد.'],
 addTo:['Add to','الإضافة إلى'],preview:['Preview','معاينة'],add:['Add to chapter','إضافة للفصل'],cancel:['Cancel','إلغاء'],
 textHint:['Paste text, Markdown or JSON, or choose a file. The format is detected automatically.','الصق نص أو Markdown أو JSON، أو اختار ملف. التنسيق بيتعرف لوحده.'],
 chooseFile:['Choose a file (.md, .txt, .json)','اختار ملف (.md أو .txt أو .json)'],nothing:['Write or paste some content first.','اكتب أو الصق محتوى الأول.'],
@@ -713,7 +735,7 @@ function coverEl(c){
   if(c.place!=='top')title.style.marginTop='auto';
   if(c.place==='middle'){const last=sub||title;last.style.marginBottom='auto'}
   if(auth&&c.place==='middle')auth.style.marginTop='0';
-  Object.assign(txt.style,{textAlign:c.align,color:c.ink,fontFamily:c.font==='classic'?'var(--serif)':'var(--sans)',textShadow:img?'0 1px 8px #000a':'none'});
+  Object.assign(txt.style,{textAlign:c.align,color:c.ink,fontFamily:c.font==='classic'?'var(--classic)':'var(--sans)',textShadow:img?'0 1px 8px #000a':'none'});
   const el=h('div',{className:'cover'},art,txt); el.style.backgroundColor=c.color; return el;
 }
 
@@ -901,17 +923,44 @@ const openBook=b=>{const use=v=>{bk=b;ch=b.chapters[0];readMode=v;go(hasToc(b)?'
   sheet(t('readAs')+' — '+(b.cover.title||t('untitled')),item(t('asHtml'),()=>use('reader'),{className:'primary'}),item(t('asPdf'),()=>use('pages')))};
 function bookMenu(b){
   const use=()=>{bk=b;ch=b.chapters[0]};
-  sheet(b.cover.title||t('untitled'),
-    item(t('contents'),()=>{use();readMode='reader';go('toc')}),
-    item(t('editContent'),()=>{use();go('editor')}),
-    item(t('addContent'),()=>{use();go('editor');importDialog()}),
-    item(t('editCover'),()=>{use();go('cover')}),
-    item(t(b.fav?'delFav':'addFav'),()=>{b.fav=!b.fav;touch();render()}),
+  const dlg=$('#dlg'); dlg.className='menu glass';
+  const row=(ic,key,action,extra='')=>btn([icon(ic),h('span',{className:'lbl'},t(key))],()=>{dlg.close();action()},{className:'srow '+extra});
+  dlg.replaceChildren(h('h3',{dir:'auto'},b.cover.title||t('untitled')),
+    row('books','contents',()=>{use();readMode='reader';go('toc')}),
+    row('gear','editContent',()=>{use();go('editor')}),
+    row('plus','addContent',()=>{use();go('editor');importDialog()}),
+    row('tag','editCover',()=>{use();go('cover')}),
+    row('star',b.fav?'delFav':'addFav',()=>{b.fav=!b.fav;touch();render()}),
     h('label',{},t('category'),h('select',{onchange:e=>{b.tag=e.target.value;touch();render()}},['',...TAGS].map(x=>h('option',{value:x,selected:(b.tag||'')===x},t(x||'noTag'))))),
-    b.chapters.length>1&&item(t('merge'),()=>mergeChapters(b)),
-    item(t('exportOne'),()=>exportBooks([b],b.cover.title||'book')),
-    item(t('backups'),()=>backupDialog(b)),
-    item(t('delBook'),()=>drop(books,b,t('bookDeleted'),()=>{if(bk===b){bk=books[0]||null;ch=bk&&bk.chapters[0]}}),{className:'danger'}));
+    b.chapters.length>1?row('down','merge',()=>mergeChapters(b)):'',
+    row('up','exportOne',()=>exportBooks([b],b.cover.title||'book')),
+    row('cloud','backups',()=>backupDialog(b)),
+    row('trash','delBook',()=>drop(books,b,t('bookDeleted'),()=>{if(bk===b){bk=books[0]||null;ch=bk&&bk.chapters[0]}}),'danger'),
+    row('x','cancel',()=>{}));
+  dlg.showModal();
+}
+// Menus and bottom sheets close on a tap outside. Forms do not, so typed text is not lost.
+$('#dlg').addEventListener('click',e=>{
+  const dlg=e.currentTarget; if(e.target!==dlg||!dlg.className)return;
+  const r=dlg.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
+});
+function deleteDialog(){
+  const book=bk, boxes=book.chapters.map(c=>h('input',{type:'checkbox',value:c.id,checked:c===ch,onchange:()=>count()}));
+  const ok=btn('',()=>{
+    const gone=new Set(boxes.filter(x=>x.checked).map(x=>x.value)), old=book.chapters, was=ch;
+    backup(book);
+    book.chapters=old.filter(c=>!gone.has(c.id));
+    if(!book.chapters.length)book.chapters=[chapter(t('chapter')+' 1')]; // a book always has one
+    if(!book.chapters.includes(ch))ch=book.chapters[0];
+    sel=null; touch(); $('#dlg').close(); render();
+    toast(t('chaptersDeleted')+num(gone.size),()=>{book.chapters=old;ch=was;render()});
+  },{className:'danger'});
+  const count=()=>{const n=boxes.filter(x=>x.checked).length;ok.textContent=t('delSelected')+' ('+num(n)+')';ok.disabled=!n};
+  count();
+  sheet(t('delChapters'),
+    btn(t('selectAll'),()=>{const all=boxes.some(x=>!x.checked);for(const x of boxes)x.checked=all;count()}),
+    h('div',{className:'fields'},book.chapters.map((c,i)=>h('label',{className:'pick'},boxes[i],h('bdi',{},c.title||t('chapter'))))),ok);
 }
 // Older imports split every big heading into a chapter; this puts them back into one.
 function mergeChapters(b){
@@ -941,7 +990,8 @@ function setLook(key,value){look[key]=value;pref('bm-'+key,value);render()}
 const ICONS={books:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM19 19v2H6',star:'M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z',
   plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',tag:'M3 12V4h8l10 10-8 8zM7.5 8h.01',up:'M12 15V3M7 8l5-5 5 5M4 15v6h16v-6',down:'M12 3v12M7 10l5 5 5-5M4 15v6h16v-6',
   moon:'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',cloud:'M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z',
-  gear:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',menu:'M4 7h16M4 12h16M4 17h16',fold:'M15 6l-6 6 6 6',chev:'M6 9l6 6 6-6'};
+  gear:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',menu:'M4 7h16M4 12h16M4 17h16',fold:'M15 6l-6 6 6 6',chev:'M6 9l6 6 6-6',
+  trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',x:'M6 6l12 12M18 6L6 18'};
 function icon(name,extra=''){
   const box=document.createElement('template'); // constant markup only, never user text
   box.innerHTML=`<svg class="ic ${extra}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -1094,6 +1144,8 @@ async function paginate(box){
   };
   const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet()};
   const fits=()=>body.scrollHeight<=body.clientHeight+1;
+  await Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))); // measure with the real fonts
+  if(!box.isConnected)return;
   box.replaceChildren();
   const front=newSheet(1); front.classList.add('front'); body.append(coverEl(bk.cover));
   if(bk.toc){newSheet(1,h('h2',{},t('contents')));body.append(h('ol',{},tocEntries().map(e=>h('li',{dir:'auto',style:e.sub?'margin-inline-start:1.4em;list-style:circle':''},e.text))))}
@@ -1139,7 +1191,8 @@ function tocEntries(){
   return bk.chapters.flatMap((c,i)=>[...(many?[{c,i,text:c.title||t('chapter')}]:[]),
     ...c.blocks.filter(b=>b.type==='heading'&&(b.level||1)===1).map((b,n)=>({c,id:b.id,sub:many,i:n,text:b.text||t('heading')}))]);
 }
-const hasToc=b=>b.chapters.length>1||b.chapters[0].blocks.filter(k=>k.type==='heading'&&(k.level||1)===1).length>1;
+const topics=c=>c.blocks.filter(b=>b.type==='heading'&&(b.level||1)<3); // level 3 is mostly quiz questions
+const hasToc=b=>b.chapters.length>1||topics(b.chapters[0]).length>0;
 
 const head=(title,...actions)=>h('div',{className:'head'},h('h1',{dir:'auto'},title),h('div',{className:'row'},actions));
 
@@ -1154,17 +1207,16 @@ const views={
       h('button',{type:'button',className:'fab',onclick:newBook},h('span',{},t('newBook')),h('i',{},'✒＋'))];
   },
   editor:()=>[
-    head(bk.cover.title||t('untitled'),btn(t('editCover'),()=>go('cover')),btn(t('addContent'),importDialog),btn(t('read'),()=>go('reader'),{className:'primary'})),
+    head(bk.cover.title||t('untitled'),btn(t('editCover'),()=>go('cover')),btn(t('addContent'),importDialog),bk.chapters.length>1&&btn(t('delChapters'),deleteDialog,{className:'danger'}),btn(t('read'),()=>go('reader'),{className:'primary'})),
     h('div',{className:'work'},
       h('div',{className:'chapters'},bk.chapters.map(c=>btn([h('span',{title:t(c.status||'not_started'),'aria-label':t(c.status||'not_started')},STATUS[c.status||'not_started']+' '),h('bdi',{},c.title||t('chapter'))],()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true'})),
         btn('＋ '+t('newChapter'),()=>{ch=chapter(t('chapter')+' '+(bk.chapters.length+1));bk.chapters.push(ch);sel=null;touch();render()})),
       h('div',{},h('article',{className:'page editing'},
-          h('input',{value:ch.title,dir:'auto','aria-label':t('chapterTitle'),style:'font:700 28px var(--serif);border:0;margin-bottom:20px',
+          h('input',{value:ch.title,dir:'auto','aria-label':t('chapterTitle'),style:'font:700 28px var(--sans);border:0;margin-bottom:20px',
             oninput:e=>{ch.title=e.target.value;touch();$('.chapters [aria-current] bdi').textContent=ch.title||t('chapter')}}),
           h('label',{style:'font:600 13px var(--sans);max-width:200px;margin-bottom:20px'},t('status'),h('select',{id:'status',onchange:e=>{ch.status=e.target.value;touch();render()}},
             Object.keys(STATUS).map(k=>h('option',{value:k,selected:k===(ch.status||'not_started')},t(k))))),
           ch.blocks.length?sections(ch).map(x=>sectionEl(x,blockEl)):h('div',{className:'empty'},t('empty'))),
-        bk.chapters.length>1&&h('div',{className:'adder'},btn(t('delChapter'),()=>{const book=bk;drop(book.chapters,ch,t('chapterDeleted'),n=>ch=book.chapters[Math.max(0,n-1)])},{className:'danger'})),
         h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image'].map(type=>btn('＋ '+t(type),()=>{const b=block(type);ch.blocks.push(b);sel=b.id;touch();render();$('.block.on textarea').focus()})))))],
   cover:()=>{
     draft=draft||{...bk.cover};
@@ -1190,7 +1242,10 @@ const views={
   toc:()=>[
     head(bk.cover.title||t('untitled'),positions()[bk.id]&&readMode==='reader'&&btn(t('resume'),()=>go('reader'),{className:'primary'})),
     h('h3',{},t('contents')),
-    h('ol',{className:'tocList'},tocEntries().map(({c,id,sub,i,text})=>h('li',{},btn([h('span',{className:'num'},num(i+1)),h('span',{dir:'auto'},title(text))],()=>openChapter(c,id),{className:'c'+i%6+(sub?' sub-h':'')}))))
+    h('div',{className:'tocList'},bk.chapters.map((c,i)=>h('details',{className:'c'+i%6,open:bk.chapters.length===1},
+      h('summary',{},h('span',{className:'num'},num(i+1)),h('span',{dir:'auto'},title(c.title||t('chapter'))),icon('chev','chev')),
+      btn(t('openChapter'),()=>openChapter(c),{className:'primary'}),
+      topics(c).map(b=>btn(h('span',{dir:'auto'},title(b.text||t('heading'))),()=>openChapter(c,b.id),{className:(b.level||1)>1?'sub-h':''})))))
   ],
   pages:()=>{
     const box=h('div',{id:'sheets'}); queueMicrotask(()=>paginate(box));
