@@ -255,3 +255,27 @@ Before declaring a screen complete, inspect it on mobile and desktop. Every answ
 - [ ] Is motion smooth and purposeful, or omitted?
 
 If any answer is **No**, fix the issue before marking the screen complete. Do not claim the UI is finished until this checklist has been reviewed.
+
+---
+
+## 7. Unslop — Product-specific UI Craft Review
+
+**Source:** [heydamir/unslop](https://github.com/heydamir/unslop), by Damir Sokolovsky, licensed CC BY 4.0. The project-local copy is at `.agents/skills/unslop/`; retain its attribution and license when sharing or adapting it.
+
+**When to apply:** Whenever the user asks to design, build, polish, audit, or revise a UI screen. Read `.agents/skills/unslop/SKILL.md` and its relevant references before making substantial visual changes.
+
+### Operating rules
+
+1. Audit the actual screen and identify concrete issues before proposing visual changes.
+2. Derive the visual direction from this product's purpose, audience, and existing identity—not from trends or generic templates.
+3. Preserve approved product requirements, information architecture, existing features, and the project's `design.md` / established design tokens. Unslop is a craft review, not permission to replace the product's identity.
+4. For substantial redesigns, present the audit and visual direction first and wait for approval. Skip that pause only when the user has explicitly asked for direct implementation.
+5. Apply the Unslop passes in their documented order, but adapt every rule to the real product and its usability needs. Do not force a full-width hero image, one-hero composition, or any other pattern where it conflicts with the product's actual workflow.
+6. Keep accessibility, responsive behavior, RTL/LTR correctness, contrast, and the existing Light/Dark/System appearance requirements intact.
+7. Do not add paid image services, paid dependencies, external services, or new recurring costs. Image generation or any paid operation requires explicit approval; prefer existing/free assets and the established product materials.
+8. Do not install Playwright, Chromium, or other packages merely to enable optional Unslop scripts. First check whether the project already has the needed tooling and whether the task requires it.
+9. Respect Book Maker's local-first PWA architecture, IndexedDB data ownership, privacy boundaries, and free-only constraint. Do not add cloud services, telemetry, authentication, or remote processing under the pretext of visual refinement.
+10. Never modify unrelated screens or code just to make them look different. If the UI is already sound, report that and suggest only small, evidence-based refinements.
+
+**Definition of done:** The actual rendered screen has been reviewed at relevant viewport sizes and themes; identified issues are addressed; the existing design system and product decisions remain intact; and any checks that could not be run are clearly reported.
+
