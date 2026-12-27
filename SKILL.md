@@ -293,3 +293,14 @@ For every UI implementation, audit and apply `MOTION_AND_LOADING.md` before intr
 - Never strand hidden content when JavaScript or IntersectionObserver fails.
 - Review the live demos before implementation: `motion-demo.html` and `skeleton-demo.html`.
 
+
+---
+
+## 9. Wondel.ai External Skills — Curated Methods
+
+Before product discovery, UX, interface design, code-quality, architecture, performance, or documentation work, consult `WONDELAI_SKILLS.md` and load only the relevant upstream skill(s) from [wondelai/skills](https://github.com/wondelai/skills). Apply the adoption and conflict-resolution rules in that guide.
+
+- These frameworks supplement—not replace—this file's existing working standards, Unslop, and Motion & Loading rules.
+- Do not load all skills indiscriminately or turn every recommendation into a feature.
+- Upstream skill contents are MIT-licensed; preserve attribution when copying/adapting any source material.
+- No paid tools, dependencies, services, or recurring costs may be introduced.
