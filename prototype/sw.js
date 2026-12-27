@@ -1,7 +1,7 @@
 // Caches the app files only. Books live in IndexedDB and never go through here.
 // Network first, so an online visit always gets the latest version; the cache is the offline fallback.
 const CACHE = 'book-maker-shell';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts/inter.woff2', 'fonts/cairo.woff2', 'fonts/adlam.woff2'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 
