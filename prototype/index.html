@@ -19,7 +19,7 @@
 :root[data-theme=ocean],[data-theme=ocean] .sheet{--bg:#e8f5f9;--paper:#f9fdfe;--ink:#17313a;--muted:#4f6b74;--line:#bfe0ea;--blue:#0c657e;--blue-soft:#d5eff6;--g1:#0e7490;--g2:#075985}
 :root[data-mode=dark]{color-scheme:dark;--card:#241d24;--tint:22%;--lift:48%;--on:#1a1015;--red:#ff8b93;--bg:#141014;--paper:#1d171d;--ink:#eee5e9;--muted:#ab99a1;--line:#3b2f38;--blue:#ea93a9;--blue-soft:#3d2029;--g1:#6d1f37;--g2:#2c0914}
 :root[data-theme=ocean][data-mode=dark]{--card:#17262c;--on:#06222b;--bg:#0b1316;--paper:#121e23;--ink:#e2eef1;--muted:#8fa8b0;--line:#263a41;--blue:#63cfe4;--blue-soft:#123640;--g1:#0b5568;--g2:#06222f}
-:root{--hs:1;--ss:.85;--f1:13px;--f2:15px;--f3:20px;--f4:28px;
+:root{--ui-scale:.9;--hs:1;--ss:.85;--f1:calc(13px * var(--ui-scale));--f2:calc(15px * var(--ui-scale));--f3:calc(20px * var(--ui-scale));--f4:calc(28px * var(--ui-scale));
 --dur-1:120ms;--dur-2:180ms;--dur-3:240ms;--dur-4:320ms;--dur-5:600ms;
 --ease-out:cubic-bezier(.16,1,.3,1);--ease-swift:cubic-bezier(.32,.72,0,1);--ease-spring:cubic-bezier(.34,1.56,.64,1);--ease-in:cubic-bezier(.4,0,1,1);
 --sans:"BM Latin","BM Arabic",system-ui,sans-serif;--display:"BM Display","BM Arabic",system-ui,sans-serif;--classic:"Iowan Old Style",Palatino,Georgia,"BM Arabic",serif}
@@ -163,6 +163,7 @@ body.home #toast{bottom:170px}
 .options li span{flex:1}
 dialog.bottom{margin:auto auto 0;width:min(560px,100%);max-width:100%;border-radius:20px 20px 0 0;background:var(--paper);height:fit-content;box-shadow:0 -10px 40px #0003;font:inherit;padding:24px}
 dialog.bottom h3{margin:0;font-size:var(--f3)}
+.fontScale{padding:10px 16px 14px}.fontScaleLabel{display:block;color:var(--muted);font-size:var(--f1);font-weight:650;margin-bottom:8px}.fontScaleOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.fontScaleOptions button{min-width:0;padding:7px 4px;font-size:var(--f1);line-height:1.3;min-height:38px}.fontScaleOptions button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on)}
 /* cover: scales with its own width */
 .cover{container-type:inline-size;position:relative;aspect-ratio:2/3;border-radius:3px 9px 9px 3px;overflow:hidden;background:#2d47d6 center/cover;color:#fff;width:100%}
 .cover::after{content:"";position:absolute;inset-block:0;left:0;width:7%;background:linear-gradient(90deg,#0004,#0000 45%,#fff3 60%,#0000)}
@@ -448,7 +449,7 @@ sectionColour:['Section colour','لون القسم'],
 resume:['Continue reading','تابع القراءة'],orientation:['Orientation','اتجاه الصفحة'],portrait:['Portrait','طولي'],landscape:['Landscape','عرضي'],fontSize:['Font size','حجم الخط'],columns:['Columns','الأعمدة'],
 save:['Save cover','حفظ الغلاف'],saved:['Cover updated','اتحدّث الغلاف'],
 menu:['Menu','القائمة'],main:['Main','الرئيسية'],categories:['Categories','التصنيفات'],workspace:['Workspace','مساحة العمل'],night:['Night mode','الوضع الليلي'],wine:['Burgundy','عنابي'],ocean:['Ocean','محيطي'],theme:['Colour','اللون'],
-collapse:['Collapse menu','طي القائمة'],find:['Search…','بحث…'],
+collapse:['Collapse menu','طي القائمة'],find:['Search…','بحث…'],settingsTitle:['Settings','الإعدادات'],uiTextSize:['Interface text size','حجم خط الواجهة'],font85:['Smaller · 85%','أصغر · 85٪'],font100:['Default · 100%','الأساسي · 100٪'],font110:['Larger · 110%','أكبر · 110٪'],fontSizeSaved:['Text size updated','تم تحديث حجم الخط'], 
 splitChapters:['Make each main heading a separate chapter','اعمل كل عنوان رئيسي فصل مستقل'],level:['Heading level','مستوى العنوان'],lv1:['Main heading','عنوان رئيسي'],lv2:['Sub-heading','عنوان فرعي'],lv3:['Small heading','عنوان صغير'],
 merge:['Merge all chapters','دمج كل الفصول'],merged:['Chapters merged','اتدمجت الفصول'],textSizes:['Text sizes','أحجام الخط'],headSize:['Headings','العناوين'],subSize:['Secondary text','الكلام الفرعي']};
 
@@ -1025,9 +1026,12 @@ function mergeChapters(b){
 const pref=(key,value)=>{try{if(value===undefined)return localStorage.getItem(key);localStorage.setItem(key,value)}catch{}return null};
 const look={theme:pref('bm-theme')==='ocean'?'ocean':'wine',mode:['light','dark'].includes(pref('bm-mode'))?pref('bm-mode'):matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'};
 let mini=pref('bm-mini')==='1';
+const UI_SCALES={small:.765,normal:.9,large:.99};
+let uiScale=Number(pref('bm-ui-scale'));
+if(!Object.values(UI_SCALES).includes(uiScale))uiScale=UI_SCALES.normal;
 function applyLook(){
   const root=document.documentElement; root.dataset.theme=look.theme; root.dataset.mode=look.mode;
-  root.style.setProperty('--hs',setup.hs); root.style.setProperty('--ss',setup.ss);
+  root.style.setProperty('--hs',setup.hs); root.style.setProperty('--ss',setup.ss); root.style.setProperty('--ui-scale',uiScale);
   $('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue('--g1').trim();
 }
 function setLook(key,value){look[key]=value;pref('bm-'+key,value);render()}
@@ -1081,7 +1085,10 @@ function buildSide(){
     row(icon('down'),t('importFile'),()=>{drawer(false);$('#projectFile').click()}),
     row(icon('up'),t('exportAll'),()=>{drawer(false);exportBooks(books,'book-maker-library')},{'data-export':''}),
     DRIVE_CLIENT_ID&&!locked&&row(icon('cloud'),t('drive'),()=>{drawer(false);driveDialog()}),
-    row(icon('globe'),t('language'),()=>{lang=lang==='ar'?'en':'ar';pref('bm-lang',lang);render()}),
+    h('div',{className:'stitle'},t('settingsTitle')),
+     h('div',{className:'fontScale'},h('span',{className:'fontScaleLabel'},t('uiTextSize')),
+       h('div',{className:'fontScaleOptions'},[['small','font85'],['normal','font100'],['large','font110']].map(([v,k])=>btn(t(k),()=>{uiScale=UI_SCALES[v];pref('bm-ui-scale',uiScale);applyLook();updateSide();toast(t('fontSizeSaved'))},{'aria-pressed':uiScale===UI_SCALES[v]})))),
+     row(icon('globe'),t('language'),()=>{lang=lang==='ar'?'en':'ar';pref('bm-lang',lang);render()}),
     row(icon('moon'),t('night'),()=>setLook('mode',look.mode==='dark'?'light':'dark'),{role:'switch','data-night':''},h('span',{className:'switch'})),
     themes, h('p',{className:'note'},t('session')));
 }
