@@ -487,7 +487,7 @@ function parseProject(raw){
     return arr(d.books).map(b=>{
       const ids=new Map(), marks=arr(b.marks??[]).map(str);
       const c=b.cover, chapters=arr(b.chapters).map(x=>Object.assign(chapter(str(x.title),arr(x.blocks).map(k=>
-        {const n={...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)};ids.set(k.id,n.id);if(isColor(k.color))n.color=k.color;if([1,2,3].includes(k.level))n.level=k.level;return n}),one(x.status??'not_started',...Object.keys(STATUS))),isColor(x.color)?{color:x.color}:{}));
+        {if(k.type==='subheading')k={...k,type:'heading',level:2};const n={...block(one(k.type,'heading','paragraph','card','quote','list','table','image'),str(k.text)),src:src(k.src)};ids.set(k.id,n.id);if(isColor(k.color))n.color=k.color;if([1,2,3].includes(k.level))n.level=k.level;return n}),one(x.status??'not_started',...Object.keys(STATUS))),isColor(x.color)?{color:x.color}:{}));
       if(!chapters.length)fail();
       return {...book({mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
         pattern:one(c.pattern,'none','lines','dots','frame'),ink:hex(c.ink),font:one(c.font,'modern','classic'),align:one(c.align,'start','center'),
@@ -1224,6 +1224,7 @@ function parseImport(raw){
   let data; try{data=JSON.parse(raw)}catch(e){throw new Error(t('badJson')+e.message)}
   if(!data||!Array.isArray(data.content)||!data.content.length)throw new Error(t('badShape'));
   return data.content.map((it,i)=>{
+    if(it?.type==='subheading')it={...it,type:'heading',level:2};
     if(typeof it==='string')return block('paragraph',it);
     const fail=()=>{throw new Error(t('badItem')+(i+1))};
     if(!it||!['heading','paragraph','card','quote','list','table'].includes(it.type))fail();
@@ -1444,6 +1445,8 @@ if(location.search==='?selftest'){
   console.assert(String(autoFormat('# A\n## B\nx.\n### C').filter(b=>b.level).map(b=>b.level))==='1,2,3','markdown levels');
   console.assert(autoFormat('# A\nx.',true)[0].type==='chapter'&&autoFormat('# A\nx.')[0].type==='heading','chapters only on request');
   console.assert(parseProject(projectJson([book(newCover('x'),[chapter('c',[{...block('heading','s'),level:2}])])]))[0].chapters[0].blocks[0].level===2,'level is kept');
+  const oldSub=projectJson([book(newCover('x'),[chapter('c',[block('subheading','s')])])]);
+  console.assert(parseProject(oldSub)[0].chapters[0].blocks[0].level===2&&parseImport('{"content":[{"type":"subheading","text":"s"}]}')[0].level===2,'old subheading blocks');
   console.log('selftest done');
 }
 </script>
