@@ -1087,7 +1087,7 @@ function buildSide(){
     DRIVE_CLIENT_ID&&!locked&&row(icon('cloud'),t('drive'),()=>{drawer(false);driveDialog()}),
     h('div',{className:'stitle'},t('settingsTitle')),
      h('div',{className:'fontScale'},h('span',{className:'fontScaleLabel'},t('uiTextSize')),
-       h('div',{className:'fontScaleOptions'},[['small','font85'],['normal','font100'],['large','font110']].map(([v,k])=>btn(t(k),()=>{uiScale=UI_SCALES[v];pref('bm-ui-scale',uiScale);applyLook();updateSide();toast(t('fontSizeSaved'))},{'aria-pressed':uiScale===UI_SCALES[v]})))),
+       h('div',{className:'fontScaleOptions'},[['small','font85'],['normal','font100'],['large','font110']].map(([v,k])=>btn(t(k),()=>{uiScale=UI_SCALES[v];pref('bm-ui-scale',uiScale);render();toast(t('fontSizeSaved'))},{'aria-pressed':uiScale===UI_SCALES[v]})))),
      row(icon('globe'),t('language'),()=>{lang=lang==='ar'?'en':'ar';pref('bm-lang',lang);render()}),
     row(icon('moon'),t('night'),()=>setLook('mode',look.mode==='dark'?'light':'dark'),{role:'switch','data-night':''},h('span',{className:'switch'})),
     themes, h('p',{className:'note'},t('session')));
