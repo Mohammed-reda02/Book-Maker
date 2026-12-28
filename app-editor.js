@@ -190,10 +190,19 @@ function diagramSvg(source){
   const defs=svg('defs'),marker=svg('marker',{id:'diagram-arrow',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'});
   marker.append(svg('path',{d:'M 0 0 L 10 5 L 0 10 z',class:'diagram-arrowhead'}));defs.append(marker);root.append(defs);
 
-  // Orthogonal connectors leave each node from its lower edge and enter the next from above.
+  // Give each branch its own connection port to prevent lines stacking at node centers.
+  const outIndex=new Map(),inIndex=new Map();
+  for(const [a,b] of edges){
+    const oi=outgoing.get(a).indexOf(b),ii=incoming.get(b).indexOf(a);
+    outIndex.set(a+'\\u0000'+b,oi);inIndex.set(a+'\\u0000'+b,ii);
+  }
   for(const [a,b] of edges){
     const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
-    const x1=p.x+nw/2,y1=p.y+p.h,x2=q.x+nw/2,y2=q.y,mid=y1+Math.max(12,(y2-y1)/2);
+    const oi=outIndex.get(a+'\\u0000'+b)||0,ii=inIndex.get(a+'\\u0000'+b)||0;
+    const oc=Math.max(1,outgoing.get(a).length),ic=Math.max(1,incoming.get(b).length);
+    const x1=p.x+nw*(0.25+0.5*(oi+1)/(oc+1)),y1=p.y+p.h;
+    const x2=q.x+nw*(0.25+0.5*(ii+1)/(ic+1)),y2=q.y;
+    const mid=y1+Math.max(12,(y2-y1)/2);
     root.append(svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':'url(#diagram-arrow)'}));
   }
 
@@ -205,9 +214,13 @@ function diagramSvg(source){
       ?svg('path',{d:'M '+(p.x+nw/2)+' '+p.y+' L '+(p.x+nw)+' '+(p.y+p.h/2)+' L '+(p.x+nw/2)+' '+(p.y+p.h)+' L '+p.x+' '+(p.y+p.h/2)+' Z'})
       :svg('rect',{x:p.x,y:p.y,width:nw,height:p.h,rx:n.shape==='round'?24:12});
     g.append(shape);
-    const rtl=arabic.test(n.label),anchor='middle',lineHeight=18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+5;
-    const txt=svg('text',{x:p.x+nw/2,y:startY,'text-anchor':anchor,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
-    data.lines.forEach((value,i)=>{const t=svg('tspan',{x:p.x+nw/2,dy:i?lineHeight:0});t.textContent=value;txt.append(t)});
+    const anchor='middle',lineHeight=18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+5;
+    const txt=svg('text',{x:p.x+nw/2,y:startY,'text-anchor':anchor});
+    data.lines.forEach((value,i)=>{
+      const firstStrong=value.match(/[\\u0600-\\u06FF]|[A-Za-zÀ-ɏ]/),rtl=firstStrong?/[\\u0600-\\u06FF]/.test(firstStrong[0]):false;
+      const t=svg('tspan',{x:p.x+nw/2,dy:i?lineHeight:0,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
+      t.textContent=value;txt.append(t);
+    });
     g.append(txt);
     if(labelCounts.get(n.label.trim().toLocaleLowerCase())>1){
       const title=svg('title');title.textContent='Duplicate label in source; retained as a separate node.';g.append(title);
