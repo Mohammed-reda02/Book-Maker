@@ -55,6 +55,8 @@ function restorePosition(at){
       scrollBy(0,el.getBoundingClientRect().top-top-offset);
     }else if(Number.isFinite(at?.y)){
       scrollTo(0,Math.max(0,at.y));
+    }else{
+      scrollTo(0,0);
     }
   });
 }
