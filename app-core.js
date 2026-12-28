@@ -340,9 +340,14 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#dlg').open&&view==='library'){e.preventDefault();$('#q')?.focus()}
 });
 WIDE.addEventListener('change',()=>{if(matchMedia('print').matches)return;drawer(false);render()});
+let resumeScrollY=null;
+function restoreSessionScroll(){
+  if(resumeScrollY===null)return;
+  const y=resumeScrollY; resumeScrollY=null;
+  requestAnimationFrame(()=>scrollTo(0,y));
+}
 function saveSession(){
-  if(view==='library'||!bk)return;
-  pref('bm2-session',JSON.stringify({view,b:bk.id,c:ch?.id||null,y:Math.max(0,scrollY),at:Date.now()}));
+  pref('bm2-session',JSON.stringify({view,b:view==='library'?null:bk?.id||null,c:view==='library'?null:ch?.id||null,y:Math.max(0,scrollY),at:Date.now()}));
 }
 let sessionSaveQueued=false;
 addEventListener('scroll',()=>{
@@ -389,8 +394,9 @@ function boot(){
       }
     }
     render();
-    if(resume&&view===resume.view&&resume.b===bk?.id){
-      requestAnimationFrame(()=>scrollTo(0,Math.max(0,Number(resume.y)||0)));
+    if(resume){
+      resumeScrollY=Math.max(0,Number(resume.y)||0);
+      if(view!=='pages')restoreSessionScroll();
     }
     if(location.hash.startsWith('#b='))openShared(location.hash.slice(3));
     if('serviceWorker' in navigator&&location.protocol.startsWith('http')){

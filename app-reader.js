@@ -322,6 +322,7 @@ async function paginate(box){
   box.dataset.done='1'; box.classList.remove('busy'); box.removeAttribute('aria-busy');
   if(bk){buildPageMap(box);fillTocPages(box)}
   if(jump){box.querySelector(`[data-ch="${jump}"],[data-id="${jump}"]`)?.scrollIntoView({block:'start'});jump=null}
+  else restoreSessionScroll();
 }
 
 views.pages=()=>{
