@@ -11,7 +11,7 @@ function rich(x,rtl=isRtl(x)){
 }
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
-const FORMULA=new RegExp(\`(\${W}(?: \${W})*(?: \\+ \${W}(?: \${W})*)+)\`);
+const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
 const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
 function inlineRest(x,rtl){
   return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
