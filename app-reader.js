@@ -31,18 +31,38 @@ const positions=()=>{try{return JSON.parse(pref('bm2-pos'))||{}}catch{return {}}
 function savePosition(){
   if(view!=='reader'||!bk)return;
   const top=$('header').offsetHeight;
-  const el=$$('article [data-id]').find(x=>x.getBoundingClientRect().bottom>top+8);
-  try{localStorage.setItem('bm2-pos',JSON.stringify({...positions(),[bk.id]:{c:ch.id,k:scrollY>0&&el?el.dataset.id:null}}))}catch{}
+  const el=$('article [data-id]').find(x=>x.getBoundingClientRect().bottom>top+8);
+  const offset=el?Math.round(el.getBoundingClientRect().top-top):0;
+  try{
+    localStorage.setItem('bm2-pos',JSON.stringify({
+      ...positions(),
+      [bk.id]:{c:ch.id,k:el?.dataset.id||null,offset,y:Math.max(0,scrollY)}
+    }));
+  }catch{}
 }
 function showBlock(id){
   const el=id&&document.querySelector(`article [data-id="${CSS.escape(id)}"]`);
   el?el.scrollIntoView({block:'start'}):scrollTo(0,0);
 }
+/* Restore the same visible block at the same offset, with scrollY as a fallback
+   for older bookmarks or when the saved block no longer exists. */
+function restorePosition(at){
+  requestAnimationFrame(()=>{
+    const top=$('header').offsetHeight;
+    const el=at?.k&&document.querySelector(`article [data-id="${CSS.escape(at.k)}"]`);
+    if(el){
+      const offset=Number.isFinite(at.offset)?at.offset:0;
+      scrollBy(0,el.getBoundingClientRect().top-top-offset);
+    }else if(Number.isFinite(at?.y)){
+      scrollTo(0,Math.max(0,at.y));
+    }
+  });
+}
 function openReader(){
   const at=positions()[bk.id], c=at&&bk.chapters.find(x=>x.id===at.c);
   if(c)ch=c;
   view='reader'; sel=null; draft=null; fresh=null; readMode='reader';
-  render(); showBlock(c&&at.k);
+  render(); restorePosition(at);
 }
 function markList(){
   const rows=bk.chapters.flatMap(c=>c.blocks.filter(k=>bk.marks?.includes(k.id)).map(k=>
