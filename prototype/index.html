@@ -793,18 +793,23 @@ const isRtl=x=>ARABIC.test(x.match(/[A-Za-zÀ-ɏ\u0590-\u08FF]/)?.[0]||'');
 function rich(x,rtl=isRtl(x)){
   return rtl?x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):x;
 }
-const TERM=/(\*\*[^*]+\*\*|„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
+const TERM=/(„[^“”]+[“”]|\\([A-Za-zÀ-ɏ][^()\\u0600-\\u06FF]*\\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
-const FORMULA=new RegExp(`(${W}(?: ${W})*(?: \\+ ${W}(?: ${W})*)+)`); // spaces are required, so there is one way to match
-function inline(x,rtl=isRtl(x)){
-  let shade=0;
-  const highlighted=part=>{
-    const arabic=ARABIC.test(part), cls='term hl-'+(shade++%6)+' '+(arabic?'hl-ar':'hl-en');
-    return h('bdi',{className:cls,dir:arabic?'rtl':'auto'},part.replace(/^\*\*|\*\*$/g,''));
-  };
+const FORMULA=new RegExp(`(${W}(?: ${W})*(?: \\\\+ ${W}(?: ${W})*)+)`);
+const MARKED=/(\\*\\*[^*\\n]+?\\*\\*|(?<!\\*)\\*[^*\\n]+?\\*(?!\\*))/g;
+let shade=0;
+function highlighted(part){
+  const arabic=ARABIC.test(part), cls='term hl-'+(shade++%6)+' '+(arabic?'hl-ar':'hl-en');
+  return h('bdi',{className:cls,dir:arabic?'rtl':'auto'},part.replace(/^\\*\\*?|\\*\\*?$/g,''));
+}
+function inlineRest(x,rtl){
   return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
     ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>highlighted(w.trim())))]
     :f.split(TERM).map((part,j)=>j%2?highlighted(part):rich(part,rtl)));
+}
+function inline(x,rtl=isRtl(x)){
+  shade=0;
+  return x.split(MARKED).flatMap((part,i)=>i%2?highlighted(part):inlineRest(part,rtl));
 }
 // labelled boxes: kind, icon, words that start them
 const KINDS=[['rule','info','القاعدة|قاعدة|grammatikregel|regel'],['explain','bulb','الشرح|شرح|erklärung|الفكرة|تعريف'],['tip','spark','merktipp|shortcut|tipp|tip|الخلاصة|خلاصة|summary'],
@@ -872,7 +877,7 @@ const plainBlock=b=>h('div',{className:'block','data-id':b.id},blockBody(b));
 // "Label: rest" shows the label in bold
 function line(x){
   const m=x.match(/^([^:：.!?؟]{2,28}[:：])\s+(.+)$/);
-  return m?[h('b',{},rich(m[1])),' ',h('bdi',{},inline(m[2]))]:inline(x);
+  return m?[h('b',{},inline(m[1])),' ',h('bdi',{},inline(m[2]))]:inline(x);
 }
 // One content model, used by both the editor page and the reader.
 function blockBody(b){
@@ -883,7 +888,7 @@ function blockBody(b){
     case 'list':if(lines.every(x=>/^[A-Da-d][.)]\s/.test(x)))return h('ul',{className:'options'},lines.map(x=>h('li',{},h('b',{},x[0].toUpperCase()),h('span',{dir:'auto'},inline(x.slice(2).trim())))));
       return h('ul',{dir:'auto'},rows(lines,(kids,cls)=>h('li',{dir:'auto',className:cls},kids)));
     case 'table':return h('div',{className:'tbl'},h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:'auto'},inline(c.trim()))))))));
-    case 'quote':return h('blockquote',{dir:'auto'},rich(b.text||t('quote')));
+    case 'quote':return h('blockquote',{dir:'auto'},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
     default:return paragraph(b.text||t('paragraph'));
@@ -1361,13 +1366,13 @@ function parseImport(raw){
 function autoFormat(raw,split=false){
   if(!raw.trim())throw new Error(t('nothing'));
   // drop markdown escapes and bold marks
-  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').replace(/^(\s*)\*\*([^*\n]+[:：])\*\*/gm,'$1$2').split('\n').map(x=>x.trim())
+  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').split('\n').map(x=>x.trim())
     .flatMap(x=>/(?:^|\s)A[.)]\s.*\sB[.)]\s/.test(x)?x.split(/\s+(?=[A-D][.)]\s)/):[x]);
   const md=lines.some(x=>/^#{1,6}\s/.test(x)); // headings are marked, so don't guess them
   const OPTION=/^[A-Da-d][.)]\s+/;
-  const BULLET=/^(?:[-•*▪●◦–]\s*(?=\D)|[\d٠-٩]{1,2}\s*[.)\-]\s+)/;
+  const BULLET=/^(?:[-•▪●◦–]\\s+|\\*\\s+|[\\d٠-٩]{1,2}\\s*[.)\\-]\\s+)/;
   const CHAPTER=/^(?:#\s+|(?:الفصل|الباب)\s+(?:ال\S+|[\d٠-٩]+)|(?:chapter|kapitel)\s+\d+)/i;
-  const BOX=/^(?:grammatikregel|erklärung|merktipp|shortcut|regel|hinweis|tipp|القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)(?:\s*[\/(][^:：]{0,40})?\s*[:：]/i;
+  const BOX=/^(?:\\*\\*)?(?:grammatikregel|erklärung|merktipp|shortcut|regel|hinweis|tipp|القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)(?:\\s*[\\/(][^:：]{0,40})?(?:\\*\\*)?\\s*[:：]/i;
   const short=x=>!!x&&x.length<=60&&x.split(/\s+/).length<=9&&!/[.!?؟،,؛;]$/.test(x);
   const cells=x=>x.includes('|')||x.includes('\t');
   const out=[]; let under=false, gap=true, last=null; // under: inside a headed section; last: block that may still grow
@@ -1423,7 +1428,7 @@ function setLevels(out,md){
     if(b.type!=='heading')return;
     const prev=out[i-1];
     if(!b.level){
-      if(md)b.level=!b.rank?2:byNumber?(i===0||numbered(b)?1:2):Math.min(ranks.indexOf(b.rank)+1,3);
+      if(md)b.level=b.rank?Math.min(b.rank,3):2;
       else if(prev?.type==='heading')b.level=Math.min(prev.level+1,3);
       else b.level=out[i+1]?.type==='heading'||!main?1:2;
     }
