@@ -290,13 +290,31 @@ function openSettings(){
 
 /* ---------------- routing and render ---------------- */
 function track(){
-  const cur=history.state, key=[view,view==='library'?'':bk?.id,view==='library'?'':ch?.id].join('|');
-  if(cur?.key===key)return;
-  if(view==='library'&&cur?.n>0)return history.go(-cur.n);
-  const state={key,view,b:bk?.id,c:ch?.id,n:cur?cur.n:0};
-  if(!cur||cur.view===view)history.replaceState(state,'');else history.pushState({...state,n:cur.n+1},'');
+  const key=[view,view==='library'?'':bk?.id,view==='library'?'':ch?.id].join('|');
+  const state={app:'bm2',key,view,b:view==='library'?null:(bk?.id||null),c:view==='library'?null:(ch?.id||null)};
+  const cur=history.state;
+  if(cur?.app==='bm2'){
+    if(cur.key===key)return;
+    // Keep one app-entry above the library. Changes inside a book replace that entry,
+    // so Back from any book screen returns to the library, never to an older book.
+    if(cur.view==='library'&&view!=='library')history.pushState(state,'');
+    else history.replaceState(state,'');
+    return;
+  }
+  // Migrate older history states to a clean library base without carrying a book id.
+  history.replaceState({app:'bm2',key:'library',view:'library',b:null,c:null},'');
+  if(view!=='library')history.pushState(state,'');
 }
 function go(v){
+  if(v==='library'){
+    if(history.state?.app==='bm2'&&history.state.view!=='library'){
+      history.back();
+      return;
+    }
+    view='library'; sel=null; draft=null; fresh=null;
+    render(); scrollTo(0,0);
+    return;
+  }
   if(!bk&&books.length){bk=books[0];ch=bk.chapters[0]}
   if(v==='reader'&&bk)return openReader();
   if(v!=='cover')fresh=null;
@@ -317,7 +335,13 @@ function render(){
   $('#brand').replaceChildren(...(home?[h('h1',{},t('myBooks')),h('small',{},t('tagline'))]:[]));
   if(sideLang!==lang){sideLang=lang;buildSide();buildNav();buildLook();$('#menuBtn').replaceChildren(icon('menu'));$('#menuBtn').setAttribute('aria-label',t('menu'))}
   const main=$('#main'), key=view+'|'+(bk?.id||'');
+  const oldRail=main.querySelector('.chapters');
+  const railPosition=oldRail?{left:oldRail.scrollLeft,top:oldRail.scrollTop}:null;
   main.replaceChildren(...(views[view]||views.library)());
+  if(railPosition){
+    const nextRail=main.querySelector('.chapters');
+    if(nextRail){nextRail.scrollLeft=railPosition.left;nextRail.scrollTop=railPosition.top}
+  }
   main.classList.toggle('reader',view==='reader');
   if(view==='reader')applySizes();
   if(main.dataset.key!==key){main.dataset.key=key;main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter')}
@@ -325,11 +349,17 @@ function render(){
   paintUndo();
 }
 addEventListener('popstate',e=>{
-  const state=e.state; if(!state)return;
-  const b=books.find(x=>x.id===state.b), next=(b||state.view==='library')?state.view:'library';
+  const state=e.state;
   if($('#dlg').open)$('#dlg').close();
-  if(b){bk=b;ch=b.chapters.find(c=>c.id===state.c)||b.chapters[0]}
-  view=next; sel=null; draft=null; fresh=null;
+  const allowed=['reader','pages','toc','editor','cover'];
+  const b=state?.app==='bm2'&&allowed.includes(state.view)?books.find(x=>x.id===state.b):null;
+  if(b){
+    bk=b; ch=b.chapters.find(c=>c.id===state.c)||b.chapters[0]; view=state.view;
+  }else{
+    // A library history entry deliberately carries no book/chapter reference.
+    view='library'; bk=null; ch=null;
+  }
+  sel=null; draft=null; fresh=null;
   render(); scrollTo(0,0);
 });
 $('#menuBtn').addEventListener('click',()=>drawer(true));
