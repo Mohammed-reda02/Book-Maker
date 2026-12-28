@@ -40,8 +40,8 @@ color:var(--ink);margin-bottom:8px;box-shadow:0 4px 12px -10px var(--c);text-ali
 .ct .ic{display:inline-block;vertical-align:-4px;margin-inline-end:8px}
 .block ul{border:1px solid var(--line);border-radius:10px;margin:0;padding-inline:20px;padding-block:6px}
 .block blockquote{border-inline-start:4px solid var(--blue);padding-inline-start:16px;font-style:italic}
-.block table{width:100%;border-collapse:collapse;font-size:.9em}
-.block td{border:1px solid var(--line);padding:5px 6px;text-align:start;overflow-wrap:normal;word-break:normal}
+.block table{width:max-content;max-width:100%;table-layout:auto;border-collapse:collapse;font-size:clamp(9px,.78em,13px)}
+.block td{border:1px solid var(--line);padding:clamp(2px,.25em,4px) clamp(3px,.35em,6px);font-size:inherit;line-height:1.25;text-align:start;overflow-wrap:anywhere;word-break:normal;vertical-align:top}
 .block tr:first-child td{font-weight:700;background:var(--blue-soft)}
 .block td:first-child{font-weight:700}
 .block img{max-width:100%;display:block;margin:auto;border-radius:6px}
@@ -128,5 +128,5 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 
 /* Tables: use the available card width, size columns from their content, and wrap only at word boundaries. */
 .block .tbl{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
-.block table{width:100%;max-width:100%;table-layout:auto}
-.block td{min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:none;vertical-align:top}
+.block table{width:max-content;max-width:100%;min-width:0;table-layout:auto}
+.block td{min-width:0;padding:clamp(2px,.25em,4px) clamp(3px,.35em,6px);font-size:inherit;line-height:1.25;white-space:normal;word-break:normal;overflow-wrap:anywhere;hyphens:none;vertical-align:top}
