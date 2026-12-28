@@ -22,7 +22,7 @@
 :root{--ui-scale:.88;--hs:1;--ss:.85;--f1:calc(13px * var(--ui-scale));--f2:calc(15px * var(--ui-scale));--f3:calc(20px * var(--ui-scale));--f4:calc(28px * var(--ui-scale));
 --dur-1:120ms;--dur-2:180ms;--dur-3:240ms;--dur-4:320ms;--dur-5:600ms;
 --ease-out:cubic-bezier(.16,1,.3,1);--ease-swift:cubic-bezier(.32,.72,0,1);--ease-spring:cubic-bezier(.34,1.56,.64,1);--ease-in:cubic-bezier(.4,0,1,1);
---sans:"BM Latin","BM Arabic",system-ui,sans-serif;--display:"BM Display","BM Arabic",system-ui,sans-serif;--classic:"Iowan Old Style",Palatino,Georgia,"BM Arabic",serif}
+--sans:"BM Latin",system-ui,sans-serif;--display:"BM Display","BM Arabic",system-ui,sans-serif;--classic:"Iowan Old Style",Palatino,Georgia,"BM Arabic",serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--f2)/1.6 var(--sans)}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -86,7 +86,7 @@ body.home #toast{bottom:170px}
 .paint{flex:none;border:0;background:none;padding:0 8px;min-height:32px;font-size:var(--f2);opacity:.7}
 .sec-body{padding:8px 8px 2px}
 .sec-body:empty{display:none}
-.sec .block .card{background:var(--t);border:0;border-inline-start:4px solid var(--c);border-radius:10px;padding:16px 16px}
+.sec .block .card{background:transparent;border:0;border-radius:0;padding:0}
 .block .card .gap{height:.7em}
 .sec .block ul{border:1px solid var(--t);border-radius:10px}
 .sec li{margin-block:8px}
@@ -98,12 +98,12 @@ body.home #toast{bottom:170px}
 .swatch.c0,.swatch.c1,.swatch.c2,.swatch.c3,.swatch.c4,.swatch.c5{background:var(--c)}
 .sec-title h3 span,.sec-title h3 small{display:block}
 .sec-title h3 small{font-size:.75em;color:var(--muted);font-weight:600}
-.card .ct{font-weight:750;margin-bottom:8px}
-.sec .block .card[class*=k-],.block .card[class*=k-]{background:var(--t);border:1px solid color-mix(in srgb,var(--c) 30%,var(--card));border-inline-start:5px solid var(--c)}
+.card .ct{font-weight:750;margin:0 0 4px}
+.sec .block .card[class*=k-],.block .card[class*=k-]{background:transparent;border:0;border-radius:0;padding:0}
 .card[class*=k-] .ct,.sec .card[class*=k-] b{color:var(--c)}
-.term{display:inline-block;background:var(--blue-soft);border:1px solid color-mix(in srgb,var(--blue) 30%,var(--card));border-radius:6px;padding:0 8px;color:var(--blue);font-weight:650;line-height:1.5}
+.term{display:inline;color:inherit;font-weight:750;line-height:inherit;padding:0 .08em;border:0;border-radius:0;background:var(--hl);-webkit-box-decoration-break:clone;box-decoration-break:clone}.hl-0{--hl:#ffe69a}.hl-1{--hl:#bfe8cf}.hl-2{--hl:#ffc9d2}.hl-3{--hl:#c9dcff}.hl-4{--hl:#dfcffb}.hl-5{--hl:#ffdab5}.hl-ar{font-family:"BM Arabic",system-ui,sans-serif}.hl-en{font-family:"BM Display",system-ui,sans-serif}:root[data-mode=dark] .hl-0{--hl:#66521d}:root[data-mode=dark] .hl-1{--hl:#24563b}:root[data-mode=dark] .hl-2{--hl:#67313b}:root[data-mode=dark] .hl-3{--hl:#29466f}:root[data-mode=dark] .hl-4{--hl:#49356c}:root[data-mode=dark] .hl-5{--hl:#704222}
 .formula{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
-.formula span{background:var(--t);border:1px solid var(--c);color:var(--c);border-radius:8px;padding:0 8px;font-weight:700;font-family:var(--sans)}
+.formula span{display:inline;color:inherit;background:var(--hl);border:0;border-radius:0;padding:0 .08em;font-weight:750;font-family:"BM Display",var(--sans)}
 .formula span+span::before{content:"+ ";opacity:.6}
 .pair{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 8px;margin-block:8px;list-style:none}
 .pair>div:first-child{border-left:3px solid #8a4a3c;padding-left:8px;text-align:left;font-weight:600}
@@ -125,7 +125,7 @@ body.home #toast{bottom:170px}
 .sheet .sec-head{padding:4px 8px;gap:6px}
 .sheet .sec-body{padding:6px 6px 0}
 .sheet .num{width:1.9em;height:1.9em;font-size:.9em;border-radius:6px}
-.sheet .block .card{padding:6px 8px}
+.sheet .block .card{padding:0}
 .sheet ul,.sheet ol{padding-inline:1.6em}
 .sheet table{width:100%;font-size:.85em}
 .sheet td{padding:2px 3px}
@@ -188,7 +188,7 @@ dialog.bottom h3{margin:0;font-size:var(--f3)}
 .editing .block:hover{border-color:var(--line)}
 .block.on{border-color:var(--blue)!important}
 .block p,.block blockquote{margin:0;white-space:pre-wrap}
-.block .card{background:var(--blue-soft);border:1px solid var(--line);border-radius:10px;padding:16px 24px;white-space:pre-wrap}
+.block .card{background:transparent;border:0;border-radius:0;padding:0;white-space:pre-wrap}
 .block ul{border:1px solid var(--line);border-radius:10px;padding-block:16px}
 .block tr:first-child td{font-weight:700;background:var(--blue-soft)}
 .block blockquote{border-inline-start:4px solid var(--blue);padding-inline-start:16px;font-style:italic}
@@ -797,9 +797,14 @@ const TERM=/(\*\*[^*]+\*\*|„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06F
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
 const FORMULA=new RegExp(`(${W}(?: ${W})*(?: \\+ ${W}(?: ${W})*)+)`); // spaces are required, so there is one way to match
 function inline(x,rtl=isRtl(x)){
+  let shade=0;
+  const highlighted=part=>{
+    const arabic=ARABIC.test(part), cls='term hl-'+(shade++%6)+' '+(arabic?'hl-ar':'hl-en');
+    return h('bdi',{className:cls,dir:arabic?'rtl':'auto'},part.replace(/^\*\*|\*\*$/g,''));
+  };
   return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
-    ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>h('span',{className:'c'+n%6},w.trim())))]
-    :f.split(TERM).map((part,j)=>j%2?h('bdi',{className:'term'},part.replace(/^\*\*|\*\*$/g,'')):rich(part,rtl)));
+    ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>highlighted(w.trim())))]
+    :f.split(TERM).map((part,j)=>j%2?highlighted(part):rich(part,rtl)));
 }
 // labelled boxes: kind, icon, words that start them
 const KINDS=[['rule','info','القاعدة|قاعدة|grammatikregel|regel'],['explain','bulb','الشرح|شرح|erklärung|الفكرة|تعريف'],['tip','spark','merktipp|shortcut|tipp|tip|الخلاصة|خلاصة|summary'],
@@ -821,7 +826,7 @@ function callout(text,cont){ // cont: kind of a box that was split over two page
   const lines=text.split('\n'), m=lines[0].match(LABEL);
   if(!m)return h('div',{className:'card'+(cont?' k-'+cont:'')},rows(lines,(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
   const [kind,mark]=kindOf(m[1]);
-  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:'auto'},icon(mark),rich(m[1])),
+  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:'auto'},icon(mark),inline('**'+m[1]+'**')),
     rows([m[2],...lines.slice(1)].filter((x,i)=>x||i),(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
 }
 function paragraph(text){
@@ -1550,7 +1555,7 @@ if(location.search==='?selftest'){
   const ex=blockBody(block('card','القاعدة: versuchen + zu + Infinitiv'));
   console.assert(ex.classList.contains('k-rule')&&ex.querySelectorAll('.formula span').length===3,'labelled box and formula');
   console.assert(blockBody(block('list','Ich helfe dir.\nأنا أساعدك.')).querySelectorAll('.pair').length===1,'sentence pair');
-  console.assert(blockBody(block('paragraph','يأخذ **Dativ** دائمًا')).querySelector('.term').textContent==='Dativ','highlighted term');
+  const highlighted=blockBody(block('paragraph','يأخذ **Dativ** و **مهم** دائمًا')).querySelectorAll('.term'); console.assert(highlighted.length===2&&highlighted[0].classList.contains('hl-en')&&highlighted[1].classList.contains('hl-ar'),'script-aware multi-colour highlights');
   console.assert(String(autoFormat('1. Was?\nA. eins B. zwei C. drei\n2. Wo?\nA. hier\nB. da').map(k=>k.type))==='heading,list,heading,list','quiz options are separate');
   console.assert(blockBody(block('list','A. x\nB. y')).classList.contains('options'),'options look');
   console.assert(inline('Karim Hassan ist siebenundzwanzig Jahre alt und kommt aus Alexandria '.repeat(20)).length>0,'long Latin text does not hang');
