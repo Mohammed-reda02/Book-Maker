@@ -91,7 +91,7 @@ $('#projectFile')?.addEventListener('change',e=>importProject(e.target));
 function autoFormat(raw,split=false){
   if(!raw.trim())throw new Error(t('nothing'));
   let inMermaid=false;
-  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').replace(/^(\s*)\*\*([^*\n]+[:：])\*\*/gm,'$1$2').split('\n').map(x=>{
+  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').split('\n').map(x=>{
     const trimmed=x.trim();
     if(/^```mermaid\b/i.test(trimmed)){inMermaid=true;return trimmed}
     if(inMermaid){if(/^```\s*$/.test(trimmed)){inMermaid=false;return trimmed}return x.replace(/\t/g,'  ')}
@@ -99,9 +99,9 @@ function autoFormat(raw,split=false){
   }).flatMap(x=>/(?:^|\s)A[.)]\s.*\sB[.)]\s/.test(x)?x.split(/\s+(?=[A-D][.)]\s)/):[x]);
   const md=lines.some(x=>/^#{1,6}\s/.test(x)); // headings are marked, so don't guess them
   const OPTION=/^[A-Da-d][.)]\s+/;
-  const BULLET=/^(?:[-•*▪●◦–]\s*(?=\D)|[\d٠-٩]{1,2}\s*[.)\-]\s+)/;
+  const BULLET=/^(?:[-•▪●◦–]\\s+|\\*\\s+|[\\d٠-٩]{1,2}\\s*[.)\\-]\\s+)/;
   const CHAPTER=/^(?:#\s+|(?:الفصل|الباب)\s+(?:ال\S+|[\d٠-٩]+)|(?:chapter|kapitel)\s+\d+)/i;
-  const BOX=/^(?:grammatikregel|erklärung|merktipp|shortcut|regel|hinweis|tipp|القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)(?:\s*[/(][^:：]{0,40})?\s*[:：]/i;
+  const BOX=/^(?:\\*\\*)?(?:grammatikregel|erklärung|merktipp|shortcut|regel|hinweis|tipp|القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)(?:\\s*[/(][^:：]{0,40})?(?:\\*\\*)?\\s*[:：]/i;
   const short=x=>!!x&&x.length<=60&&x.split(/\s+/).length<=9&&!/[.!?؟،,؛;]$/.test(x);
   const cells=x=>x.includes('|')||x.includes('\t');
   const out=[]; let under=false, gap=true, last=null; // under: inside a headed section; last: block that may still grow
@@ -159,7 +159,7 @@ function setLevels(out,md){
     if(b.type!=='heading')return;
     const prev=out[i-1];
     if(!b.level){
-      if(md)b.level=!b.rank?2:byNumber?(i===0||numbered(b)?1:2):Math.min(ranks.indexOf(b.rank)+1,3);
+      if(md)b.level=b.rank?Math.min(b.rank,3):2;
       else if(prev?.type==='heading')b.level=Math.min(prev.level+1,3);
       else b.level=out[i+1]?.type==='heading'||!main?1:2;
     }
