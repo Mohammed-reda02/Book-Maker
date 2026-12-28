@@ -73,23 +73,147 @@ const chapterHeading=c=>(bk.chapters.length>1||!PLACEHOLDER.test(c.title))?c.tit
 /* Local Mermaid subset renderer. Labels are SVG text nodes, never HTML. */
 function diagramSvg(source){
   const ns='http://www.w3.org/2000/svg';
-  const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n};
-  const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'\"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-  const lines=source.split(/\r?\n/),nodes=new Map(),edges=[];
-  const add=(id,label=id,shape='rect')=>{if(!nodes.has(id))nodes.set(id,{id,label:clean(label),shape});else if(label!==id)nodes.get(id).label=clean(label)};
+  const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
+  const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
+  const add=(id,label=id,shape='rect')=>{
+    if(!nodes.has(id))nodes.set(id,{id,label:clean(label),shape});
+    else if(label!==id)nodes.get(id).label=clean(label);
+  };
+  const link=(a,b)=>{const key=a+'\u0000'+b;if(!edgeKeys.has(key)){edgeKeys.add(key);edges.push([a,b])}};
   const mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x));
-  if(mind){const stack=[];for(const raw of lines){if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw))continue;const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length;const label=raw.trim().replace(/^[+*\-]\s*/,'').replace(/^[A-Za-z0-9_-]+\(\((.*)\)\)$/,'$1');const depth=Math.floor(indent/2),id='m'+nodes.size;add(id,label);while(stack.length>depth)stack.pop();if(stack.length)edges.push([stack[stack.length-1],id]);stack[depth]=id;}}
-  else{for(const raw of lines){const line=raw.trim();if(!line||/^(?:flowchart|graph)\s+(?:TD|TB|BT|LR|RL)\b/i.test(line)||line.startsWith('%%'))continue;for(const m of line.matchAll(/([A-Za-z]\w*)\s*\{\s*\"([^\"]*)\"\s*\}/g))add(m[1],m[2],'diamond');for(const m of line.matchAll(/([A-Za-z]\w*)\s*\[\s*\"([^\"]*)\"\s*\]/g))add(m[1],m[2],'rect');for(const m of line.matchAll(/([A-Za-z]\w*)\s*\(\s*\"([^\"]*)\"\s*\)/g))add(m[1],m[2],'round');for(const m of line.matchAll(/([A-Za-z]\w*)\s*-->\s*([A-Za-z]\w*)/g)){add(m[1]);add(m[2]);edges.push([m[1],m[2]]);}}}
+  if(mind){
+    const stack=[];
+    for(const raw of lines){
+      if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw))continue;
+      const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length;
+      const label=raw.trim().replace(/^[+*\-]\s*/,'').replace(/^[A-Za-z0-9_-]+\(\((.*)\)\)$/,'$1');
+      const depth=Math.floor(indent/2),id='m'+nodes.size;
+      add(id,label);
+      while(stack.length>depth)stack.pop();
+      if(stack.length)link(stack[stack.length-1],id);
+      stack[depth]=id;
+    }
+  }else{
+    for(const raw of lines){
+      const line=raw.trim();
+      if(!line||/^(?:flowchart|graph)\s+(?:TD|TB|BT|LR|RL)\b/i.test(line)||line.startsWith('%%'))continue;
+      for(const m of line.matchAll(/([A-Za-z]\w*)\s*\{\s*"([^"]*)"\s*\}/g))add(m[1],m[2],'diamond');
+      for(const m of line.matchAll(/([A-Za-z]\w*)\s*\[\s*"([^"]*)"\s*\]/g))add(m[1],m[2],'rect');
+      for(const m of line.matchAll(/([A-Za-z]\w*)\s*\(\s*"([^"]*)"\s*\)/g))add(m[1],m[2],'round');
+      for(const m of line.matchAll(/([A-Za-z]\w*)\s*-->\s*([A-Za-z]\w*)/g)){add(m[1]);add(m[2]);link(m[1],m[2])}
+    }
+  }
   if(!nodes.size)return h('div',{className:'diagram-fallback',dir:'auto'},'Unsupported Mermaid syntax. Edit the source to use flowchart TD or indented mindmap.');
-  const list=[...nodes.values()],rank=new Map(),outgoing=new Map();for(const [a,b] of edges){if(!outgoing.has(a))outgoing.set(a,[]);outgoing.get(a).push(b)}
-  const visit=(start)=>{const queue=[start];if(!rank.has(start))rank.set(start,0);while(queue.length){const a=queue.shift();for(const b of outgoing.get(a)||[])if(!rank.has(b)){rank.set(b,(rank.get(a)||0)+1);queue.push(b)}}};
-  if(list.length)visit(list[0].id);for(const n of list)if(!rank.has(n.id))visit(n.id);
-  const groups=new Map();for(const n of list){const r=rank.get(n.id)||0;if(!groups.has(r))groups.set(r,[]);groups.get(r).push(n)}
-  const maxRank=Math.max(...groups.keys()),nw=190,nh=116,gx=34,gy=46,pad=24,width=Math.max(280,...[...groups.values()].map(g=>g.length*nw+(g.length-1)*gx))+pad*2,height=pad*2+(maxRank+1)*nh+maxRank*gy,pos=new Map();
-  for(const [r,g] of groups){const rw=g.length*nw+(g.length-1)*gx,start=(width-rw)/2;g.forEach((n,i)=>pos.set(n.id,{x:start+i*(nw+gx),y:pad+r*(nh+gy)}));}
-  const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid diagram',class:'diagram-svg',preserveAspectRatio:'xMidYMin meet'}),defs=svg('defs'),marker=svg('marker',{id:'diagram-arrow',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'});marker.append(svg('path',{d:'M 0 0 L 10 5 L 0 10 z',class:'diagram-arrowhead'}));defs.append(marker);root.append(defs);
-  for(const [a,b] of edges){const p=pos.get(a),q=pos.get(b);if(p&&q)root.append(svg('path',{d:'M '+(p.x+nw/2)+' '+(p.y+nh)+' L '+(q.x+nw/2)+' '+q.y,class:'diagram-edge','marker-end':'url(#diagram-arrow)'}));}
-  for(const n of list){const p=pos.get(n.id),g=svg('g',{class:'diagram-node'}),shape=n.shape==='diamond'?svg('path',{d:'M '+(p.x+nw/2)+' '+p.y+' L '+(p.x+nw)+' '+(p.y+nh/2)+' L '+(p.x+nw/2)+' '+(p.y+nh)+' L '+p.x+' '+(p.y+nh/2)+' Z'}):svg('rect',{x:p.x,y:p.y,width:nw,height:nh,rx:n.shape==='round'?28:12});g.append(shape);const parts=n.label.split('\n'),lh=16,ty=p.y+nh/2-(parts.length-1)*lh/2+5,txt=svg('text',{x:p.x+nw/2,y:ty,'text-anchor':'middle'});parts.forEach((v,i)=>{const t=svg('tspan',{x:p.x+nw/2,dy:i?lh:0});t.textContent=v;txt.append(t)});g.append(txt);root.append(g);}
+
+  const list=[...nodes.values()],incoming=new Map(),outgoing=new Map(),indegree=new Map();
+  for(const n of list){incoming.set(n.id,[]);outgoing.set(n.id,[]);indegree.set(n.id,0)}
+  for(const [a,b] of edges){if(!outgoing.has(a)||!incoming.has(b))continue;outgoing.get(a).push(b);incoming.get(b).push(a);indegree.set(b,indegree.get(b)+1)}
+  // Longest-path ranks keep every parent above its children, unlike shortest-path BFS.
+  const degree=new Map(indegree),queue=list.filter(n=>degree.get(n.id)===0).map(n=>n.id),rank=new Map(list.map(n=>[n.id,0])),topo=[];
+  while(queue.length){
+    const id=queue.shift();topo.push(id);
+    for(const child of outgoing.get(id)){
+      rank.set(child,Math.max(rank.get(child),rank.get(id)+1));
+      degree.set(child,degree.get(child)-1);
+      if(degree.get(child)===0)queue.push(child);
+    }
+  }
+  // A cycle cannot be topologically ranked; retain every node and use a safe BFS fallback.
+  if(topo.length!==list.length){
+    rank.clear();
+    const seen=new Set();
+    for(const n of list){
+      if(seen.has(n.id))continue;
+      rank.set(n.id,0);const q=[n.id];seen.add(n.id);
+      while(q.length){const id=q.shift();for(const child of outgoing.get(id)){if(!seen.has(child)){seen.add(child);rank.set(child,(rank.get(id)||0)+1);q.push(child)}}}
+    }
+  }
+  const groups=new Map();
+  for(const n of list){const r=rank.get(n.id)||0;if(!groups.has(r))groups.set(r,[]);groups.get(r).push(n)}
+  const rankKeys=[...groups.keys()].sort((x,y)=>x-y);
+  const order=new Map();
+  rankKeys.forEach(r=>order.set(r,groups.get(r).map(n=>n.id)));
+  // Barycentric ordering reduces crossings between adjacent levels.
+  for(let pass=0;pass<4;pass++){
+    for(let ri=1;ri<rankKeys.length;ri++){
+      const r=rankKeys[ri],prev=order.get(rankKeys[ri-1]),current=order.get(r);
+      const index=new Map(prev.map((id,i)=>[id,i]));
+      current.sort((a,b)=>{
+        const avg=id=>{const ps=incoming.get(id).filter(x=>index.has(x));return ps.length?ps.reduce((s,x)=>s+index.get(x),0)/ps.length:current.indexOf(id)};
+        return avg(a)-avg(b);
+      });
+    }
+  }
+
+  let canvas=null,ctx=null;
+  try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font='600 14px sans-serif'}catch(_){}
+  const maxTextWidth=184,measure=s=>ctx?ctx.measureText(s).width:s.length*7.5;
+  const wrapLine=text=>{
+    const result=[];
+    for(const original of String(text).split('\n')){
+      const words=original.split(/\s+/).filter(Boolean);
+      if(!words.length){result.push('');continue}
+      let line='';
+      for(const word of words){
+        if(measure(word)>maxTextWidth){
+          if(line){result.push(line);line=''}
+          let part='';
+          for(const ch of word){if(part&&measure(part+ch)>maxTextWidth){result.push(part);part=ch}else part+=ch}
+          line=part;continue;
+        }
+        const next=line?line+' '+word:word;
+        if(line&&measure(next)>maxTextWidth){result.push(line);line=word}else line=next;
+      }
+      if(line)result.push(line);
+    }
+    return result;
+  };
+  const nw=220,pad=20,gx=24,gy=48,prepared=new Map();
+  for(const n of list){
+    const linesOut=n.label.split('\n').flatMap(wrapLine),lineHeight=18;
+    const height=Math.max(n.shape==='diamond'?112:76,linesOut.length*lineHeight+30);
+    prepared.set(n.id,{lines:linesOut,height});
+  }
+  const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
+  const rankY=new Map();let cursorY=pad;
+  rankKeys.forEach((r,i)=>{rankY.set(r,cursorY);cursorY+=rankHeights[i]+gy});
+  const widest=Math.max(1,...rankKeys.map(r=>order.get(r).length));
+  const width=Math.max(280,pad*2+widest*nw+(widest-1)*gx),height=cursorY-gy+pad;
+  const pos=new Map();
+  for(const r of rankKeys){
+    const ids=order.get(r),rowWidth=ids.length*nw+(ids.length-1)*gx,start=(width-rowWidth)/2;
+    ids.forEach((id,i)=>pos.set(id,{x:start+i*(nw+gx),y:rankY.get(r)+(rankHeights[rankKeys.indexOf(r)]-prepared.get(id).height)/2,h:prepared.get(id).height}));
+  }
+
+  const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid flowchart',class:'diagram-svg',preserveAspectRatio:'xMidYMin meet'});
+  const defs=svg('defs'),marker=svg('marker',{id:'diagram-arrow',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'});
+  marker.append(svg('path',{d:'M 0 0 L 10 5 L 0 10 z',class:'diagram-arrowhead'}));defs.append(marker);root.append(defs);
+
+  // Orthogonal connectors leave each node from its lower edge and enter the next from above.
+  for(const [a,b] of edges){
+    const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
+    const x1=p.x+nw/2,y1=p.y+p.h,x2=q.x+nw/2,y2=q.y,mid=y1+Math.max(12,(y2-y1)/2);
+    root.append(svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':'url(#diagram-arrow)'}));
+  }
+
+  const arabic=/[\u0600-\u06FF]/,labelCounts=new Map();
+  for(const n of list){const key=n.label.trim().toLocaleLowerCase();labelCounts.set(key,(labelCounts.get(key)||0)+1)}
+  for(const n of list){
+    const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id,'data-duplicate-label':labelCounts.get(n.label.trim().toLocaleLowerCase())>1?'true':'false'});
+    const shape=n.shape==='diamond'
+      ?svg('path',{d:'M '+(p.x+nw/2)+' '+p.y+' L '+(p.x+nw)+' '+(p.y+p.h/2)+' L '+(p.x+nw/2)+' '+(p.y+p.h)+' L '+p.x+' '+(p.y+p.h/2)+' Z'})
+      :svg('rect',{x:p.x,y:p.y,width:nw,height:p.h,rx:n.shape==='round'?24:12});
+    g.append(shape);
+    const rtl=arabic.test(n.label),anchor='middle',lineHeight=18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+5;
+    const txt=svg('text',{x:p.x+nw/2,y:startY,'text-anchor':anchor,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
+    data.lines.forEach((value,i)=>{const t=svg('tspan',{x:p.x+nw/2,dy:i?lineHeight:0});t.textContent=value;txt.append(t)});
+    g.append(txt);
+    if(labelCounts.get(n.label.trim().toLocaleLowerCase())>1){
+      const title=svg('title');title.textContent='Duplicate label in source; retained as a separate node.';g.append(title);
+    }
+    root.append(g);
+  }
   return h('div',{className:'diagram-wrap'},root);
 }
 /* One content model, used by the editor page, the reader and paper pages. */
