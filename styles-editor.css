@@ -114,3 +114,14 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .blocks.cols .sec{break-inside:auto}
 .blocks.cols .sec-head{break-after:avoid}
 @media(max-width:760px){.blocks.cols{column-gap:16px;column-width:auto;column-count:1}.chapbar input{font-size:19px;flex-basis:140px}.chapbar .ic{width:34px;height:34px;min-height:34px}}
+
+/* Mermaid subset diagrams: responsive, local SVG, safe for print and offline use. */
+.diagram-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;padding:10px 0}
+.diagram-svg{display:block;width:100%;height:auto;min-width:280px;max-height:75vh;overflow:visible}
+.diagram-node rect,.diagram-node path{fill:var(--blue-soft);stroke:var(--blue);stroke-width:2}
+.diagram-node text{fill:var(--ink);font:600 14px var(--sans)}
+.diagram-edge{fill:none;stroke:var(--muted);stroke-width:2}
+.diagram-arrowhead{fill:var(--muted)}
+.diagram-fallback{padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+.sheet .diagram-svg{max-height:none}
+.sheet .diagram-wrap{break-inside:avoid}
