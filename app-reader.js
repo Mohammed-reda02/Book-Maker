@@ -271,7 +271,7 @@ async function paginate(box){
     el.style.cssText=`width:${width}px;height:${height}px;zoom:${zoom};--ps-body:${setup.body}pt;--ps-head:${setup.head}pt;--ps-sub:${setup.sub}pt`;
     box.append(el); return el;
   };
-  const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet()};
+  const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet(setup.cols)};
   const fits=()=>body.scrollHeight<=body.clientHeight+1;
   box.classList.add('busy'); box.setAttribute('aria-busy','true');
   await Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))); // measure with the real fonts

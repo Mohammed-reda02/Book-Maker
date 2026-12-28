@@ -8,7 +8,8 @@
 .reader .block h3.lv2{font-size:var(--rs-sub);line-height:1.45;font-weight:750}
 .reader .block h3.lv3{font-size:calc(var(--rs-sub) * .92);line-height:1.45;font-weight:700}
 .reader .block blockquote,.reader .block figcaption,.reader .block table,.reader .card.k-note,.reader .card.k-tip,.reader .card.k-example{font-size:.92em}
-.reader .block.read{padding-inline-end:48px}
+.reader .block.read{padding-inline-end:30px}
+.reader .block.read>.mark{position:absolute;inset-inline-end:0;top:2px;display:grid;place-items:center;width:26px;height:26px;min-height:26px;padding:0;border:0;background:none;color:var(--blue);font-size:1em;line-height:1}
 .mark{position:absolute;inset-inline-end:0;top:2px;border:0;background:none;color:var(--blue);min-height:36px;padding:8px;font-size:1em}
 .mark[aria-pressed=false]{opacity:.4}
 article [data-id]{scroll-margin-top:80px}
