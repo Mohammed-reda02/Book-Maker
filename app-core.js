@@ -206,18 +206,36 @@ function buildSide(){
     row('plus',t('newBook'),()=>{drawer(false);newBook()},'new'),
     row('down',t('importFile'),()=>{drawer(false);pickProject()},'import'),
     row('gear',t('settings'),()=>{drawer(false);openSettings()},'settings'),
+    themeSideButton(),
     h('p',{className:'note'},t('session')));
 }
-/* night mode lives in the header; the two colour systems live in settings with their scales */
+/* One shared mode action keeps the header, sidebar and settings control in sync. */
+function themeGlyph(){
+  return h('span',{className:'themeGlyph'},icon(look.mode==='dark'?'sun':'moon'));
+}
+function toggleMode(origin){
+  setLook('mode',look.mode==='dark'?'light':'dark',origin);
+}
+function themeSideButton(){
+  return btn([themeGlyph(),h('span',{className:'lbl'},t('night'))],e=>toggleMode(e.currentTarget),
+    {className:'srow themeSideBtn','aria-pressed':String(look.mode==='dark'),'aria-label':t('night'),title:t('night')});
+}
 function buildLook(){
-  const night=btn([h('i',{},icon(look.mode==='dark'?'sun':'moon'))],()=>setLook('mode',look.mode==='dark'?'light':'dark'),
+  const night=btn(themeGlyph(),e=>toggleMode(e.currentTarget),
     {className:'lookBtn','aria-pressed':String(look.mode==='dark'),'aria-label':t('night'),title:t('night')});
   $('#look').replaceChildren(night);
 }
 function syncLook(){
-  const n=$('#look')&&$('#look').firstElementChild; if(!n)return;
-  n.setAttribute('aria-pressed',String(look.mode==='dark'));
-  n.replaceChildren(h('i',{},icon(look.mode==='dark'?'sun':'moon')));
+  const n=$('#look')&&$('#look').firstElementChild;
+  if(n){
+    n.setAttribute('aria-pressed',String(look.mode==='dark'));
+    n.replaceChildren(themeGlyph());
+  }
+  const side=$('#side .themeSideBtn');
+  if(side){
+    side.setAttribute('aria-pressed',String(look.mode==='dark'));
+    side.replaceChildren(themeGlyph(),h('span',{className:'lbl'},t('night')));
+  }
 }
 function buildNav(){
   const item=(ic,label,action,key)=>btn([h('i',{},icon(ic)),h('span',{className:'lbl'},label)],action,{'data-key':key});
@@ -254,8 +272,8 @@ function themeCard(key){
 function openSettings(){
   const dlg=$('#dlg'); dlg.className='bottom';
   const seg=(key,opts)=>h('div',{className:'row seg'},opts.map(([v,label])=>btn(label,()=>setLook(key,v),{'aria-pressed':String(look[key]===v)})));
-  const night=btn(t('night'),e=>setLook('mode',look.mode==='dark'?'light':'dark',e.currentTarget),{role:'switch','aria-checked':String(look.mode==='dark')},
-    h('span',{className:'lbl'},look.mode==='dark'?'✓':''),h('span',{className:'switch'}));
+  const night=btn([h('span',{className:'lbl'},t('night')),themeGlyph()],e=>toggleMode(e.currentTarget),
+    {className:'themeSettingBtn','aria-pressed':String(look.mode==='dark'),'aria-label':t('night')});
   const colourSystem=h('div',{className:'themeCards'},['ocean','burgundy'].map(k=>themeCard(k)));
   dlg.replaceChildren(h('div',{className:'fields'},
     h('h3',{},t('settings')),
