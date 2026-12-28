@@ -125,3 +125,8 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .diagram-fallback{padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
 .sheet .diagram-svg{max-height:none}
 .sheet .diagram-wrap{break-inside:avoid}
+
+/* Tables: use the available card width, size columns from their content, and wrap only at word boundaries. */
+.block .tbl{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
+.block table{width:100%;max-width:100%;table-layout:auto}
+.block td{min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:none;vertical-align:top}
