@@ -128,7 +128,7 @@ function parseProject(raw){
     const chapters=arr(b.chapters).map(x=>{
       const blocks=arr(x.blocks).map(k=>{
         if(k?.type==='subheading')k={...k,type:'heading',level:2};
-        const n={id:keep(k?.id,uid),type:one(k?.type,'heading','paragraph','card','quote','list','table','image'),text:str(k?.text),src:src(k?.src??'')};
+        const n={id:keep(k?.id,uid),type:one(k?.type,'heading','paragraph','card','quote','list','table','image','diagram'),text:str(k?.text),src:src(k?.src??'')};
         if(k&&k.id)ids.set(k.id,n.id);
         if(isColor(k?.color))n.color=k.color;
         if([1,2,3].includes(k?.level))n.level=k.level;
