@@ -793,14 +793,14 @@ const isRtl=x=>ARABIC.test(x.match(/[A-Za-zÀ-ɏ\u0590-\u08FF]/)?.[0]||'');
 function rich(x,rtl=isRtl(x)){
   return rtl?x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):x;
 }
-const TERM=/(„[^“”]+[“”]|\\([A-Za-zÀ-ɏ][^()\\u0600-\\u06FF]*\\))/;
+const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
-const FORMULA=new RegExp(`(${W}(?: ${W})*(?: \\\\+ ${W}(?: ${W})*)+)`);
-const MARKED=/(\\*\\*[^*\\n]+?\\*\\*|(?<!\\*)\\*[^*\\n]+?\\*(?!\\*))/g;
+const FORMULA=new RegExp(\`(\${W}(?: \${W})*(?: \\+ \${W}(?: \${W})*)+)\`);
+const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
 let shade=0;
 function highlighted(part){
   const arabic=ARABIC.test(part), cls='term hl-'+(shade++%6)+' '+(arabic?'hl-ar':'hl-en');
-  return h('bdi',{className:cls,dir:arabic?'rtl':'auto'},part.replace(/^\\*\\*?|\\*\\*?$/g,''));
+  return h('bdi',{className:cls,dir:arabic?'rtl':'auto'},part.replace(/^\*\*?|\*\*?$/g,''));
 }
 function inlineRest(x,rtl){
   return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
@@ -1370,9 +1370,9 @@ function autoFormat(raw,split=false){
     .flatMap(x=>/(?:^|\s)A[.)]\s.*\sB[.)]\s/.test(x)?x.split(/\s+(?=[A-D][.)]\s)/):[x]);
   const md=lines.some(x=>/^#{1,6}\s/.test(x)); // headings are marked, so don't guess them
   const OPTION=/^[A-Da-d][.)]\s+/;
-  const BULLET=/^(?:[-•▪●◦–]\\s+|\\*\\s+|[\\d٠-٩]{1,2}\\s*[.)\\-]\\s+)/;
+  const BULLET=/^(?:[-•▪●◦–]\s+|\*\s+|[\d٠-٩]{1,2}\s*[.)\-]\s+)/;
   const CHAPTER=/^(?:#\s+|(?:الفصل|الباب)\s+(?:ال\S+|[\d٠-٩]+)|(?:chapter|kapitel)\s+\d+)/i;
-  const BOX=/^(?:\\*\\*)?(?:grammatikregel|erklärung|merktipp|shortcut|regel|hinweis|tipp|القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)(?:\\s*[\\/(][^:：]{0,40})?(?:\\*\\*)?\\s*[:：]/i;
+  const BOX=/^(?:\*\*)?(?:grammatikregel|erklärung|merktipp|shortcut|regel|hinweis|tipp|القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)(?:\s*[\/(][^:：]{0,40})?(?:\*\*)?\s*[:：]/i;
   const short=x=>!!x&&x.length<=60&&x.split(/\s+/).length<=9&&!/[.!?؟،,؛;]$/.test(x);
   const cells=x=>x.includes('|')||x.includes('\t');
   const out=[]; let under=false, gap=true, last=null; // under: inside a headed section; last: block that may still grow
