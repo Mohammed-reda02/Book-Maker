@@ -9,10 +9,10 @@ const isRtl=x=>ARABIC.test(x.match(/[A-Za-zÀ-ɏ\u0590-\u08FF]/)?.[0]||'');
 function rich(x,rtl=isRtl(x)){
   return rtl?x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):x;
 }
-const TERM=/(„[^“”]+[“”]|\\([A-Za-zÀ-ɏ][^()\\u0600-\\u06FF]*\\))/;
+const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
-const FORMULA=new RegExp(`(${W}(?: ${W})*(?: \\\\+ ${W}(?: ${W})*)+)`);
-const MARKED=/(\\*\\*[^*\\n]+?\\*\\*|(?<!\\*)\\*[^*\\n]+?\\*(?!\\*))/g;
+const FORMULA=new RegExp(\`(\${W}(?: \${W})*(?: \\+ \${W}(?: \${W})*)+)\`);
+const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
 function inlineRest(x,rtl){
   return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
     ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>h('span',{className:'c'+n%6},w.trim())))]
@@ -20,7 +20,7 @@ function inlineRest(x,rtl){
 }
 function inline(x,rtl=isRtl(x)){
   let shade=0;
-  const highlighted=part=>h('bdi',{className:'term hl-'+(shade++%6),dir:'auto'},part.replace(/^\\*\\*?|\\*\\*?$/g,''));
+  const highlighted=part=>h('bdi',{className:'term hl-'+(shade++%6),dir:'auto'},part.replace(/^\*\*?|\*\*?$/g,''));
   return x.split(MARKED).flatMap((part,i)=>i%2?highlighted(part):inlineRest(part,rtl));
 }
 /* labelled boxes: kind, icon, words that start them */
