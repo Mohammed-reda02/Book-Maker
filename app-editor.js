@@ -70,6 +70,26 @@ function sections(c){
 const PLACEHOLDER=/^(?:الفصل|Chapter)\s*[\d٠-٩]*$/;
 const chapterHeading=c=>(bk.chapters.length>1||!PLACEHOLDER.test(c.title))?c.title:'';
 
+/* Local Mermaid subset renderer. Labels are SVG text nodes, never HTML. */
+function diagramSvg(source){
+  const ns='http://www.w3.org/2000/svg';
+  const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n};
+  const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'\"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  const lines=source.split(/\r?\n/),nodes=new Map(),edges=[];
+  const add=(id,label=id,shape='rect')=>{if(!nodes.has(id))nodes.set(id,{id,label:clean(label),shape});else if(label!==id)nodes.get(id).label=clean(label)};
+  const mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x));
+  if(mind){const stack=[];for(const raw of lines){if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw))continue;const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length;const label=raw.trim().replace(/^[+*\-]\s*/,'').replace(/^[A-Za-z0-9_-]+\(\((.*)\)\)$/,'$1');const depth=Math.floor(indent/2),id='m'+nodes.size;add(id,label);while(stack.length>depth)stack.pop();if(stack.length)edges.push([stack[stack.length-1],id]);stack[depth]=id;}}
+  else{for(const raw of lines){const line=raw.trim();if(!line||/^(?:flowchart|graph)\s+(?:TD|TB|BT|LR|RL)\b/i.test(line)||line.startsWith('%%'))continue;for(const m of line.matchAll(/([A-Za-z]\w*)\s*\{\s*\"([^\"]*)\"\s*\}/g))add(m[1],m[2],'diamond');for(const m of line.matchAll(/([A-Za-z]\w*)\s*\[\s*\"([^\"]*)\"\s*\]/g))add(m[1],m[2],'rect');for(const m of line.matchAll(/([A-Za-z]\w*)\s*\(\s*\"([^\"]*)\"\s*\)/g))add(m[1],m[2],'round');for(const m of line.matchAll(/([A-Za-z]\w*)\s*-->\s*([A-Za-z]\w*)/g)){add(m[1]);add(m[2]);edges.push([m[1],m[2]]);}}}
+  if(!nodes.size)return h('div',{className:'diagram-fallback',dir:'auto'},'Unsupported Mermaid syntax. Edit the source to use flowchart TD or indented mindmap.');
+  const list=[...nodes.values()],rank=new Map(list.map(n=>[n.id,0]));for(let pass=0;pass<list.length;pass++)for(const [a,b] of edges)rank.set(b,Math.max(rank.get(b)||0,(rank.get(a)||0)+1));
+  const groups=new Map();for(const n of list){const r=rank.get(n.id)||0;if(!groups.has(r))groups.set(r,[]);groups.get(r).push(n)}
+  const maxRank=Math.max(...groups.keys()),nw=190,nh=66,gx=34,gy=46,pad=24,width=Math.max(280,...[...groups.values()].map(g=>g.length*nw+(g.length-1)*gx))+pad*2,height=pad*2+(maxRank+1)*nh+maxRank*gy,pos=new Map();
+  for(const [r,g] of groups){const rw=g.length*nw+(g.length-1)*gx,start=(width-rw)/2;g.forEach((n,i)=>pos.set(n.id,{x:start+i*(nw+gx),y:pad+r*(nh+gy)}));}
+  const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid diagram',class:'diagram-svg',preserveAspectRatio:'xMidYMin meet'}),defs=svg('defs'),marker=svg('marker',{id:'diagram-arrow',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'});marker.append(svg('path',{d:'M 0 0 L 10 5 L 0 10 z',class:'diagram-arrowhead'}));defs.append(marker);root.append(defs);
+  for(const [a,b] of edges){const p=pos.get(a),q=pos.get(b);if(p&&q)root.append(svg('path',{d:'M '+(p.x+nw/2)+' '+(p.y+nh)+' L '+(q.x+nw/2)+' '+q.y,class:'diagram-edge','marker-end':'url(#diagram-arrow)'}));}
+  for(const n of list){const p=pos.get(n.id),g=svg('g',{class:'diagram-node'}),shape=n.shape==='diamond'?svg('path',{d:'M '+(p.x+nw/2)+' '+p.y+' L '+(p.x+nw)+' '+(p.y+nh/2)+' L '+(p.x+nw/2)+' '+(p.y+nh)+' L '+p.x+' '+(p.y+nh/2)+' Z'}):svg('rect',{x:p.x,y:p.y,width:nw,height:nh,rx:n.shape==='round'?28:12});g.append(shape);const parts=n.label.split('\n'),lh=18,ty=p.y+nh/2-(parts.length-1)*lh/2+5,txt=svg('text',{x:p.x+nw/2,y:ty,'text-anchor':'middle'});parts.forEach((v,i)=>{const t=svg('tspan',{x:p.x+nw/2,dy:i?lh:0});t.textContent=v;txt.append(t)});g.append(txt);root.append(g);}
+  return h('div',{className:'diagram-wrap'},root);
+}
 /* One content model, used by the editor page, the reader and paper pages. */
 function blockBody(b){
   const lines=b.text.split('\n').filter(x=>x.trim());
@@ -82,6 +102,7 @@ function blockBody(b){
     case 'quote':return h('blockquote',{dir:'auto'},rich(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
+    case 'diagram':return diagramSvg(b.text);
     default:return paragraph(b.text||t('paragraph'));
   }
 }
@@ -210,7 +231,7 @@ function blocksEl(){
 }
 views.editor=()=>{
   const rail=h('div',{className:'chapters'},bk.chapters.map(c=>btn([h('span',{title:t(c.status||'not_started')},STATUS[c.status||'not_started']+' '),h('bdi',{},c.title||t('chapter'))],()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true'})));
-  const adder=h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image'].map(type=>
+  const adder=h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image','diagram'].map(type=>
     btn('＋ '+t(type),()=>{snap(t('addContent'));const b=block(type);ch.blocks.push(b);sel=b.id;touch();render();$('.block.on textarea')?.focus()})));
   return [
     head(bk.cover.title||t('untitled'),btn(t('editCover'),()=>go('cover')),btn(t('addContent'),importDialog),btn(t('read'),()=>go('reader'),{className:'primary'})),
