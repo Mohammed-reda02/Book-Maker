@@ -2,15 +2,15 @@
    Inter 400-700 and Cairo 400-900 are the repository's own variable fonts, subset to the
    scripts we use; ADLaM Display (OFL) carries Latin display headings. Cairo Black is the
    Arabic display face: ADLaM has no Arabic glyphs, so Arabic headings land on Cairo 900. */
-@font-face{font-family:"Inter";src:url("fonts/inter.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;
+@font-face{font-family:"Inter";src:url("prototype/fonts/inter.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;
   unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
-@font-face{font-family:"Cairo";src:url("fonts/cairo.woff2") format("woff2");font-weight:200 1000;font-style:normal;font-display:swap;
+@font-face{font-family:"Cairo";src:url("prototype/fonts/cairo.woff2") format("woff2");font-weight:200 1000;font-style:normal;font-display:swap;
   unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
 /* one display family, two faces: Latin on ADLaM (400), Arabic on Cairo at 900. The
    unicode ranges keep them apart, so Arabic headings land on Cairo Black, not a fallback. */
-@font-face{font-family:"BM Display";src:url("fonts/cairo.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap;
+@font-face{font-family:"BM Display";src:url("prototype/fonts/cairo.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap;
   unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
-@font-face{font-family:"BM Display";src:url("fonts/adlam.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;
+@font-face{font-family:"BM Display";src:url("prototype/fonts/adlam.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;
   unicode-range:U+0000-00FF,U+2000-206F}
 /* Book Maker v2 - base: tokens, shell, navigation, library shelf.
    No build step. Fonts are the device's own: nothing is downloaded, so the app works offline as it is. */
