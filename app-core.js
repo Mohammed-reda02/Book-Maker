@@ -306,6 +306,8 @@ function track(){
   if(view!=='library')history.pushState(state,'');
 }
 function go(v){
+  // Capture the reader's final position before any in-app or browser navigation.
+  if(view==='reader'&&v!=='reader')savePosition();
   if(v==='library'){
     if(history.state?.app==='bm2'&&history.state.view!=='library'){
       history.back();
@@ -349,6 +351,7 @@ function render(){
   paintUndo();
 }
 addEventListener('popstate',e=>{
+  if(view==='reader')savePosition();
   const state=e.state;
   if($('#dlg').open)$('#dlg').close();
   const allowed=['reader','pages','toc','editor','cover'];
