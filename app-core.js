@@ -170,7 +170,7 @@ async function loadLibrary(){
   if(db){try{rec=await idbReq(db.transaction('kv').objectStore('kv').get(DB.key))}catch(e){console.warn(e)}}
   if(rec&&Array.isArray(rec.books)){
     const ok=validateBooks(rec.books);
-    if(ok){books=ok;stored=rec.rev||0;return}
+    if(ok){books=ok;stored=rec.rev||0;if(JSON.stringify(ok)!==JSON.stringify(rec.books)){dirty=true;saveNow()}return}
   }
   if(!db){locked=true;status('sError');return}
   if(pref(LS.migrated)==='1'){books=sampleBooks();return}
