@@ -33,12 +33,13 @@ const pref=(key,value)=>{try{if(value===undefined)return localStorage.getItem(ke
 
 const legacyPref=k=>{try{return localStorage.getItem('bm2-'+k)||localStorage.getItem('bm-'+k)}catch{return null}};
 const look={
-  mode:['light','dark'].includes(legacyPref('mode'))?legacyPref('mode'):(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')
+  mode:['light','dark'].includes(legacyPref('mode'))?legacyPref('mode'):(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),
+  palette:legacyPref('palette')==='burgundy'||legacyPref('accent')==='burgundy'?'burgundy':'ocean'
 };
 let mini=pref('bm2-mini')==='1';
 function applyLook(){
   const root=document.documentElement;
-  root.dataset.mode=look.mode; root.lang=lang; root.dir=lang==='ar'?'rtl':'ltr';
+  root.dataset.mode=look.mode; root.dataset.theme=look.palette; root.lang=lang; root.dir=lang==='ar'?'rtl':'ltr';
   const meta=$('meta[name=theme-color]');
   if(meta)meta.content=getComputedStyle(root).getPropertyValue('--g1').trim()||'#f8f5ee';
 }
@@ -70,14 +71,21 @@ function toast(msg){
    The button is on screen on every view; it is dimmed when there is nothing to undo. */
 const undoStack=[];
 let undoChars=0;
-const UNDO_MAX=12, UNDO_BUDGET=6e6; // characters, so a library full of pictures cannot grow without bound
+const UNDO_MAX=10, UNDO_HEAVY=4; // a book with big embedded pictures keeps fewer steps
+/* A deep copy that keeps every id exactly as it is: undo must not mint new ids, or the book,
+   chapter and reading position the user was on would no longer be found. */
+const cloneBooks=list=>{
+  try{return structuredClone(list)}
+  catch{return JSON.parse(JSON.stringify(list))}
+};
+const heavyBooks=()=>books.some(b=>b.chapters.some(c=>c.blocks.some(k=>(k.src||'').length>2e5)));
 function snap(label){
   if(!books)return;
   let state;
-  try{state=JSON.stringify(books)}catch{return}
-  undoStack.push({label,state,bk:bk?.id||'',ch:ch?.id||'',at:Date.now()});
-  undoChars+=state.length;
-  while(undoStack.length>1&&(undoStack.length>UNDO_MAX||undoChars>UNDO_BUDGET))undoChars-=undoStack.shift().state.length;
+  try{state=cloneBooks(books)}catch{return}
+  undoStack.push({label,state,bk:bk?.id||'',ch:ch?.id||'',view,scroll:scrollY,at:Date.now()});
+  const cap=heavyBooks()?UNDO_HEAVY:UNDO_MAX;
+  while(undoStack.length>cap)undoStack.shift();
   paintUndo();
 }
 function paintUndo(){
@@ -90,16 +98,20 @@ function paintUndo(){
 }
 function undo(){
   const last=undoStack.pop(); if(!last)return;
-  undoChars-=last.state.length;
   let restored=null;
-  try{restored=validateBooks(JSON.parse(last.state))}catch{}
+  try{restored=cloneBooks(last.state)}catch{}
   if(!restored){paintUndo();return}
+  const wasView=last.view, wasScroll=last.scroll||0;
   books=restored;
+  // the same ids come back, so the book and chapter the user was reading are still there
   bk=books.find(b=>b.id===last.bk)||books[0]||null;
-  ch=(bk&&bk.chapters.find(c=>c.id===last.ch))||(bk&&bk.chapters[0])||null;
+  ch=(bk&&(bk.chapters.find(c=>c.id===last.ch)||bk.chapters[0]))||null;
+  if(!bk){view='library'}
+  else if(wasView&&(wasView!=='cover'||bk))view=wasView;
   sel=null; draft=null; fresh=null;
-  if(!bk)view='library';
+  if(view==='editor'&&!ch)view='reader';
   touch(); render();
+  scrollTo(0,wasScroll);
   toast(t('undone')+(last.label?' · '+last.label:''));
 }
 
@@ -196,8 +208,19 @@ function buildSide(){
     row('gear',t('settings'),()=>{drawer(false);openSettings()},'settings'),
     h('p',{className:'note'},t('session')));
 }
+/* night mode lives in the header; the two colour systems live in settings with their scales */
+function buildLook(){
+  const night=btn([h('i',{},icon(look.mode==='dark'?'sun':'moon'))],()=>setLook('mode',look.mode==='dark'?'light':'dark'),
+    {className:'lookBtn','aria-pressed':String(look.mode==='dark'),'aria-label':t('night'),title:t('night')});
+  $('#look').replaceChildren(night);
+}
+function syncLook(){
+  const n=$('#look')&&$('#look').firstElementChild; if(!n)return;
+  n.setAttribute('aria-pressed',String(look.mode==='dark'));
+  n.replaceChildren(h('i',{},icon(look.mode==='dark'?'sun':'moon')));
+}
 function buildNav(){
-  const item=(ic,label,action,key)=>btn([h('i',{},icon(ic)),h('span',{},label)],action,{'data-key':key});
+  const item=(ic,label,action,key)=>btn([h('i',{},icon(ic)),h('span',{className:'lbl'},label)],action,{'data-key':key});
   $('#nav').replaceChildren(
     item('books',t('library'),()=>showLibrary('all'),'library'),
     item('plus',t('newBook'),newBook,'new'),
@@ -214,13 +237,29 @@ function updateChrome(){
 }
 
 /* settings: the only place the old sidebar's extras went */
+/* one theme shown as what it is: a whole 13-tone scale plus the roles built from it */
+function themeCard(key){
+  const P=PALETTES[key], on=look.palette===key;
+  const strip=(arr,cls)=>h('div',{className:'scale '+cls},arr.map(x=>h('i',{style:'background:'+x,title:x})));
+  const roles=[['primary',P.role.primary],['container',P.role.soft],['secondary',P.role.accent],['ground',P.role.bg]];
+  return btn([
+    h('span',{className:'tc-top'},h('b',{},t(key==='ocean'?'paletteOcean':'paletteBurgundy')),
+      h('small',{},t(key==='ocean'?'paletteNoteOcean':'paletteNoteBurgundy'))),
+    h('span',{className:'scaleWrap'},h('span',{className:'scaleRow'},
+      strip(P.tones,''),strip(P.sec,'sec'),
+      h('span',{className:'hexes'},P.tones.map(x=>h('span',{},x.slice(1).toLowerCase()))))),
+    h('span',{className:'tc-roles'},roles.map(([,x])=>h('span',{},h('i',{style:'background:'+x}),x)))],
+    ()=>setLook('palette',key),{'aria-pressed':String(on),className:'themeCard'});
+}
 function openSettings(){
   const dlg=$('#dlg'); dlg.className='bottom';
   const seg=(key,opts)=>h('div',{className:'row seg'},opts.map(([v,label])=>btn(label,()=>setLook(key,v),{'aria-pressed':String(look[key]===v)})));
   const night=btn(t('night'),e=>setLook('mode',look.mode==='dark'?'light':'dark',e.currentTarget),{role:'switch','aria-checked':String(look.mode==='dark')},
     h('span',{className:'lbl'},look.mode==='dark'?'✓':''),h('span',{className:'switch'}));
+  const colourSystem=h('div',{className:'themeCards'},['ocean','burgundy'].map(k=>themeCard(k)));
   dlg.replaceChildren(h('div',{className:'fields'},
     h('h3',{},t('settings')),
+    h('div',{},h('label',{},t('colourSystem')),colourSystem),
     night,
     btn(t('language'),()=>{lang=lang==='ar'?'en':'ar';pref(LS.lang,lang);sideLang=null;dlg.close();render()}),
     h('hr',{style:'border:0;border-top:1px solid var(--line);margin:0'}),
@@ -250,14 +289,15 @@ function render(){
   if(!bk&&books.length){bk=books[0];ch=bk.chapters[0]}
   if(!bk){view='library'}
   applyLook();
+  if($('#look')&&!$('#look').childElementCount)buildLook();
+  else syncLook();
   status(state);
   track();
   const home=view==='library';
   document.body.classList.toggle('home',home);
-  $('#brand').replaceChildren(...(home
-    ?[h('h1',{},t('myBooks')),h('small',{},t('tagline'))]
-    :[btn((lang==='ar'?'→ ':'← ')+t('back'),()=>history.state?.n>0?history.back():go('library'))]));
-  if(sideLang!==lang){sideLang=lang;buildSide();buildNav();$('#menuBtn').replaceChildren(icon('menu'));$('#menuBtn').setAttribute('aria-label',t('menu'))}
+  // no back button: the phone's own gesture does that, and the header stays quiet
+  $('#brand').replaceChildren(...(home?[h('h1',{},t('myBooks')),h('small',{},t('tagline'))]:[]));
+  if(sideLang!==lang){sideLang=lang;buildSide();buildNav();buildLook();$('#menuBtn').replaceChildren(icon('menu'));$('#menuBtn').setAttribute('aria-label',t('menu'))}
   const main=$('#main'), key=view+'|'+(bk?.id||'');
   main.replaceChildren(...(views[view]||views.library)());
   main.classList.toggle('reader',view==='reader');
@@ -297,6 +337,7 @@ $('#dlg').addEventListener('click',e=>{
 function boot(){
   loadLibrary().then(()=>{
     render();
+    if(location.hash.startsWith('#b='))openShared(location.hash.slice(3));
     if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
       navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
       navigator.storage?.persist?.().catch(()=>{});

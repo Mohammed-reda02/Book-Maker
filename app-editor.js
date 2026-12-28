@@ -192,26 +192,63 @@ function mergeChapters(b){
   toast(t('merged'));
 }
 
-views.editor=()=>[
-  head(bk.cover.title||t('untitled'),
-    btn(t('editCover'),()=>go('cover')),
-    btn(t('addContent'),importDialog),
-    bk.chapters.length>1&&btn(t('delChapters'),deleteDialog,{className:'danger'}),
-    btn(t('read'),()=>go('reader'),{className:'primary'})),
-  h('div',{className:'work'},
-    h('div',{className:'chapters'},bk.chapters.map(c=>btn([h('span',{title:t(c.status||'not_started'),'aria-label':t(c.status||'not_started')},STATUS[c.status||'not_started']+' '),h('bdi',{},c.title||t('chapter'))],()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true'})),
-      btn('＋ '+t('newChapter'),()=>{snap(t('newChapter'));ch=chapter(t('chapter')+' '+(bk.chapters.length+1));bk.chapters.push(ch);sel=null;touch();render()})),
-    h('div',{},
-      h('article',{className:'page editing'},
-        h('input',{id:'chapterTitle',value:ch.title,dir:'auto','aria-label':t('chapterTitle'),style:'font:700 28px var(--display);border:0;margin-bottom:20px;padding-inline:0;background:none',
-          onfocus:()=>snap(t('chapterTitle')),oninput:e=>{ch.title=e.target.value;touch();const cur=$('.chapters [aria-current] bdi');if(cur)cur.textContent=ch.title||t('chapter')}}),
-        h('label',{style:'font:600 13px var(--sans);max-width:200px;margin-bottom:20px'},t('status'),
-          h('select',{id:'status',onchange:e=>{snap(t('status'));ch.status=e.target.value;touch();render()}},Object.keys(STATUS).map(k=>h('option',{value:k,selected:k===(ch.status||'not_started')},t(k))))),
-        ch.blocks.length?sections(ch).map(x=>sectionEl(x,blockEl)):h('div',{className:'empty'},t('empty'))),
-      h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image'].map(type=>btn('＋ '+t(type),()=>{
-        snap(t('addContent'));const b=block(type);ch.blocks.push(b);sel=b.id;touch();render();$('.block.on textarea')?.focus()
-      })))))
-];
+function chapbarEl(){
+  const add=btn('＋',()=>{snap(t('newChapter'));const c=chapter(t('chapter')+' '+(bk.chapters.length+1));bk.chapters.splice(bk.chapters.indexOf(ch)+1,0,c);ch=c;sel=null;touch();render()},{className:'ic','aria-label':t('newChapter'),title:t('newChapter')});
+  const del=btn('🗑',()=>deleteChapter(),{className:'ic del','aria-label':t('delChapter'),title:t('delChapter'),disabled:bk.chapters.length<2});
+  const merge=btn('⇄',()=>mergeDialog(),{className:'ic merge','aria-label':t('merge'),title:t('merge'),disabled:bk.chapters.length<2});
+  const cols=h('div',{className:'seg',role:'group','aria-label':t('columns')},[1,2,3].map(n=>
+    btn(t('cols'+n),()=>{snap(t('columns'));ch.cols=n;touch();render()},{'aria-pressed':String((ch.cols||1)===n),'aria-label':t('columns')+' '+n})));
+  const status=h('select',{id:'status',onchange:e=>{snap(t('status'));ch.status=e.target.value;touch();render()}},
+    Object.keys(STATUS).map(k=>h('option',{value:k,selected:k===(ch.status||'not_started')},t(k))));
+  const title=h('input',{id:'chapterTitle',value:ch.title,dir:'auto','aria-label':t('chapterTitle'),onfocus:()=>snap(t('chapterTitle')),
+    oninput:e=>{ch.title=e.target.value;touch();const cur=$('.chapters [aria-current] bdi');if(cur)cur.textContent=ch.title||t('chapter')}});
+  return h('div',{className:'chapbar'},title,add,del,merge,h('div',{className:'spacer'}),cols,status);
+}
+function blocksEl(){
+  const inner=ch.blocks.length?sections(ch).map(x=>sectionEl(x,blockEl)):h('div',{className:'empty'},t('empty'));
+  return h('div',{className:'blocks'+(ch.cols>1?' cols':''),style:ch.cols>1?'--cols:'+ch.cols:null},inner);
+}
+views.editor=()=>{
+  const rail=h('div',{className:'chapters'},bk.chapters.map(c=>btn([h('span',{title:t(c.status||'not_started')},STATUS[c.status||'not_started']+' '),h('bdi',{},c.title||t('chapter'))],()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true'})));
+  const adder=h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image'].map(type=>
+    btn('＋ '+t(type),()=>{snap(t('addContent'));const b=block(type);ch.blocks.push(b);sel=b.id;touch();render();$('.block.on textarea')?.focus()})));
+  return [
+    head(bk.cover.title||t('untitled'),btn(t('editCover'),()=>go('cover')),btn(t('addContent'),importDialog),btn(t('read'),()=>go('reader'),{className:'primary'})),
+    h('div',{className:'work'},rail,h('div',{},h('article',{className:'page editing'},chapbarEl(),blocksEl()),adder))
+  ];
+};
+/* one chapter goes away; the book always keeps at least one */
+function deleteChapter(){
+  if(bk.chapters.length<2)return;
+  snap(t('delChapter'));
+  const i=bk.chapters.indexOf(ch);
+  bk.chapters.splice(i,1);
+  ch=bk.chapters[Math.max(0,i-1)]||bk.chapters[0];
+  sel=null; touch(); render(); toast(t('chaptersDeleted')+'1');
+}
+/* merge several chapters into the first one picked */
+function mergeDialog(){
+  const picked=new Set([ch.id]);
+  const boxes=bk.chapters.map(c=>h('input',{type:'checkbox',checked:c===ch,onchange:e=>{e.target.checked?picked.add(c.id):picked.delete(c.id);count()}}));
+  const ok=btn('',()=>{
+    const list=bk.chapters.filter(c=>picked.has(c.id));
+    if(list.length<2)return;
+    snap(t('merge'));
+    const target=list[0];
+    for(const c of list.slice(1)){
+      if(c.title&&!PLACEHOLDER.test(c.title))target.blocks.push({...block('heading',c.title),level:1});
+      target.blocks.push(...c.blocks);
+    }
+    target.title=target.title||t('chapter');
+    bk.chapters=bk.chapters.filter(c=>c===target||!picked.has(c.id));
+    ch=target; sel=null; touch(); $('#dlg').close(); render(); toast(t('mergeSel')+' '+num(list.length));
+  },{className:'primary'});
+  const count=()=>{ok.textContent=t('mergeSel')+' ('+num(picked.size)+')';ok.disabled=picked.size<2};
+  count();
+  sheet(t('merge'),h('p',{className:'muted'},t('mergeHint')),
+    h('div',{className:'fields'},bk.chapters.map((c,i)=>h('label',{className:'pick'},boxes[i],h('bdi',{},c.title||t('chapter'))))),ok);
+}
+
 
 /* ---------------- cover studio: optional, never in the way of writing ---------------- */
 views.cover=()=>{

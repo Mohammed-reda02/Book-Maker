@@ -1,19 +1,41 @@
 /* Book Maker v2 - base: tokens, shell, navigation, library shelf.
    No build step. Fonts are the device's own: nothing is downloaded, so the app works offline as it is. */
-:root{
-  /* ورق وقهوة: warm paper, terracotta ink */
-  --bg:#F3EDE4;--card:#FBF7F0;--paper:#FBF7F0;--ink:#2B241E;--muted:#7A6A5C;--line:#E3D8C9;
-  --blue:#A84E33;--blue-soft:#F1E1D6;--on:#fff;--red:#A33B2C;--tint:10%;--lift:0%;
-  --g1:#A84E33;--g2:#8C3D27
+/* ---- colour: two complete tonal systems, Ocean Blue and Burgundy ----
+   Method follows Material 3 tonal palettes: one hue family, 13 tones where tone is
+   perceptual lightness (0 near-black to 100 white), chroma held and clipped to sRGB.
+   Primary sits at tone 30 (tone 80 in dark mode), containers at tone 95, and surfaces,
+   ink, muted text and lines come from a low-chroma neutral scale of the same hue family,
+   so no surface reads as plain grey. Anchors were checked against published ocean
+   (#012A4A #013A63 #2C7DA0 #61A5C2 #A9D6E5) and burgundy (#800020 #7F1734 #65081F) ramps.
+   Every hex below was computed in OKLCH, gamut-clipped, and its WCAG contrast measured. */
+/* ocean: 13-tone chromatic scale, ocean secondary scale, and a low-chroma neutral scale of the same hue family */
+:root,:root[data-theme=ocean]{
+  --oc-0:#030546;--oc-10:#071F5D;--oc-20:#123574;--oc-30:#224D8C;--oc-40:#3063A2;--oc-50:#3F79B7;--oc-60:#4E8FCD;--oc-70:#67A6DD;--oc-80:#85C2F2;--oc-90:#B5DFFE;--oc-95:#D6EDFE;--oc-99:#EDF8FF;--oc-100:#FFFFFF
 }
-:root[data-mode=dark]{
-  /* قهوة بالليل: espresso ground, cards one step lighter, warm terracotta accent */
-  color-scheme:dark;--bg:#211A16;--card:#2C2320;--paper:#2C2320;--ink:#F3E8DD;--muted:#B7A595;--line:#3E322C;
-  --blue:#D9764F;--blue-soft:#3A2A23;--on:#241713;--red:#E2866A;--tint:22%;--lift:44%;
-  --g1:#2C2320;--g2:#211A16
+:root,:root[data-theme=ocean]{
+  --ocs-0:#011819;--ocs-10:#012D2F;--ocs-20:#044244;--ocs-30:#045A5C;--ocs-40:#1E6F70;--ocs-50:#378484;--ocs-60:#4E9998;--ocs-70:#6CAEAB;--ocs-80:#8DC7C4;--ocs-90:#B2E5E1;--ocs-95:#C5F5F1;--ocs-99:#DAFFFB;--ocs-100:#FFFFFF
 }
-/* paper pages are the book itself: always white, whatever the interface is doing */
-.sheet{--card:#fff;--ink:#33252a;--line:#e6dccd;--tint:10%;--lift:0%;--blue:#A84E33;--blue-soft:#F1E1D6}
+:root,:root[data-theme=ocean]{
+  --ocn-0:#12171A;--ocn-10:#1A1F22;--ocn-20:#292F32;--ocn-30:#3E4347;--ocn-40:#53595D;--ocn-50:#676D71;--ocn-60:#7B8186;--ocn-70:#93999E;--ocn-80:#B2B8BD;--ocn-90:#D1D5D8;--ocn-95:#E3E7EA;--ocn-99:#F3F7FA;--ocn-100:#FFFFFF
+}
+:root,:root[data-theme=ocean]{--bg:#F3F7FA;--card:#FFFFFF;--paper:#FFFFFF;--ink:#1A1F22;--muted:#53595D;--line:#D1D5D8;--line-strong:#B2B8BD;--blue:#224D8C;--on:#FFFFFF;--blue-soft:#D6EDFE;--blue-deep:#123574;--accent:#1E6F70;--accent-soft:#C5F5F1;--g1:#224D8C;--g2:#123574}
+:root[data-mode=dark],:root[data-theme=ocean][data-mode=dark]{color-scheme:dark;--bg:#1A1F22;--card:#292F32;--paper:#292F32;--ink:#E3E7EA;--muted:#93999E;--line:#3E4347;--line-strong:#53595D;--blue:#85C2F2;--on:#071F5D;--blue-soft:#123574;--blue-deep:#B5DFFE;--accent:#8DC7C4;--accent-soft:#044244;--g1:#123574;--g2:#071F5D}
+/* burgundy: 13-tone chromatic scale, burgundy secondary scale, and a low-chroma neutral scale of the same hue family */
+:root[data-theme=burgundy]{
+  --bd-0:#2D000E;--bd-10:#4D011C;--bd-20:#6D0329;--bd-30:#88243C;--bd-40:#9F3A4D;--bd-50:#B74F5F;--bd-60:#CF6471;--bd-70:#E17F87;--bd-80:#F89EA2;--bd-90:#FECACA;--bd-95:#FEE2E1;--bd-99:#FFF2F2;--bd-100:#FFFFFF
+}
+:root[data-theme=burgundy]{
+  --bds-0:#1D1100;--bds-10:#342301;--bds-20:#4D3401;--bds-30:#654917;--bds-40:#795C2C;--bds-50:#8F7041;--bds-60:#A58555;--bds-70:#B89B70;--bds-80:#D1B690;--bds-90:#EED5B3;--bds-95:#FDE6C6;--bds-99:#FFF4E6;--bds-100:#FFFFFF
+}
+:root[data-theme=burgundy]{
+  --bdn-0:#1B1511;--bdn-10:#231D19;--bdn-20:#332C28;--bdn-30:#48413D;--bdn-40:#5E5652;--bdn-50:#726A66;--bdn-60:#867E7A;--bdn-70:#9F9692;--bdn-80:#BEB5B0;--bdn-90:#D8D3D0;--bdn-95:#EAE5E2;--bdn-99:#FBF6F3;--bdn-100:#FEFFFF
+}
+:root[data-theme=burgundy]{--bg:#FBF6F3;--card:#FEFFFF;--paper:#FEFFFF;--ink:#231D19;--muted:#5E5652;--line:#D8D3D0;--line-strong:#BEB5B0;--blue:#88243C;--on:#FFFFFF;--blue-soft:#FEE2E1;--blue-deep:#6D0329;--accent:#795C2C;--accent-soft:#FDE6C6;--g1:#88243C;--g2:#6D0329}
+:root[data-theme=burgundy][data-mode=dark]{color-scheme:dark;--bg:#231D19;--card:#332C28;--paper:#332C28;--ink:#EAE5E2;--muted:#9F9692;--line:#48413D;--line-strong:#5E5652;--blue:#F89EA2;--on:#4D011C;--blue-soft:#6D0329;--blue-deep:#FECACA;--accent:#D1B690;--accent-soft:#4D3401;--g1:#6D0329;--g2:#4D011C}
+:root{--red:#A82A2A;--tint:10%;--lift:0%}
+:root[data-mode=dark]{--red:#EE8A8A;--tint:22%;--lift:42%}
+/* paper pages are the book itself: white, whatever the interface is doing */
+.sheet{--card:#fff;--ink:#2A2124;--line:#E6DCCD;--tint:10%;--lift:0%}
 :root{--ui:0.9;--f1:calc(13px * var(--ui));--f2:calc(15px * var(--ui));--f3:calc(20px * var(--ui));--f4:calc(28px * var(--ui));
 --dur-1:120ms;--dur-2:180ms;--dur-3:240ms;--dur-4:320ms;
 --ease-out:cubic-bezier(.16,1,.3,1);--ease-swift:cubic-bezier(.32,.72,0,1);--ease-spring:cubic-bezier(.34,1.56,.64,1);
@@ -30,7 +52,8 @@ transition:scale var(--dur-1) var(--ease-out),background-color var(--dur-1),bord
 button:hover{border-color:var(--blue)}
 button:disabled{opacity:.45;cursor:default}
 button:active:not(:disabled){scale:.97}
-.primary{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:600;box-shadow:0 6px 14px -10px var(--blue)}
+.primary{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:600}
+.accented{color:var(--accent)}
 .danger{color:var(--red)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 [hidden]{display:none!important}
@@ -66,9 +89,12 @@ header #save.danger{color:var(--red);font-weight:700}
 header :focus-visible,nav :focus-visible{outline-color:var(--blue)}
 
 /* phone bottom bar */
-nav{position:fixed;inset:auto 10px calc(8px + env(safe-area-inset-bottom)) 10px;z-index:6;display:flex;justify-content:center;align-items:center;gap:2px;
-padding:8px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 26px -18px #2b241e66}
-nav button{position:relative;z-index:1;flex:1;max-width:130px;display:grid;justify-items:center;gap:4px;border:0;background:none;color:var(--muted);font-size:var(--f1);line-height:1.25;padding:8px 2px 10px;min-height:56px;border-radius:16px}
+nav{position:fixed;inset:auto 50% calc(6px + env(safe-area-inset-bottom)) auto;transform:translateX(50%);z-index:6;display:flex;justify-content:center;align-items:center;gap:2px;
+padding:5px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 22px -16px #2b241e66}
+[dir=rtl] nav{transform:translateX(50%)}
+nav button{position:relative;z-index:1;flex:none;display:grid;place-items:center;border:0;background:none;color:var(--muted);padding:0;width:52px;min-height:44px;border-radius:14px}
+nav button .lbl{display:none}
+nav .ic{width:20px;height:20px}
 nav button[aria-current]{color:var(--blue);font-weight:700;background:var(--blue-soft)}
 nav i{font-style:normal;display:grid;place-items:center}
 
@@ -162,7 +188,14 @@ background:var(--card);color:var(--blue);font-weight:700;font-size:var(--f1);whi
 #undo[disabled]{color:var(--muted);opacity:.55}
 #undo:not([disabled]){background:var(--blue-soft);border-color:transparent}
 @media(max-width:430px){header #brand small{display:none}}
-@media print{#undo{display:none!important}}
+/* look controls: both themes plus night, right beside the saved state */
+#look{display:flex;gap:5px;align-items:center;margin-inline-start:auto;flex:none}
+#look .lookBtn{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line)}
+#look .lookBtn[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 22%,transparent)}
+#look .dot{width:16px;height:16px;border-radius:50%;display:block}
+#look .ic{width:17px;height:17px}
+@media(max-width:430px){#look{gap:3px}#look .lookBtn{width:29px;height:29px;min-height:29px}#look .dot{width:14px;height:14px}}
+@media print{#undo{display:none!important}#look{display:none!important}}
 
 /* toast */
 #toast{position:fixed;inset-inline-start:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;
@@ -209,3 +242,24 @@ h1{font-size:var(--f3)}
 .shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+
+/* colour system in settings: each theme shows its whole scale, not one swatch */
+.themeCards{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.themeCard{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;text-align:start;min-width:0;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);min-height:0}
+.themeCard:hover{border-color:var(--blue)}
+.themeCard[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 20%,transparent)}
+.themeCard .tc-top{display:grid;gap:2px}
+.themeCard .tc-top b{font-size:var(--f2)}
+.themeCard .tc-top small{color:var(--muted);font-size:var(--f1);line-height:1.4}
+.scaleWrap{overflow-x:auto;scrollbar-width:none;min-width:0;max-width:100%}
+.scaleWrap::-webkit-scrollbar{display:none}
+.scaleRow{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.scale{display:flex;height:30px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #0000000f}
+.scale i{flex:1}
+.scale.sec{height:9px;border-radius:4px}
+.hexes{display:flex;font-size:8.5px;line-height:1.2;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.hexes span{flex:1;min-width:0;text-align:center;overflow:hidden}
+@media(max-width:560px){.hexes{display:none}.scale{height:26px}}
+.tc-roles{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tc-roles span{display:inline-flex;align-items:center;gap:5px}
+.tc-roles i{width:13px;height:13px;border-radius:3px;box-shadow:inset 0 0 0 1px #0002}

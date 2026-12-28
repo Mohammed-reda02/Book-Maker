@@ -181,3 +181,112 @@ function printBook(){
   };
   setTimeout(attempt,120);
 }
+
+/* ---------------- share by link ----------------
+   A static host has no server, so the book travels inside the link itself: compressed, then
+   base64url in the #fragment. Text-only books fit; a book full of pictures does not, and says so. */
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=str=>{
+  const s=str.replace(/-/g,'+').replace(/_/g,'/'), bin=atob(s+'='.repeat((4-s.length%4)%4));
+  const out=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i); return out;
+};
+async function encodeBook(b){
+  const bytes=new TextEncoder().encode(projectJson([b]));
+  let packed=bytes;
+  if('CompressionStream' in window){
+    try{
+      const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      packed=new Uint8Array(await new Response(stream).arrayBuffer());
+    }catch(e){console.warn(e)}
+  }
+  return b64u(packed);
+}
+async function decodeBook(payload){
+  const bytes=unb64u(payload);
+  let raw;
+  if('DecompressionStream' in window){
+    try{
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      raw=await new Response(stream).text();
+    }catch(e){raw=null}
+  }
+  if(!raw)raw=new TextDecoder().decode(bytes);
+  return parseProject(raw);
+}
+async function shareBook(b){
+  let payload;
+  try{payload=await encodeBook(b)}catch(e){console.warn(e);return toast(t('exportFail'))}
+  const base=location.origin&&location.origin!=='null'?location.origin+location.pathname:'';
+  const link=base+'#b='+payload;
+  if(link.length>16000)return toast(t('shareBig'));
+  const dlg=$('#dlg'); dlg.className='bottom';
+  const field=h('input',{value:link,readOnly:true,dir:'ltr',style:'font-size:12px',onfocus:e=>e.target.select()});
+  const copy=btn(t('shareCopy'),async()=>{
+    try{await navigator.clipboard.writeText(link);toast(t('shareCopy'))}
+    catch{field.focus();field.select()}
+  },{className:'primary'});
+  dlg.replaceChildren(h('div',{className:'fields'},h('h3',{},t('share')),h('p',{className:'muted'},t('shareNote')),field,
+    h('div',{className:'row'},copy,btn(t('close'),()=>dlg.close()))));
+  dlg.showModal();
+}
+async function openShared(payload){
+  let list=null;
+  try{list=await decodeBook(payload)}catch(e){console.warn(e)}
+  if(!list||!list.length)return toast(t('badFile'));
+  const b=list[0];
+  const dlg=$('#dlg'); dlg.className='bottom';
+  const cover=coverEl(b.cover);
+  cover.style.width='120px';
+  dlg.replaceChildren(h('div',{className:'fields'},
+    h('h3',{},t('shareOpen')),
+    h('div',{className:'row'},cover,h('div',{},h('b',{dir:'auto'},b.cover.title||t('untitled')),
+      h('p',{className:'muted'},num(b.chapters.length)+' '+t('chapter')+' · '+num(b.chapters.reduce((n,c)=>n+c.blocks.length,0))+' '+t('noBlocks')))),
+    h('div',{className:'row'},
+      btn(t('shareAdd'),()=>{snap(t('shareAdd'));books.unshift(b);bk=b;ch=b.chapters[0];touch();dlg.close();view='library';render();toast(t('shareAdded'))},{className:'primary'}),
+      btn(t('close'),()=>{dlg.close();history.replaceState(null,'',location.pathname+location.search)})),
+    h('p',{className:'muted'},t('session'))));
+  dlg.showModal();
+}
+
+/* ---------------- scan import ----------------
+   Each photo becomes a page: the picture goes into the book, and any text the browser can
+   recognise is added above it. Recognition needs the on-device TextDetector; without it the
+   pages arrive as pictures and the text is typed or corrected by hand. */
+function scanDialog(){
+  const dlg=$('#dlg'); dlg.className='bottom';
+  const out=h('div',{className:'muted'},t('scanHint'));
+  const input=h('input',{type:'file',accept:'image/*',multiple:true,onchange:async e=>{
+    const files=[...e.target.files].slice(0,30); if(!files.length)return;
+    out.textContent=t('calculating');
+    const canRead='TextDetector' in window;
+    const made=[];
+    for(const f of files){
+      if(!/^image\//.test(f.type))continue;
+      if(f.size>8e6){toast(t('tooBig'));continue}
+      const src=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ok('');r.readAsDataURL(f)});
+      if(!src)continue;
+      made.push({src,text:''});
+    }
+    if(canRead){
+      try{
+        const det=new window.TextDetector();
+        for(const m of made){
+          const img=new Image(); img.src=m.src; await img.decode().catch(()=>{});
+          const found=await det.detect(img).catch(()=>[]);
+          m.text=found.map(x=>x.rawValue).join('\n');
+        }
+      }catch(e){console.warn(e)}
+    }
+    if(!made.length)return out.textContent=t('scanHint');
+    snap(t('scan'));
+    const book=chapter(t('pageWord')+' 1');
+    made.forEach((m,i)=>{
+      if(m.text)book.blocks.push(block('paragraph',m.text));
+      const img=block('image',t('pageWord')+' '+num(i+1)); img.src=m.src; book.blocks.push(img);
+    });
+    bk.chapters.push(book); ch=book; touch(); dlg.close(); view='editor'; render();
+    toast(canRead?t('ocrDone')+' '+num(made.length):t('ocrMissing'));
+  }});
+  dlg.replaceChildren(h('div',{className:'fields'},h('h3',{},t('scan')),out,h('label',{},t('scan'),input),btn(t('cancel'),()=>dlg.close())));
+  dlg.showModal();
+}

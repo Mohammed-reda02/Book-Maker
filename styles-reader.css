@@ -83,3 +83,11 @@ header,nav,main,dialog,#toast,#side,#scrim{display:none!important}
 #print .sheet:last-child{break-after:auto}
 #print .cover{box-shadow:none}
 }
+
+/* reader header: the title, the index and the menu, nothing else */
+.readHead{justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px}
+.readHead h1{font-size:var(--f3);color:var(--blue)}
+.readHead .row{flex:none}
+.readHead .row button{min-height:36px;min-width:36px;padding:0 10px;font-weight:800;background:var(--blue-soft);border-color:transparent;color:var(--blue)}
+.readWork{grid-template-columns:minmax(0,1fr)!important}
+@media(max-width:760px){.readHead{margin-bottom:8px}.readHead h1{font-size:var(--f3)}}

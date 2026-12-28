@@ -37,7 +37,9 @@ function bookTile(b){
 /* Reading opens the reader at once. Contents and everything else live inside the reader's menu. */
 function openBook(b){
   bk=b; ch=b.chapters[0]||chapter(t('chapter')+' 1'); sel=null; draft=null; fresh=null;
-  readMode='reader'; go('reader');
+  readMode='reader';
+  // first visit lands on the contents; after that he resumes exactly where he stopped
+  go(positions()[b.id]?'reader':'toc');
 }
 
 function bookMenu(b){
@@ -53,6 +55,8 @@ function bookMenu(b){
     h('label',{style:'padding:8px 16px'},t('category'),h('select',{onchange:e=>{snap(t('category'));b.tag=e.target.value;touch();render()}},['',...TAGS].map(x=>h('option',{value:x,selected:(b.tag||'')===x},t(x||'noTag'))))),
     h('hr',{}),
     row('up',t('exportOne'),()=>exportBooks([b],b.cover.title||'book')),
+    row('globe',t('share'),()=>shareBook(b)),
+    row('down',t('scan'),()=>{use();scanDialog()}),
     row('trash',t('delBook'),()=>dropBook(b),'danger'),
     row('x',t('close'),()=>{}));
   dlg.showModal();

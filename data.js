@@ -35,7 +35,7 @@ loadFail:['Saved books could not be read. Saving is off so nothing gets overwrit
 migrated:['Your saved books were carried over.','كتبك المحفوظة اتنقلت للنسخة الجديدة.'],
 migrateFail:['Older saved books could not be read. They were left untouched.','تعذّر قراءة الكتب القديمة. سيبناهم زي ما هما.'],
 session:['Your books are saved in this browser only. Clearing site data deletes them, so export a copy.','كتبك محفوظة في المتصفح ده بس. مسح بيانات الموقع بيمسحها، فصدّر نسخة.'],
-theme:['Colour','اللون'],wine:['Burgundy','عنابي'],ocean:['Ocean','محيطي'],night:['Night mode','الوضع الليلي'],language:['عربي','English'],
+paletteOcean:['Ocean blue','أزرق المحيط'],paletteBurgundy:['Burgundy','عنّاب'],paletteNoteOcean:['Deep sea blue, sea-teal secondary, cool off-white paper.','أزرق بحري غامق، ثانوي أخضر بحري، وورق أوف وايت بارد.'],paletteNoteBurgundy:['Burgundy, antique brass secondary, warm ivory paper.','عنّابي، ثانوي نحاسي عتيق، وورق عاجي دافئ.'],colourSystem:['Colour system','نظام اللون'],toneScale:['13 tones','١٣ درجة'],accentColour:['Colour','اللون'],blue:['Blue','أزرق'],burgundy:['Burgundy','عنّاب'],columns:['Columns','الأعمدة'],cols1:['One','١'],cols2:['Two','٢'],cols3:['Three','٣'],delChapter:['Delete chapter','حذف الفصل'],mergeHint:['Pick the chapters to join. Their text goes into the first one picked, in order.','اختار الفصول اللي تتدمج. نصّها بيتجمّع في أول فصل مختار بالترتيب.'],mergeSel:['Merge selected','دمج المحدد'],contentsPages:['Contents','الفهرس'],pageNums:['Pages','الصفحات'],calculating:['Laying out pages…','بنجهز الصفحات…'],share:['Share link','مشاركة بلينك'],shareCopy:['Copy link','انسخ اللينك'],shareBig:['This book is too big for a link. Export the file instead.','الكتاب كبير على اللينك. صدّره كملف بدل كده.'],shareNote:['Anyone with this link can open the book and add it to their library. No account needed.','أي حد معاه اللينك يفتح الكتاب ويضيفه لمكتبته. مش محتاج حساب.'],shareOpen:['A shared book','كتاب مشترك'],shareAdd:['Add to my library','أضف لمكتبتي'],shareAdded:['Book added','اتضاف الكتاب'],scan:['Import pages by scan','استيراد صفحات بالسكان'],scanHint:['Choose photos of the pages. Each photo becomes a page in a new chapter.','اختار صور الصفحات. كل صورة تبقى صفحة في فصل جديد.'],ocrMissing:['Text recognition is not available in this browser, so the pages arrive as images and you type the text.','التعرف على النص مش متاح في المتصفح ده، فالصفحات بتيجي صور وتكتب النص بنفسك.'],ocrDone:['Text recognised','اتقري النص'],pageWord:['Page','صفحة'],wine:['Burgundy','عنابي'],ocean:['Ocean','محيطي'],night:['Night mode','الوضع الليلي'],language:['عربي','English'],
 menu:['Menu','القائمة'],close:['Close','إغلاق'],options:['Book options','خيارات الكتاب'],addFav:['Add to favourites','إضافة للمفضلة'],delFav:['Remove from favourites','إزالة من المفضلة'],
 category:['Category','التصنيف'],noTag:['No category','بدون تصنيف'],sectionColour:['Section colour','لون القسم'],
 style:['Style','النمط'],colorStyle:['Colour','لون'],imageStyle:['Picture','صورة'],title:['Title','العنوان'],subtitle:['Subtitle','العنوان الفرعي'],author:['Author','المؤلف'],
@@ -70,10 +70,13 @@ const ICONS={books:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM19 19v2H6',star:'M
   palette:'M4 20l4-1 9-9-3-3-9 9zM14 6l3 3',
   text:'M5 6h14M12 6v13M8 19h8',page:'M6 3h9l4 4v14H6zM15 3v4h4',play:'M8 5l11 7-11 7z'};
 
+/* ---------------- colour systems (generated from the same OKLCH ramps as the CSS) ---------------- */
+const PALETTES={"ocean":{"tones":["#030546","#071F5D","#123574","#224D8C","#3063A2","#3F79B7","#4E8FCD","#67A6DD","#85C2F2","#B5DFFE","#D6EDFE","#EDF8FF","#FFFFFF"],"sec":["#011819","#012D2F","#044244","#045A5C","#1E6F70","#378484","#4E9998","#6CAEAB","#8DC7C4","#B2E5E1","#C5F5F1","#DAFFFB","#FFFFFF"],"neu":["#12171A","#1A1F22","#292F32","#3E4347","#53595D","#676D71","#7B8186","#93999E","#B2B8BD","#D1D5D8","#E3E7EA","#F3F7FA","#FFFFFF"],"role":{"primary":"#224D8C","soft":"#D6EDFE","accent":"#1E6F70","bg":"#F3F7FA"}},"burgundy":{"tones":["#2D000E","#4D011C","#6D0329","#88243C","#9F3A4D","#B74F5F","#CF6471","#E17F87","#F89EA2","#FECACA","#FEE2E1","#FFF2F2","#FFFFFF"],"sec":["#1D1100","#342301","#4D3401","#654917","#795C2C","#8F7041","#A58555","#B89B70","#D1B690","#EED5B3","#FDE6C6","#FFF4E6","#FFFFFF"],"neu":["#1B1511","#231D19","#332C28","#48413D","#5E5652","#726A66","#867E7A","#9F9692","#BEB5B0","#D8D3D0","#EAE5E2","#FBF6F3","#FEFFFF"],"role":{"primary":"#88243C","soft":"#FEE2E1","accent":"#795C2C","bg":"#FBF6F3"}}};
+
 /* ---------------- model ---------------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const block=(type,text='')=>({id:uid(),type,text,src:''});
-const chapter=(title,blocks=[],status='not_started')=>({id:uid(),title,blocks,status});
+const chapter=(title,blocks=[],status='not_started')=>({id:uid(),title,blocks,status,cols:1});
 const newCover=(title,color='#2d47d6',pattern='none')=>({mode:'color',title,subtitle:'',author:'',color,pattern,ink:'#ffffff',font:'modern',align:'start',place:'top',src:'',x:50,y:50,zoom:100});
 const book=(cover,chapters)=>({id:uid(),cover,chapters});
 const TAGS=['personal','study','work','ideas','diary'];
@@ -110,23 +113,37 @@ function parseProject(raw){
   const d=JSON.parse(raw);
   if(!d||d.app!=='book-maker'||d.version!==1)fail();
   const isColor=v=>Number.isInteger(v)&&v>=0&&v<COLORS;
+  const seen=new Set();
+  /* Ids are kept when they are usable and unique: they key bookmarks, reading positions and undo,
+     so minting new ones would lose where the reader was. */
+  const keep=(v,fresh)=>{
+    if(typeof v==='string'&&v.length>0&&v.length<=64&&!seen.has(v)){seen.add(v);return v}
+    let id=fresh(); while(seen.has(id))id=fresh(); seen.add(id); return id;
+  };
   return arr(d.books).map(b=>{
     const ids=new Map(), marks=arr(b.marks??[]).map(str);
     const c=b.cover;
     if(!c)fail();
-    const chapters=arr(b.chapters).map(x=>Object.assign(chapter(str(x.title),arr(x.blocks).map(k=>{
-      if(k?.type==='subheading')k={...k,type:'heading',level:2};
-      const n={...block(one(k?.type,'heading','paragraph','card','quote','list','table','image'),str(k?.text)),src:src(k?.src??'')};
-      ids.set(k.id,n.id);
-      if(isColor(k.color))n.color=k.color;
-      if([1,2,3].includes(k.level))n.level=k.level;
-      return n;
-    }),one(x.status??'not_started',...Object.keys(STATUS))),isColor(x.color)?{color:x.color}:{}));
+    const chapters=arr(b.chapters).map(x=>{
+      const blocks=arr(x.blocks).map(k=>{
+        if(k?.type==='subheading')k={...k,type:'heading',level:2};
+        const n={id:keep(k?.id,uid),type:one(k?.type,'heading','paragraph','card','quote','list','table','image'),text:str(k?.text),src:src(k?.src??'')};
+        if(k&&k.id)ids.set(k.id,n.id);
+        if(isColor(k?.color))n.color=k.color;
+        if([1,2,3].includes(k?.level))n.level=k.level;
+        return n;
+      });
+      const ch={id:keep(x?.id,uid),title:str(x?.title),blocks,status:one(x?.status??'not_started',...Object.keys(STATUS)),cols:[1,2,3].includes(x?.cols)?x.cols:1};
+      if(isColor(x?.color))ch.color=x.color;
+      return ch;
+    });
     if(!chapters.length)fail();
-    return {...book({mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
-      pattern:one(c.pattern,'none','lines','dots','frame'),ink:hex(c.ink),font:one(c.font,'modern','classic'),align:one(c.align,'start','center'),
-      place:one(c.place,'top','middle','bottom'),src:src(c.src),x:num(c.x,0,100),y:num(c.y,0,100),zoom:num(c.zoom,100,250)},chapters),
-      toc:b.toc===true,fav:b.fav===true,tag:TAGS.includes(b.tag)?b.tag:'',updated:Number.isFinite(b.updated)?b.updated:0,marks:marks.map(x=>ids.get(x)).filter(Boolean)};
+    return {id:keep(b?.id,uid),
+      cover:{mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
+        pattern:one(c.pattern,'none','lines','dots','frame'),ink:hex(c.ink),font:one(c.font,'modern','classic'),align:one(c.align,'start','center'),
+        place:one(c.place,'top','middle','bottom'),src:src(c.src),x:num(c.x,0,100),y:num(c.y,0,100),zoom:num(c.zoom,100,250)},
+      chapters,toc:b.toc===true,fav:b.fav===true,tag:TAGS.includes(b.tag)?b.tag:'',updated:Number.isFinite(b.updated)?b.updated:0,
+      marks:marks.map(x=>ids.get(x)).filter(Boolean)};
   });
 }
 
@@ -136,7 +153,7 @@ function parseProject(raw){
 const DB={name:'book-maker-v2',store:'kv',key:'library'};
 const LEGACY={db:'book-maker',store:'kv',key:'library'};
 const LEGACY_LS=['bm-books','bm-library','book-maker-library','book-maker'];
-const LS={lang:'bm2-lang',theme:'bm2-theme',mode:'bm2-mode',reader:'bm2-reader',paper:'bm2-paper',migrated:'bm2-migrated'};
+const LS={lang:'bm2-lang',theme:'bm2-theme',palette:'bm2-palette',mode:'bm2-mode',reader:'bm2-reader',paper:'bm2-paper',migrated:'bm2-migrated'};
 
 const idbReq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 function idbOpen(name,version){

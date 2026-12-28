@@ -96,23 +96,72 @@ function readerMenu(){
   dlg.showModal();
 }
 
-views.reader=()=>[
-  h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
-    h('div',{className:'row'},btn('⋮',readerMenu,{className:'primary','aria-label':t('options'),style:'font-weight:800'}))),
-  h('div',{className:'work'},
-    h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;render();scrollTo(0,0);savePosition()},{'aria-current':c===ch&&'true',dir:'auto'})),markList()),
-    h('article',{className:'page'},chapterHeading(ch)&&h('h2',{dir:'auto'},ch.title),sections(ch).map(x=>sectionEl(x,readerBlock,false))))
-];
+function readerArticle(){
+  const inner=sections(ch).map(x=>sectionEl(x,readerBlock,false));
+  const body=h('div',{className:'blocks'+(ch.cols>1?' cols':''),style:ch.cols>1?'--cols:'+ch.cols:null},inner);
+  return h('article',{className:'page'},chapterHeading(ch)&&h('h2',{dir:'auto'},ch.title),body);
+}
+views.reader=()=>{
+  // title, index, menu. The chapter list lives in the index now, so the page starts straight under it
+  const top=h('div',{className:'head readHead'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
+    h('div',{className:'row'},
+      btn([icon('books')],quickIndex,{'aria-label':t('contentsPages'),title:t('contentsPages')}),
+      btn('⋮',readerMenu,{className:'primary','aria-label':t('options'),style:'font-weight:800'})));
+  return [top,h('div',{className:'work readWork'},readerArticle())];
+};
 
-views.toc=()=>[
-  h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
-    h('div',{className:'row'},positions()[bk.id]&&btn(t('resume'),()=>go('reader'),{className:'primary'}),btn('⋮',readerMenu,{'aria-label':t('options'),style:'font-weight:800'}))),
-  h('h3',{},t('contents')),
-  h('div',{className:'tocList'},bk.chapters.map((c,i)=>h('details',{className:'c'+i%6,open:bk.chapters.length===1},
-    h('summary',{},h('span',{className:'num'},num(i+1)),h('span',{dir:'auto'},title(c.title||t('chapter'))),icon('chev','chev')),
-    btn(t('openChapter'),()=>openChapter(c),{className:'primary'}),
-    topics(c).map(b=>btn(h('span',{dir:'auto'},title(b.text||t('heading'))),()=>openChapter(c,b.id),{className:(b.level||1)>1?'sub-h':''})))))
-];
+/* Where every chapter and section landed in the paper layout, so the contents can act as an index. */
+let pageMap=null, pageMapFor='';
+function buildPageMap(box){
+  const map={};
+  [...box.querySelectorAll('.sheet')].forEach((sheet,i)=>{
+    if(i===0)return; // the cover is not a page number
+    const page=i;
+    const ch=sheet.dataset.ch; if(ch&&!map[ch])map[ch]=page;
+    for(const el of sheet.querySelectorAll('[data-id]'))if(!map[el.dataset.id])map[el.dataset.id]=page;
+  });
+  pageMap=map; pageMapFor=bk.id;
+}
+async function computePages(){
+  if(!bk)return;
+  const host=$('#main');
+  const box=h('div',{id:'sheets',style:'position:fixed;inset-inline-start:-9999px;top:0;width:'+Math.max(320,(host.clientWidth-48))+'px'});
+  document.body.append(box);
+  toast(t('calculating'));
+  try{await paginate(box)}catch(e){console.warn(e)}
+  buildPageMap(box); box.remove(); render();
+}
+const pageOf=id=>(pageMap&&pageMapFor===bk.id&&pageMap[id])?num(pageMap[id]):'—';
+
+/* a quick index: chapters only, no sections, opened from the contents page itself */
+function quickIndex(){
+  const dlg=$('#dlg'); dlg.className='menu';
+  dlg.replaceChildren(h('h3',{},t('contentsPages')),
+    ...bk.chapters.map((c,i)=>btn([h('b',{},num(i+1)),h('span',{className:'lbl',dir:'auto'},title(c.title||t('chapter'))),h('b',{},pageOf(c.id))],
+      ()=>{dlg.close();openChapter(c)},{className:'srow'})),
+    h('hr',{}),btn(t('close'),()=>dlg.close(),{className:'srow'}));
+  dlg.showModal();
+}
+views.toc=()=>{
+  const many=bk.chapters.length>1;
+  return [
+    h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
+      h('div',{className:'row'},
+        btn(t('pageNums'),computePages,{className:'ghosty'}),
+        positions()[bk.id]&&btn(t('resume'),()=>go('reader'),{className:'primary'}),
+        btn([icon('books')],quickIndex,{'aria-label':t('contentsPages'),title:t('contentsPages'),style:'font-weight:800'}),
+        btn('⋮',readerMenu,{'aria-label':t('options'),style:'font-weight:800'}))),
+    h('h3',{},t('contentsPages')),
+    h('div',{className:'tocList'},bk.chapters.map((c,i)=>h('details',{className:'c'+i%6,open:many&&i===0},
+      h('summary',{},h('span',{className:'num'},num(i+1)),h('span',{dir:'auto'},title(c.title||t('chapter'))),
+        h('span',{className:'pg'},pageOf(c.id)),icon('chev','chev')),
+      btn(t('openChapter'),()=>openChapter(c),{className:'primary'}),
+      topics(c).map(b=>h('div',{className:'tocrow'},
+        btn(h('span',{dir:'auto'},title(b.text||t('heading'))),()=>openChapter(c,b.id),{className:(b.level||1)>1?'sub-h':''}),
+        h('span',{className:'pg'},pageOf(b.id)))))))
+  ];
+};
+
 function openChapter(c,id){
   ch=c;
   if(readMode==='pages'){jump=id||c.id;return go('pages')}
@@ -224,6 +273,7 @@ async function paginate(box){
     }
   }
   box.dataset.done='1'; box.classList.remove('busy'); box.removeAttribute('aria-busy');
+  if(bk)buildPageMap(box);
   if(jump){box.querySelector(`[data-ch="${jump}"],[data-id="${jump}"]`)?.scrollIntoView({block:'start'});jump=null}
 }
 

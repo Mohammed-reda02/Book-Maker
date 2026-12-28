@@ -93,3 +93,24 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .stage{position:static;width:min(230px,70%);margin:auto}
 .page{padding:24px 12px}
 }
+
+/* chapter controls on the same line as the chapter title */
+.chapbar{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px;flex-wrap:wrap}
+.chapbar input{flex:1 1 200px;min-width:0;font:700 26px/1.3 var(--display);border:0;background:none;color:var(--ink);padding:0}
+.chapbar .ic{width:38px;height:38px;min-height:38px;padding:0;display:grid;place-items:center;font-size:15px;border:1px solid var(--line);background:var(--card);border-radius:10px;color:var(--ink)}
+.chapbar .ic.del{color:var(--accent);border-color:var(--accent-soft);background:var(--accent-soft)}
+.chapbar .ic.merge{color:var(--blue);border-color:var(--blue-soft);background:var(--blue-soft)}
+.chapbar .spacer{flex:1}
+.chapbar select{width:auto;min-height:38px;padding:6px 10px;font-size:var(--f1)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;min-height:38px;padding:0 12px;background:none;font-size:var(--f1);min-width:38px}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--on);font-weight:700}
+
+/* columns: the same text, set in two or three */
+/* the count is a maximum, the width a floor: a phone drops to one readable column instead of three slivers */
+.blocks.cols{column-count:var(--cols,2);column-width:230px;column-gap:28px;column-rule:1px dashed var(--line)}
+.blocks.cols .sec,.blocks.cols .block{break-inside:avoid}
+.blocks.cols .sec{break-inside:auto}
+.blocks.cols .sec-head{break-after:avoid}
+@media(max-width:760px){.blocks.cols{column-gap:16px;column-width:auto;column-count:1}.chapbar input{font-size:19px;flex-basis:140px}.chapbar .ic{width:34px;height:34px;min-height:34px}}
