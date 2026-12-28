@@ -104,6 +104,32 @@ function sampleBooks(){
 const MAX_PROJECT=50e6;
 const projectJson=list=>JSON.stringify({app:'book-maker',version:1,books:list});
 
+/* Upgrade older imported Mermaid fences without changing ordinary text blocks.
+   Only a complete fenced block is migrated; incomplete or ambiguous content stays untouched. */
+function upgradeLegacyDiagrams(blocks){
+  const out=[];
+  for(let i=0;i<blocks.length;i++){
+    const first=blocks[i];
+    if(first.type==='diagram'){out.push(first);continue}
+    const text=String(first.text||'');
+    if(!/^\s*```mermaid\b/i.test(text)){out.push(first);continue}
+    const chunks=[text];let closed=/```\s*$/.test(text.trim()),j=i;
+    while(!closed&&j+1<blocks.length){
+      const next=blocks[j+1];
+      if(next.type==='heading'||next.type==='image')break;
+      chunks.push(next.text||'');j++;
+      if(/(?:^|\n)\s*```\s*$/.test(next.text||''))closed=true;
+    }
+    if(!closed){out.push(first);continue}
+    const source=chunks.join('\n').replace(/^\s*```mermaid\s*/i,'').replace(/\s*```\s*$/,'').trim();
+    if(/^(?:flowchart|graph)\s+(?:TD|TB|BT|LR|RL)\b|^mindmap\b/im.test(source)){
+      out.push({...first,type:'diagram',text:source});
+      i=j;
+    }else out.push(first);
+  }
+  return out;
+}
+
 /* Files are untrusted: rebuild every object from known fields and reject the rest. */
 function parseProject(raw){
   const fail=()=>{throw new Error(t('badFile'))};
@@ -134,7 +160,8 @@ function parseProject(raw){
         if([1,2,3].includes(k?.level))n.level=k.level;
         return n;
       });
-      const ch={id:keep(x?.id,uid),title:str(x?.title),blocks,status:one(x?.status??'not_started',...Object.keys(STATUS)),cols:[1,2,3].includes(x?.cols)?x.cols:1};
+      const upgraded=upgradeLegacyDiagrams(blocks);
+      const ch={id:keep(x?.id,uid),title:str(x?.title),blocks:upgraded,status:one(x?.status??'not_started',...Object.keys(STATUS)),cols:[1,2,3].includes(x?.cols)?x.cols:1};
       if(isColor(x?.color))ch.color=x.color;
       return ch;
     });
