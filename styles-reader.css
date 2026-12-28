@@ -126,3 +126,7 @@ background:var(--blue-soft);border:1px solid transparent;color:var(--blue);max-w
 .sheet .tocPrint .pchip{display:inline-flex;align-items:center;gap:.3em;border:1px solid #e6dccd;background:#fbf8f3;border-radius:.35em;
 padding:.1em .45em;font-size:.78em;line-height:1.5;max-width:100%}
 .sheet .tocPrint .pchip .pg{color:#8a7f72;font-size:.85em}
+
+.reader .diagram-wrap{margin:8px 0}
+.reader .diagram-svg{max-height:70vh}
+.sheet .diagram-wrap{margin:4px 0}
