@@ -86,7 +86,7 @@ function diagramSvg(source){
     if(!nodes.has(id))nodes.set(id,{id,label:clean(label),shape});
     else if(label!==id)nodes.get(id).label=clean(label);
   };
-  const link=(a,b)=>{const key=a+'\u0000'+b;if(!edgeKeys.has(key)){edgeKeys.add(key);edges.push([a,b])}};
+  const link=(a,b,label='')=>{const key=a+'\u0000'+b;if(!edgeKeys.has(key)){edgeKeys.add(key);edges.push([a,b,clean(label)])}};
   const mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x));
   if(mind){
     const stack=[];
@@ -107,7 +107,13 @@ function diagramSvg(source){
       for(const m of line.matchAll(/([A-Za-z]\w*)\s*\{\s*"([^"]*)"\s*\}/g))add(m[1],m[2],'diamond');
       for(const m of line.matchAll(/([A-Za-z]\w*)\s*\[\s*"([^"]*)"\s*\]/g))add(m[1],m[2],'rect');
       for(const m of line.matchAll(/([A-Za-z]\w*)\s*\(\s*"([^"]*)"\s*\)/g))add(m[1],m[2],'round');
-      for(const m of line.matchAll(/([A-Za-z]\w*)\s*-->\s*([A-Za-z]\w*)/g)){add(m[1]);add(m[2]);link(m[1],m[2])}
+      // Drop node shapes, then split chains like A -->|Yes| B --> C into id,label,id,label,id.
+      const parts=line.replace(/([A-Za-z]\w*)\s*(?:\{\s*"[^"]*"\s*\}|\[\s*"[^"]*"\s*\]|\(\s*"[^"]*"\s*\))/g,'$1').split(/\s*-->\s*(?:\|([^|]*)\|)?\s*/);
+      for(let i=2;i<parts.length;i+=2){
+        const from=parts[i-2].match(/^[A-Za-z]\w*/),to=parts[i].match(/^[A-Za-z]\w*/);
+        if(!from||!to)continue;
+        add(from[0]);add(to[0]);link(from[0],to[0],(parts[i-1]||'').trim().replace(/^"(.*)"$/,'$1'));
+      }
     }
   }
   if(!nodes.size)return h('div',{className:'diagram-fallback',dir:'auto'},'Unsupported Mermaid syntax. Edit the source to use flowchart TD or indented mindmap.');
@@ -155,30 +161,34 @@ function diagramSvg(source){
   let canvas=null,ctx=null;
   try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font='600 14px sans-serif'}catch(_){}
   const maxTextWidth=184,measure=s=>ctx?ctx.measureText(s).width:s.length*7.5;
-  const wrapLine=text=>{
+  const wrapLine=(text,max=maxTextWidth)=>{
     const result=[];
     for(const original of String(text).split('\n')){
       const words=original.split(/\s+/).filter(Boolean);
       if(!words.length){result.push('');continue}
       let line='';
       for(const word of words){
-        if(measure(word)>maxTextWidth){
+        if(measure(word)>max){
           if(line){result.push(line);line=''}
           let part='';
-          for(const ch of word){if(part&&measure(part+ch)>maxTextWidth){result.push(part);part=ch}else part+=ch}
+          for(const ch of word){if(part&&measure(part+ch)>max){result.push(part);part=ch}else part+=ch}
           line=part;continue;
         }
         const next=line?line+' '+word:word;
-        if(line&&measure(next)>maxTextWidth){result.push(line);line=word}else line=next;
+        if(line&&measure(next)>max){result.push(line);line=word}else line=next;
       }
       if(line)result.push(line);
     }
     return result;
   };
-  const nw=220,pad=20,gx=24,gy=48,prepared=new Map();
+  const nw=220,pad=20,gx=24,gy=edges.some(e=>e[2])?72:48,prepared=new Map();
   for(const n of list){
-    const linesOut=n.label.split('\n').flatMap(wrapLine),lineHeight=18;
-    const height=Math.max(n.shape==='diamond'?112:76,linesOut.length*lineHeight+30);
+    const diamond=n.shape==='diamond',lineHeight=18;
+    const linesOut=diamond?wrapLine(n.label,130):wrapLine(n.label);
+    // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
+    const height=diamond
+      ?Math.max(112,Math.ceil((linesOut.length*lineHeight+8)/(1-(Math.max(...linesOut.map(measure))+12)/nw)))
+      :Math.max(76,linesOut.length*lineHeight+30);
     prepared.set(n.id,{lines:linesOut,height});
   }
   const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
@@ -202,15 +212,24 @@ function diagramSvg(source){
     const oi=outgoing.get(a).indexOf(b),ii=incoming.get(b).indexOf(a);
     outIndex.set(a+'\\u0000'+b,oi);inIndex.set(a+'\\u0000'+b,ii);
   }
-  for(const [a,b] of edges){
+  // Distance from a node's top or bottom to its outline at x: zero for boxes, sloped for diamonds.
+  const inset=(id,p,x)=>nodes.get(id).shape==='diamond'?Math.abs(x-p.x-nw/2)/(nw/2)*p.h/2:0;
+  const edgeLabels=[];
+  for(const [a,b,label] of edges){
     const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
     const oi=outIndex.get(a+'\\u0000'+b)||0,ii=inIndex.get(a+'\\u0000'+b)||0;
     const oc=Math.max(1,outgoing.get(a).length),ic=Math.max(1,incoming.get(b).length);
-    const x1=p.x+nw*(0.25+0.5*(oi+1)/(oc+1)),y1=p.y+p.h;
-    const x2=q.x+nw*(0.25+0.5*(ii+1)/(ic+1)),y2=q.y;
-    const mid=y1+Math.max(12,(y2-y1)/2);
+    const x1=p.x+nw*(0.25+0.5*(oi+1)/(oc+1)),y1=p.y+p.h-inset(a,p,x1);
+    const x2=q.x+nw*(0.25+0.5*(ii+1)/(ic+1)),y2=q.y+inset(b,q,x2);
+    const mid=p.y+p.h+Math.max(12,(q.y-p.y-p.h)/2);
     root.append(svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':'url(#diagram-arrow)'}));
+    if(label){
+      // ponytail: one unwrapped line above the target; long labels on merging edges can overlap, then wrap or offset.
+      const t=svg('text',{x:x2,y:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction:/^[^A-Za-zÀ-ɏ]*[\u0600-\u06FF]/.test(label)?'rtl':'ltr'});
+      t.textContent=label;edgeLabels.push(t);
+    }
   }
+  root.append(...edgeLabels); // after all paths, so no line crosses a label
 
   const arabic=/[\u0600-\u06FF]/,labelCounts=new Map();
   for(const n of list){const key=n.label.trim().toLocaleLowerCase();labelCounts.set(key,(labelCounts.get(key)||0)+1)}
