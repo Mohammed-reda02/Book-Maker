@@ -339,7 +339,7 @@ function boot(){
     render();
     if(location.hash.startsWith('#b='))openShared(location.hash.slice(3));
     if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
-      navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(e=>console.warn('Service worker registration failed:', e));
       navigator.storage?.persist?.().catch(()=>{});
     }
   }).catch(e=>{console.warn(e);render()});

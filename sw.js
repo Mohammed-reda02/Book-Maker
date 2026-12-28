@@ -1,11 +1,11 @@
 // Book Maker v2 - offline shell.
 // The cache name carries the version: a new release gets a new name, and every older cache is deleted
 // on activate so a stale file can never be served after an update. Books live in IndexedDB, never here.
-const CACHE = 'book-maker-v3-9';
+const CACHE = 'book-maker-v3-10';
 const FILES = ['./', 'index.html',
   'styles-base.css', 'styles-editor.css', 'styles-reader.css','fonts/inter.woff2','fonts/cairo.woff2','fonts/adlam.woff2',
   'data.js', 'app-core.js', 'app-library.js', 'app-editor.js', 'app-reader.js', 'app-io.js',
-  'manifest.webmanifest'];
+  'manifest.webmanifest', '1798483448788.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
