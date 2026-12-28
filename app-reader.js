@@ -51,11 +51,11 @@ function markList(){
 }
 function readerBlock(b){
   const on=!!bk.marks?.includes(b.id);
-  return h('div',{className:'block read','data-id':b.id},blockBody(b),btn(on?'★':'☆',()=>{
+  return h('div',{className:'block read','data-id':b.id},btn(on?'★':'☆',()=>{
     snap(t(on?'delMark':'addMark'));
     bk.marks=on?bk.marks.filter(x=>x!==b.id):[...(bk.marks||[]),b.id];touch();
     const y=scrollY;render();scrollTo(0,y);
-  },{className:'mark','aria-label':t(on?'delMark':'addMark'),'aria-pressed':String(on)}));
+  },{className:'mark','aria-label':t(on?'delMark':'addMark'),'aria-pressed':String(on)}),blockBody(b));
 }
 function hasToc(b){return b.chapters.length>1||b.chapters.some(c=>c.blocks.some(k=>k.type==='heading'&&(k.level||1)<3))}
 
