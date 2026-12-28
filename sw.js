@@ -5,7 +5,7 @@ const CACHE = 'book-maker-v3-10';
 const FILES = ['./', 'index.html',
   'styles-base.css', 'styles-editor.css', 'styles-reader.css','fonts/inter.woff2','fonts/cairo.woff2','fonts/adlam.woff2',
   'data.js', 'app-core.js', 'app-library.js', 'app-editor.js', 'app-reader.js', 'app-io.js',
-  'manifest.webmanifest', '1798483448788.png'];
+  'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', '1798483448788.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
