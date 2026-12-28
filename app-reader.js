@@ -31,7 +31,7 @@ const positions=()=>{try{return JSON.parse(pref('bm2-pos'))||{}}catch{return {}}
 function savePosition(){
   if(view!=='reader'||!bk)return;
   const top=$('header').offsetHeight;
-  const el=$('article [data-id]').find(x=>x.getBoundingClientRect().bottom>top+8);
+  const el=$$('article [data-id]').find(x=>x.getBoundingClientRect().bottom>top+8);
   const offset=el?Math.round(el.getBoundingClientRect().top-top):0;
   try{
     localStorage.setItem('bm2-pos',JSON.stringify({
