@@ -9,13 +9,19 @@ const isRtl=x=>ARABIC.test(x.match(/[A-Za-zÀ-ɏ\u0590-\u08FF]/)?.[0]||'');
 function rich(x,rtl=isRtl(x)){
   return rtl?x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):x;
 }
-const TERM=/(\*\*[^*]+\*\*|„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
+const TERM=/(„[^“”]+[“”]|\\([A-Za-zÀ-ɏ][^()\\u0600-\\u06FF]*\\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
-const FORMULA=new RegExp(`(${W}(?: ${W})*(?: \\+ ${W}(?: ${W})*)+)`); // spaces required, so there is one way to match
-function inline(x,rtl=isRtl(x)){
+const FORMULA=new RegExp(`(${W}(?: ${W})*(?: \\\\+ ${W}(?: ${W})*)+)`);
+const MARKED=/(\\*\\*[^*\\n]+?\\*\\*|(?<!\\*)\\*[^*\\n]+?\\*(?!\\*))/g;
+function inlineRest(x,rtl){
   return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
     ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>h('span',{className:'c'+n%6},w.trim())))]
-    :f.split(TERM).map((part,j)=>j%2?h('bdi',{className:'term'},part.replace(/^\*\*|\*\*$/g,'')):rich(part,rtl)));
+    :f.split(TERM).map((part,j)=>j%2?h('bdi',{className:'term'},part):rich(part,rtl)));
+}
+function inline(x,rtl=isRtl(x)){
+  let shade=0;
+  const highlighted=part=>h('bdi',{className:'term hl-'+(shade++%6),dir:'auto'},part.replace(/^\\*\\*?|\\*\\*?$/g,''));
+  return x.split(MARKED).flatMap((part,i)=>i%2?highlighted(part):inlineRest(part,rtl));
 }
 /* labelled boxes: kind, icon, words that start them */
 const KINDS=[['rule','info','القاعدة|قاعدة|grammatikregel|regel'],['explain','bulb','الشرح|شرح|erklärung|الفكرة|تعريف'],['tip','spark','merktipp|shortcut|tipp|tip|الخلاصة|خلاصة|summary'],
@@ -37,12 +43,12 @@ function callout(text,cont){ // cont: kind of a box that was split over two page
   const lines=text.split('\n'), m=lines[0].match(LABEL);
   if(!m)return h('div',{className:'card'+(cont?' k-'+cont:'')},rows(lines,(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
   const [kind,mark]=kindOf(m[1]);
-  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:'auto'},icon(mark),rich(m[1])),
+  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:'auto'},icon(mark),inline('**'+m[1]+'**')),
     rows([m[2],...lines.slice(1)].filter((x,i)=>x||i),(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
 }
 function paragraph(text){
   if(LABEL.test(text))return callout(text);
-  if(/[:：]$/.test(text)&&text.length<50)return h('p',{dir:'auto',className:'sub'},'▸ ',rich(text));
+  if(/[:：]$/.test(text)&&text.length<50)return h('p',{dir:'auto',className:'sub'},'▸ ',inline(text));
   return h('p',{dir:'auto'},line(text));
 }
 /* "Deutsch – عربي" titles go on two lines */
@@ -52,8 +58,8 @@ function title(text){
 }
 /* "Label: rest" shows the label in bold */
 function line(x){
-  const m=x.match(/^([^:：.!?؟]{2,28}[:：])\s+(.+)$/);
-  return m?[h('b',{},rich(m[1])),' ',h('bdi',{},inline(m[2]))]:inline(x);
+  const m=x.match(/^((?:\*\*)?[^:：.!?؟]{2,28}[:：](?:\*\*)?)\s+(.+)$/);
+  return m?[h('b',{},inline(m[1])),' ',h('bdi',{},inline(m[2]))]:inline(x);
 }
 /* A section is a heading plus what follows it. The colour lives on the heading, or on the chapter
    for the part before any heading. A box starts at a main heading; sub-headings stay inside it. */
@@ -238,7 +244,7 @@ function blockBody(b){
     case 'list':if(lines.every(x=>/^[A-Da-d][.)]\s/.test(x)))return h('ul',{className:'options'},lines.map(x=>h('li',{},h('b',{},x[0].toUpperCase()),h('span',{dir:'auto'},inline(x.slice(2).trim())))));
       return h('ul',{dir:'auto'},rows(lines,(kids,cls)=>h('li',{dir:'auto',className:cls},kids)));
     case 'table':return h('div',{className:'tbl'},h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:'auto'},inline(c.trim()))))))));
-    case 'quote':return h('blockquote',{dir:'auto'},rich(b.text||t('quote')));
+    case 'quote':return h('blockquote',{dir:'auto'},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
     case 'diagram':return diagramSvg(b.text);
