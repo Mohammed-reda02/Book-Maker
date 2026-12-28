@@ -1,0 +1,307 @@
+'use strict';
+/* Book Maker v2 - core: DOM helpers, state, saving, migration, routing, the rail and the bottom bar. */
+
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const WIDE=matchMedia('(min-width:900px)');
+
+/* Text always goes in as a text node, never as HTML. */
+function h(tag,props={},...kids){
+  const el=document.createElement(tag);
+  for(const [k,v] of Object.entries(props)){
+    if(v===false||v==null)continue;
+    if(k.startsWith('on'))el.addEventListener(k.slice(2),v);
+    else if(k in el&&k!=='list')el[k]=v; else el.setAttribute(k,v);
+  }
+  el.append(...kids.flat(3).filter(x=>x!=null&&x!==false));
+  return el;
+}
+const btn=(label,onclick,props={})=>h('button',{type:'button',onclick,...props},label);
+const head=(title,...actions)=>h('div',{className:'head'},h('h1',{dir:'auto'},title),h('div',{className:'row'},actions));
+function icon(name,extra=''){
+  const box=document.createElement('template'); // constant markup only, never user text
+  box.innerHTML=`<svg class="ic ${extra}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]||''}"/></svg>`;
+  return box.content.firstChild;
+}
+
+/* ---------------- state ---------------- */
+let books=[], bk=null, ch=null, view='library', sel=null, draft=null, fresh=null;
+let tab='all', tag='', readMode='reader', jump=null, migratedFrom='';
+let dirty=false, state='sSaved', stored=0, edits=0, db=null, saving=false, locked=false, saveTimer, toastTimer;
+const searchState={q:'',noMarks:false};
+const pref=(key,value)=>{try{if(value===undefined)return localStorage.getItem(key);localStorage.setItem(key,value)}catch{}return null};
+
+const legacyPref=k=>{try{return localStorage.getItem('bm2-'+k)||localStorage.getItem('bm-'+k)}catch{return null}};
+const look={
+  mode:['light','dark'].includes(legacyPref('mode'))?legacyPref('mode'):(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')
+};
+let mini=pref('bm2-mini')==='1';
+function applyLook(){
+  const root=document.documentElement;
+  root.dataset.mode=look.mode; root.lang=lang; root.dir=lang==='ar'?'rtl':'ltr';
+  const meta=$('meta[name=theme-color]');
+  if(meta)meta.content=getComputedStyle(root).getPropertyValue('--g1').trim()||'#f8f5ee';
+}
+/* A theme change grows as a circle from the button that was pressed.
+   Browsers without view transitions, and readers who asked for less motion, just switch. */
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setLook(key,value,origin){
+  const apply=()=>{look[key]=value;pref(LS[key],value);render()};
+  if(key!=='mode'||!document.startViewTransition||calm())return apply();
+  const r=origin?.getBoundingClientRect?.();
+  const x=r?r.left+r.width/2:innerWidth/2, y=r?r.top+r.height/2:innerHeight/2;
+  const reach=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  const flip=document.startViewTransition(apply);
+  flip.ready.then(()=>{
+    document.documentElement.animate(
+      {clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${reach}px at ${x}px ${y}px)`]},
+      {duration:400,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'}).finished.catch(()=>{});
+  }).catch(()=>{});
+}
+
+function toast(msg){
+  const el=$('#toast'); clearTimeout(toastTimer);
+  el.replaceChildren(h('span',{},msg));
+  el.hidden=false; toastTimer=setTimeout(()=>el.hidden=true,2600);
+}
+
+/* ---------------- undo ----------------
+   A snapshot of the library is taken BEFORE a change, so undo never has to guess what to reverse.
+   The button is on screen on every view; it is dimmed when there is nothing to undo. */
+const undoStack=[];
+let undoChars=0;
+const UNDO_MAX=12, UNDO_BUDGET=6e6; // characters, so a library full of pictures cannot grow without bound
+function snap(label){
+  if(!books)return;
+  let state;
+  try{state=JSON.stringify(books)}catch{return}
+  undoStack.push({label,state,bk:bk?.id||'',ch:ch?.id||'',at:Date.now()});
+  undoChars+=state.length;
+  while(undoStack.length>1&&(undoStack.length>UNDO_MAX||undoChars>UNDO_BUDGET))undoChars-=undoStack.shift().state.length;
+  paintUndo();
+}
+function paintUndo(){
+  const el=$('#undo'); if(!el)return;
+  const last=undoStack.at(-1);
+  el.hidden=false;
+  el.disabled=!last;
+  el.textContent=t('undo');
+  el.title=last?t('undo')+': '+last.label:t('nothingToUndo');
+}
+function undo(){
+  const last=undoStack.pop(); if(!last)return;
+  undoChars-=last.state.length;
+  let restored=null;
+  try{restored=validateBooks(JSON.parse(last.state))}catch{}
+  if(!restored){paintUndo();return}
+  books=restored;
+  bk=books.find(b=>b.id===last.bk)||books[0]||null;
+  ch=(bk&&bk.chapters.find(c=>c.id===last.ch))||(bk&&bk.chapters[0])||null;
+  sel=null; draft=null; fresh=null;
+  if(!bk)view='library';
+  touch(); render();
+  toast(t('undone')+(last.label?' · '+last.label:''));
+}
+
+/* ---------------- saving ----------------
+   v2 writes only to its own database. The old app's record is read once and never touched,
+   so the live site still opens with every book if he ever wants to go back. */
+function status(next){state=next;const el=$('#save');if(!el)return;el.textContent=t(state);el.className=state==='sError'?'danger':''}
+function touch(){
+  if(bk&&(view==='editor'||view==='cover'))bk.updated=Date.now();
+  dirty=true; edits++; if(locked)return;
+  status('sSaving'); clearTimeout(saveTimer); saveTimer=setTimeout(save,400);
+}
+function save(){
+  clearTimeout(saveTimer);
+  if(!dirty||saving||locked)return;
+  if(!db){status('sError');return toast(t('saveFail'))}
+  saving=true; const at=edits;
+  const fail=key=>{saving=false;status('sError');toast(t(key))};
+  try{
+    const tx=db.transaction('kv','readwrite'), store=tx.objectStore('kv'), get=store.get(DB.key);
+    let conflict=false;
+    get.onsuccess=()=>{ // one transaction, so another tab cannot slip in between check and write
+      if((get.result?.rev||0)!==stored){conflict=true;return}
+      store.put({rev:stored+1,books},DB.key);
+    };
+    tx.oncomplete=()=>{
+      saving=false;
+      if(conflict){locked=true;return fail('saveConflict')}
+      stored++;
+      if(edits===at){dirty=false;status('sSaved')}else save();
+    };
+    tx.onabort=()=>fail('saveFail');
+  }catch{fail('saveFail')}
+}
+function saveNow(){if(dirty)save()}
+
+/* One-time carry-over of the old app's library. */
+async function readLegacy(){
+  const found=[];
+  const fromDb=await idbPeek(LEGACY.db,LEGACY.key);
+  const a=fromDb&&asBooks(fromDb);
+  if(a)found.push(a);
+  if(!found.length){
+    for(const key of LEGACY_LS){
+      const raw=pref(key); if(!raw)continue;
+      const b=asBooks(raw); if(b){found.push(b);break}
+    }
+  }
+  if(!found.length)return null;
+  return validateBooks(found[0]);
+}
+
+async function loadLibrary(){
+  try{db=await idbOpen(DB.name,1)}catch(e){console.warn(e)}
+  let rec=null;
+  if(db){try{rec=await idbReq(db.transaction('kv').objectStore('kv').get(DB.key))}catch(e){console.warn(e)}}
+  if(rec&&Array.isArray(rec.books)){
+    const ok=validateBooks(rec.books);
+    if(ok){books=ok;stored=rec.rev||0;return}
+  }
+  if(!db){locked=true;status('sError');return}
+  if(pref(LS.migrated)==='1'){books=sampleBooks();return}
+  const legacy=await readLegacy();
+  if(legacy){
+    books=legacy; migratedFrom='legacy'; stored=0; dirty=true; saveNow();
+    pref(LS.migrated,'1');
+    setTimeout(()=>toast(t('migrated')),600);
+  }else{
+    books=sampleBooks(); stored=0; dirty=true; saveNow(); pref(LS.migrated,'1');
+  }
+  if(!books.length)books=sampleBooks();
+}
+
+/* ---------------- the rail: four items, nothing else ---------------- */
+let sideLang=null;
+function drawer(open){
+  document.body.classList.toggle('drawer',open);
+  $('#menuBtn').setAttribute('aria-expanded',String(open));
+  if(open)$('#side .srow')?.focus();
+}
+function showLibrary(nextTab='all',nextTag=''){
+  tab=nextTab; tag=nextTag; searchState.q=''; drawer(false);
+  view==='library'?render():go('library');
+}
+function buildSide(){
+  const row=(ic,label,onclick,key)=>btn([icon(ic),h('span',{className:'lbl'},label)],onclick,{className:'srow','data-key':key||''});
+  $('#side').replaceChildren(
+    h('div',{className:'brand'},h('span',{className:'mk'},icon('books')),h('div',{},h('b',{},'Book Maker'),h('small',{},t('tagline'))),
+      btn(icon('fold'),()=>{mini=!mini;pref('bm2-mini',mini?'1':'0');render()},{id:'fold','aria-label':t('menu')})),
+    h('div',{className:'stitle'},t('library')),
+    row('books',t('library'),()=>showLibrary('all'),'library'),
+    row('plus',t('newBook'),()=>{drawer(false);newBook()},'new'),
+    row('down',t('importFile'),()=>{drawer(false);pickProject()},'import'),
+    row('gear',t('settings'),()=>{drawer(false);openSettings()},'settings'),
+    h('p',{className:'note'},t('session')));
+}
+function buildNav(){
+  const item=(ic,label,action,key)=>btn([h('i',{},icon(ic)),h('span',{},label)],action,{'data-key':key});
+  $('#nav').replaceChildren(
+    item('books',t('library'),()=>showLibrary('all'),'library'),
+    item('plus',t('newBook'),newBook,'new'),
+    item('down',t('importFile'),pickProject,'import'),
+    item('gear',t('settings'),()=>drawer(true),'settings'));
+}
+function updateChrome(){
+  for(const el of $$('#side [data-key],#nav [data-key]')){
+    const key=el.dataset.key, on=(key==='library'&&view==='library')||(key==='settings'&&$('#dlg').open);
+    on?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current');
+  }
+  $('#nav').hidden=view!=='library';
+  document.body.classList.toggle('mini',mini);
+}
+
+/* settings: the only place the old sidebar's extras went */
+function openSettings(){
+  const dlg=$('#dlg'); dlg.className='bottom';
+  const seg=(key,opts)=>h('div',{className:'row seg'},opts.map(([v,label])=>btn(label,()=>setLook(key,v),{'aria-pressed':String(look[key]===v)})));
+  const night=btn(t('night'),e=>setLook('mode',look.mode==='dark'?'light':'dark',e.currentTarget),{role:'switch','aria-checked':String(look.mode==='dark')},
+    h('span',{className:'lbl'},look.mode==='dark'?'✓':''),h('span',{className:'switch'}));
+  dlg.replaceChildren(h('div',{className:'fields'},
+    h('h3',{},t('settings')),
+    night,
+    btn(t('language'),()=>{lang=lang==='ar'?'en':'ar';pref(LS.lang,lang);sideLang=null;dlg.close();render()}),
+    h('hr',{style:'border:0;border-top:1px solid var(--line);margin:0'}),
+    btn(t('exportAll'),()=>{dlg.close();exportBooks(books,'book-maker-library')}),
+    btn(t('importFile'),()=>{dlg.close();pickProject()}),
+    h('p',{className:'muted'},t('session')),
+    btn(t('close'),()=>dlg.close(),{className:'primary'})));
+  dlg.showModal();
+}
+
+/* ---------------- routing and render ---------------- */
+function track(){
+  const cur=history.state, key=[view,view==='library'?'':bk?.id,view==='library'?'':ch?.id].join('|');
+  if(cur?.key===key)return;
+  if(view==='library'&&cur?.n>0)return history.go(-cur.n);
+  const state={key,view,b:bk?.id,c:ch?.id,n:cur?cur.n:0};
+  if(!cur||cur.view===view)history.replaceState(state,'');else history.pushState({...state,n:cur.n+1},'');
+}
+function go(v){
+  if(!bk&&books.length){bk=books[0];ch=bk.chapters[0]}
+  if(v==='reader'&&bk)return openReader();
+  if(v!=='cover')fresh=null;
+  view=bk?v:'library'; sel=null; draft=null;
+  render(); scrollTo(0,0);
+}
+function render(){
+  if(!bk&&books.length){bk=books[0];ch=bk.chapters[0]}
+  if(!bk){view='library'}
+  applyLook();
+  status(state);
+  track();
+  const home=view==='library';
+  document.body.classList.toggle('home',home);
+  $('#brand').replaceChildren(...(home
+    ?[h('h1',{},t('myBooks')),h('small',{},t('tagline'))]
+    :[btn((lang==='ar'?'→ ':'← ')+t('back'),()=>history.state?.n>0?history.back():go('library'))]));
+  if(sideLang!==lang){sideLang=lang;buildSide();buildNav();$('#menuBtn').replaceChildren(icon('menu'));$('#menuBtn').setAttribute('aria-label',t('menu'))}
+  const main=$('#main'), key=view+'|'+(bk?.id||'');
+  main.replaceChildren(...(views[view]||views.library)());
+  main.classList.toggle('reader',view==='reader');
+  if(view==='reader')applySizes();
+  if(main.dataset.key!==key){main.dataset.key=key;main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter')}
+  updateChrome();
+  paintUndo();
+}
+addEventListener('popstate',e=>{
+  const state=e.state; if(!state)return;
+  const b=books.find(x=>x.id===state.b), next=(b||state.view==='library')?state.view:'library';
+  if($('#dlg').open)$('#dlg').close();
+  if(b){bk=b;ch=b.chapters.find(c=>c.id===state.c)||b.chapters[0]}
+  view=next; sel=null; draft=null; fresh=null;
+  render(); scrollTo(0,0);
+});
+$('#menuBtn').addEventListener('click',()=>drawer(true));
+$('#scrim').addEventListener('click',()=>drawer(false));
+addEventListener('keydown',e=>{
+  if(e.key==='Escape')drawer(false);
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!$('#dlg').open&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'')){e.preventDefault();undo()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#dlg').open&&view==='library'){e.preventDefault();$('#q')?.focus()}
+});
+WIDE.addEventListener('change',()=>{if(matchMedia('print').matches)return;drawer(false);render()});
+addEventListener('beforeunload',e=>{if(dirty){saveNow();e.preventDefault()}});
+addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
+
+/* A tap outside a menu or sheet closes it. Forms stay open so typed text is not lost. */
+$('#dlg').addEventListener('close',()=>updateChrome());
+$('#dlg').addEventListener('click',e=>{
+  const dlg=e.currentTarget; if(e.target!==dlg)return;
+  const r=dlg.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
+});
+
+/* ---------------- start ---------------- */
+function boot(){
+  loadLibrary().then(()=>{
+    render();
+    if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+      navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
+      navigator.storage?.persist?.().catch(()=>{});
+    }
+  }).catch(e=>{console.warn(e);render()});
+}
+$('#undo').addEventListener('click',undo);
+addEventListener('DOMContentLoaded',boot);

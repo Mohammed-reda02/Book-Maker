@@ -1,0 +1,183 @@
+'use strict';
+/* Book Maker v2 - input and output: import text or a project file, export, print and PDF. */
+
+async function exportBooks(list,name){
+  const data=projectJson(list), filename=(name.replace(/[^\p{L}\p{M}\p{N} _-]/gu,'').trim()||'book')+'.json';
+  if(new Blob([data]).size>MAX_PROJECT)return toast(t('tooBig50')); // never write a file we would refuse to import
+  try{
+    const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+    h('a',{href:url,download:filename}).click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast(t('exported'));
+  }catch(e){console.warn(e);toast(t('exportFail'))}
+}
+function pickProject(){$('#projectFile').click()}
+/* Import only ever adds books; it never replaces the ones already there. */
+function importProject(input){
+  const f=input.files[0]; input.value=''; if(!f)return;
+  if(f.size>MAX_PROJECT)return toast(t('tooBig50'));
+  f.text().then(raw=>{
+    const added=parseProject(raw);
+    snap(t('importFile'));
+    books.unshift(...added); touch(); view='library'; render(); toast(t('imported')+num(added.length));
+  }).catch(e=>{console.warn(e);toast(t('badFile'))});
+}
+
+/* ---------------- adding content: pasted text, Markdown or JSON ---------------- */
+const isJson=raw=>raw.trim().startsWith('{');
+const readContent=(raw,split)=>isJson(raw)?parseImport(raw):autoFormat(raw,split);
+
+/* Returns blocks, or throws a message the user can act on. Input is untrusted. */
+function parseImport(raw){
+  let data; try{data=JSON.parse(raw)}catch(e){throw new Error(t('badJson')+e.message)}
+  if(!data||!Array.isArray(data.content)||!data.content.length)throw new Error(t('badShape'));
+  return data.content.map((it,i)=>{
+    if(it?.type==='subheading')it={...it,type:'heading',level:2};
+    if(typeof it==='string')return block('paragraph',it);
+    const fail=()=>{throw new Error(t('badItem')+(i+1))};
+    if(!it||!['heading','paragraph','card','quote','list','table'].includes(it.type))fail();
+    let text=it.text;
+    if(it.type==='list'&&Array.isArray(it.items))text=it.items.join('\n');
+    if(it.type==='table'&&Array.isArray(it.rows))text=it.rows.map(r=>Array.isArray(r)?r.join(' | '):fail()).join('\n');
+    if(typeof text!=='string')fail();
+    const made=block(it.type,text);
+    if(it.type==='heading'&&[1,2,3].includes(it.level))made.level=it.level;
+    return made;
+  });
+}
+
+function importDialog(){
+  const dlg=$('#dlg'); dlg.className=''; let parsed=null;
+  const out=h('div',{'aria-live':'polite'});
+  const reset=()=>{parsed=null;ok.disabled=true;out.replaceChildren()};
+  const area=h('textarea',{dir:'auto',style:'min-height:160px',oninput:reset,'aria-label':t('addContent')});
+  const note=h('p',{className:'muted'},t('textHint'));
+  const file=h('input',{type:'file',accept:'.md,.markdown,.txt,.json,text/markdown,text/plain,application/json',onchange:e=>{
+    const f=e.target.files[0]; if(!f)return;
+    if(f.size>5e6)return toast(t('tooBig'));
+    f.text().then(x=>{area.value=x;reset();check.click()}).catch(()=>toast(t('badFile')));
+  }});
+  const target=h('select',{},bk.chapters.map(c=>h('option',{value:c.id,selected:c===ch},c.title||t('chapter'))),h('option',{value:''},'＋ '+t('newChapter')));
+  const split=h('input',{type:'checkbox',id:'split',onchange:reset});
+  const ok=btn(t('add'),()=>{
+    let dest=bk.chapters.find(c=>c.id===target.value);
+    if(!dest){let name=t('newChapter');try{if(isJson(area.value)){const n=JSON.parse(area.value).title;if(typeof n==='string')name=n}}catch{}dest=chapter(name)}
+    snap(t('addContent'));
+    if(!bk.chapters.includes(dest))bk.chapters.push(dest);
+    let into=dest, first=null;
+    for(const b of parsed){
+      if(b.type!=='chapter'){into.blocks.push(b);first??=into;continue}
+      if(!into.blocks.length){into.title=b.text}else{into=chapter(b.text);bk.chapters.push(into)}
+    }
+    ch=first||into; touch(); dlg.close(); render(); toast(t('added'));
+  },{className:'primary',disabled:true});
+  const check=btn(t('preview'),()=>{
+    try{
+      parsed=readContent(area.value,split.checked); ok.disabled=false;
+      out.replaceChildren(h('div',{className:'page',style:'min-height:0;padding:12px;max-height:220px;overflow:auto'},
+        parsed.map(b=>h('div',{className:'block'},b.type==='chapter'?h('h2',{dir:'auto'},b.text):blockBody(b)))));
+    }catch(e){reset();out.replaceChildren(h('p',{className:'danger'},e.message))}
+  });
+  dlg.replaceChildren(h('form',{method:'dialog'},note,h('label',{},t('chooseFile'),file),area,
+    h('label',{style:'display:flex;gap:8px;align-items:center;font-weight:400'},split,t('splitChapters')),
+    out,h('label',{},t('addTo'),target),
+    h('div',{className:'row'},check,ok,btn(t('cancel'),()=>dlg.close()))));
+  dlg.showModal();
+}
+$('#projectFile')?.addEventListener('change',e=>importProject(e.target));
+
+/* Turns pasted text into blocks by the shape of its lines. No AI: the words are kept,
+   only markers like "- " or "#" are dropped. The preview and the editor are the fix for a wrong guess. */
+function autoFormat(raw,split=false){
+  if(!raw.trim())throw new Error(t('nothing'));
+  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').replace(/^(\s*)\*\*([^*\n]+[:：])\*\*/gm,'$1$2').split('\n').map(x=>x.trim())
+    .flatMap(x=>/(?:^|\s)A[.)]\s.*\sB[.)]\s/.test(x)?x.split(/\s+(?=[A-D][.)]\s)/):[x]);
+  const md=lines.some(x=>/^#{1,6}\s/.test(x)); // headings are marked, so don't guess them
+  const OPTION=/^[A-Da-d][.)]\s+/;
+  const BULLET=/^(?:[-•*▪●◦–]\s*(?=\D)|[\d٠-٩]{1,2}\s*[.)\-]\s+)/;
+  const CHAPTER=/^(?:#\s+|(?:الفصل|الباب)\s+(?:ال\S+|[\d٠-٩]+)|(?:chapter|kapitel)\s+\d+)/i;
+  const BOX=/^(?:grammatikregel|erklärung|merktipp|shortcut|regel|hinweis|tipp|القاعدة|الفكرة|ملاحظة|ملحوظة|تنبيه|تحذير|مهم|هام|الخلاصة|خلاصة|تعريف|note|important|warning|tip|summary)(?:\s*[/(][^:：]{0,40})?\s*[:：]/i;
+  const short=x=>!!x&&x.length<=60&&x.split(/\s+/).length<=9&&!/[.!?؟،,؛;]$/.test(x);
+  const cells=x=>x.includes('|')||x.includes('\t');
+  const out=[]; let under=false, gap=true, last=null; // under: inside a headed section; last: block that may still grow
+  const push=(type,text)=>{const b=block(type,text);out.push(b);last=b;return b};
+  const heading=(x,level)=>{const b=push('heading',x.replace(/^#+\s*|\*\*/g,'').replace(/\s*[:：]$/,''));b.rank=x.match(/^#*/)[0].length;if(level)b.level=level;under=true;last=null};
+  for(let i=0;i<lines.length;i++){
+    const x=lines[i], next=lines.slice(i+1).find(Boolean);
+    if(!x){gap=true;last=null;continue}
+    if(/^(?:-{3,}|\*{3,}|_{3,})$/.test(x))continue;
+    if(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x))heading(x,1);
+    else if(/^#{2,}\s/.test(x))heading(x);
+    else if(cells(x)&&(last?.type==='table'||cells(lines[i+1]||''))){
+      if(/^[|\s:\-]+$/.test(x))continue; // markdown divider row
+      const row=x.replace(/^\||\|$/g,'').split(/[|\t]/).map(c=>c.trim()).join(' | ');
+      last?.type==='table'?last.text+='\n'+row:push('table',row);
+    }
+    else if(BOX.test(x)){push('card',x);if(!/[:：]$/.test(x)||BULLET.test(next||''))last=null;else{gap=false;continue}}
+    else if(/^[>«]/.test(x))push('quote',x.replace(/^>\s*/,''));
+    else if(OPTION.test(x))out.at(-1)?.type==='list'?(last=out.at(-1)).text+='\n'+x:push('list',x);
+    else if(/^[\d٠-٩]{1,2}[.)]\s/.test(x)&&next&&OPTION.test(next))heading(x,3); // quiz question
+    else if(BULLET.test(x)){
+      const item=x.replace(BULLET,'');
+      if(!md&&last?.type!=='list'&&/^[\d٠-٩]/.test(x)&&short(item)&&next&&!BULLET.test(next))heading(x);
+      else out.at(-1)?.type==='list'?(last=out.at(-1)).text+='\n'+item:push('list',item);
+    }
+    else if(md&&gap&&next&&(/^(?:aufgabe|frage|exercise)\s*\d/i.test(x)||(short(x)&&!/[:：]$/.test(x)&&next.length>60)))heading(x);
+    else if(!md&&short(x)&&next&&(gap||/[:：]$/.test(x)||(!last&&out.at(-1)?.type==='heading'&&(!short(next)||BULLET.test(next)))||(last?.type==='card'&&/[.!?؟]$/.test(last.text))))heading(x);
+    else if(!md&&under&&short(x)&&(last?.type==='list'||(short(lines[i+1]||'')&&!gap)))last?.type==='list'?last.text+='\n'+x:push('list',x);
+    else{
+      const type=under&&!(/[:：]$/.test(x)&&BULLET.test(next||''))?'card':'paragraph';
+      if(last?.type===type&&!gap&&!/[.!?؟:]$/.test(last.text)&&last.text.length>=40)last.text+=' '+x;
+      else if(type==='card'&&(last?.type==='card'||(under&&out.at(-1)?.type==='card'&&gap&&!BOX.test(out.at(-1).text)))){last=out.at(-1);last.text+=(gap?'\n\n':'\n')+x}
+      else push(type,x);
+    }
+    gap=false;
+  }
+  setLevels(out,md);
+  if(split)for(const b of out)if(b.type==='heading'&&b.level===1){b.type='chapter';delete b.level}
+  // a wall of text with no line breaks: cut at sentence ends
+  return out.flatMap(b=>b.type==='paragraph'&&b.text.length>600?b.text.match(/[\s\S]{300,}?[.!?؟](?=\s)|[\s\S]+/g).map(x=>block('paragraph',x.trim())):[b]);
+}
+/* main → sub → small: from the # marks, or in plain text from headings that follow each other */
+function setLevels(out,md){
+  const heads=out.filter(b=>b.type==='heading');
+  const numbered=b=>/^[\d٠-٩]+[.)]\s/.test(b.text), byNumber=heads.some(b=>b.rank&&numbered(b));
+  const ranks=[...new Set(heads.map(b=>b.rank).filter(Boolean))].sort();
+  let main=false;
+  out.forEach((b,i)=>{
+    if(b.type!=='heading')return;
+    const prev=out[i-1];
+    if(!b.level){
+      if(md)b.level=!b.rank?2:byNumber?(i===0||numbered(b)?1:2):Math.min(ranks.indexOf(b.rank)+1,3);
+      else if(prev?.type==='heading')b.level=Math.min(prev.level+1,3);
+      else b.level=out[i+1]?.type==='heading'||!main?1:2;
+    }
+    if(!md&&b.level===1&&out[i+1]?.type==='heading')main=true;
+    delete b.rank;
+  });
+}
+
+/* ---------------- print and PDF ----------------
+   The sheets on screen are copied as they are, so paper matches the preview. */
+const FIT=.935; // Android often prints on Letter whatever @page asks for
+function buildPrint(){
+  const [w,l,wmm,lmm]=PAPER[setup.size];
+  const sheets=$$('#sheets>.sheet').map(x=>{const c=x.cloneNode(true);c.style.zoom=FIT;return c});
+  $('#print').replaceChildren(h('style',{},`@page{size:${setup.land?lmm+' '+wmm:wmm+' '+lmm};margin:0}`),...sheets);
+}
+function printBook(){
+  if(view!=='pages'){readMode='pages';go('pages')}
+  const started=Date.now();
+  const attempt=()=>{
+    const box=$('#sheets');
+    if(!box)return;
+    if(!box.dataset.done){
+      if(Date.now()-started>5000)return toast(t('pagesFail'));
+      return setTimeout(attempt,120); // the pages are still being laid out
+    }
+    buildPrint();
+    // wait for embedded images, otherwise they can print blank
+    Promise.all($$('#print img').map(i=>i.decode().catch(()=>{}))).then(()=>print());
+  };
+  setTimeout(attempt,120);
+}

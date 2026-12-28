@@ -1,0 +1,132 @@
+'use strict';
+/* Book Maker v2 - library: shelf, search, the per-book menu, and starting a new book. */
+
+const views={};
+
+/* A cover draws itself from the book's own fields and scales with its width. */
+function coverEl(c){
+  const img=c.mode==='image'&&c.src;
+  const art=h('div',{className:'art '+(img||c.pattern==='frame'?'':c.pattern)});
+  if(img)Object.assign(art.style,{backgroundImage:`url("${c.src}")`,backgroundPosition:`${c.x}% ${c.y}%`,transform:`scale(${c.zoom/100})`,transformOrigin:`${c.x}% ${c.y}%`});
+  const txt=h('div',{className:'txt '+(c.pattern==='frame'?'frame':''),dir:'auto'},
+    h('div',{className:'t'},c.title||t('untitled')),c.subtitle&&h('div',{className:'s'},c.subtitle),c.author&&h('div',{className:'a'},c.author));
+  const [title,sub,auth]=[txt.querySelector('.t'),txt.querySelector('.s'),txt.querySelector('.a')];
+  if(c.place!=='top')title.style.marginTop='auto';
+  if(c.place==='middle'){const last=sub||title;last.style.marginBottom='auto'}
+  if(auth&&c.place==='middle')auth.style.marginTop='0';
+  Object.assign(txt.style,{textAlign:c.align,color:c.ink,fontFamily:c.font==='classic'?'var(--classic)':'var(--display)',textShadow:img?'0 1px 8px #000a':'none'});
+  const el=h('div',{className:'cover'},art,txt); el.style.backgroundColor=c.color; return el;
+}
+
+function ago(ts){
+  if(!ts)return '';
+  const sec=(ts-Date.now())/1000, f=new Intl.RelativeTimeFormat(lang,{numeric:'auto'});
+  const [unit,size]=[['day',86400],['hour',3600],['minute',60]].find(([,n])=>Math.abs(sec)>=n)||['second',1];
+  return ' • '+f.format(unit==='second'?0:Math.round(sec/size),unit);
+}
+
+function bookTile(b){
+  const name=b.cover.title||t('untitled');
+  return h('div',{className:'slot'},
+    h('div',{className:'stand'},btn(coverEl(b.cover),()=>openBook(b),{className:'book','aria-label':name})),
+    h('div',{className:'name'},h('b',{},h('bdi',{},name)),btn('⋮',()=>bookMenu(b),{className:'dots3','aria-label':t('options')+': '+name})),
+    b.cover.author&&h('small',{dir:'auto'},b.cover.author),
+    h('small',{},ago(b.updated).replace(' • ','')));
+}
+
+/* Reading opens the reader at once. Contents and everything else live inside the reader's menu. */
+function openBook(b){
+  bk=b; ch=b.chapters[0]||chapter(t('chapter')+' 1'); sel=null; draft=null; fresh=null;
+  readMode='reader'; go('reader');
+}
+
+function bookMenu(b){
+  const dlg=$('#dlg'); dlg.className='menu';
+  const use=()=>{bk=b;ch=b.chapters[0]||chapter(t('chapter')+' 1')};
+  const row=(ic,label,action,extra='')=>btn([icon(ic),h('span',{className:'lbl'},label)],()=>{dlg.close();action()},{className:'srow '+extra});
+  dlg.replaceChildren(h('h3',{dir:'auto'},b.cover.title||t('untitled')),
+    row('play',t('read'),()=>{use();readMode='reader';go('reader')}),
+    row('text',t('edit'),()=>{use();go('editor')}),
+    row('palette',t('editCover'),()=>{use();go('cover')}),
+    h('hr',{}),
+    row('star',b.fav?t('delFav'):t('addFav'),()=>{snap(b.fav?t('delFav'):t('addFav'));b.fav=!b.fav;touch();render()}),
+    h('label',{style:'padding:8px 16px'},t('category'),h('select',{onchange:e=>{snap(t('category'));b.tag=e.target.value;touch();render()}},['',...TAGS].map(x=>h('option',{value:x,selected:(b.tag||'')===x},t(x||'noTag'))))),
+    h('hr',{}),
+    row('up',t('exportOne'),()=>exportBooks([b],b.cover.title||'book')),
+    row('trash',t('delBook'),()=>dropBook(b),'danger'),
+    row('x',t('close'),()=>{}));
+  dlg.showModal();
+}
+function dropBook(b){
+  const i=books.indexOf(b); if(i<0)return;
+  snap(t('delBook'));
+  books.splice(i,1); touch();
+  if(bk===b){bk=books[0]||null;ch=bk&&bk.chapters[0]}
+  render(); toast(t('bookDeleted'));
+}
+
+/* New book: a title-less book with one empty chapter, opened straight in the editor.
+   No cover form first - the cover is one button away when he wants it. */
+function newBook(){
+  snap(t('newBook'));
+  const b=freshBook();
+  books.unshift(b); bk=b; ch=b.chapters[0]; fresh=b; sel=null; draft=null;
+  view='editor'; render(); scrollTo(0,0); touch();
+  setTimeout(()=>{const el=$('#chapterTitle');if(el){el.focus();el.select?.()}},60);
+}
+
+views.library=()=>{
+  const list=books.filter(b=>(tab!=='fav'||b.fav)&&(!tag||b.tag===tag));
+  const chips=h('div',{className:'chips'},['','fav',...TAGS].map(x=>{
+    const on=x==='fav'?(tab==='fav'):(tab==='all'&&tag===x);
+    const label=x===''?t('all'):x==='fav'?'★ '+t('favourites'):t(x);
+    return btn(label,()=>{tab=x==='fav'?'fav':'all';tag=x==='fav'?'':x;render()},{'aria-pressed':String(on)});
+  }));
+  const shelf=list.length?h('div',{className:'shelf'},list.map(bookTile)):h('div',{className:'empty'},t(books.length?'noneHere':'noBooks'));
+  return [
+    searchBox(),
+    h('div',{id:'shelfArea'},chips,shelf)
+  ];
+};
+
+/* Search scans the books directly; no index to go stale. */
+const MARKS=/[\u064B-\u065F\u0670\u0640]/; // tashkeel and tatweel
+/* Returns [start,end) in the ORIGINAL text, so highlighting stays right when marks are skipped. */
+function findIn(text,query,noMarks){
+  const fold=str=>{let out='';const at=[];for(let i=0;i<str.length;i++){
+    if(noMarks&&MARKS.test(str[i]))continue;
+    for(const u of str[i].toLowerCase()){out+=u;for(let k=0;k<u.length;k++)at.push(i)}}
+    return {out,at}};
+  const hay=fold(text), needle=fold(query).out; if(!needle)return null;
+  const i=hay.out.indexOf(needle); if(i<0)return null;
+  let end=hay.at[i+needle.length-1]+1; while(noMarks&&end<text.length&&MARKS.test(text[end]))end++;
+  return [hay.at[i],end];
+}
+function searchBooks(query,noMarks){
+  const hits=[];
+  const add=(b,c,k,text)=>{if(!text)return;const m=findIn(text,query,noMarks);if(m)hits.push({b,c,k,text,m})};
+  for(const b of books){
+    for(const f of ['title','subtitle','author'])add(b,b.chapters[0],null,b.cover[f]);
+    for(const c of b.chapters){add(b,c,null,c.title);for(const k of c.blocks)add(b,c,k,k.text)}
+  }
+  return hits;
+}
+function searchBox(){
+  const out=h('div',{'aria-live':'polite'});
+  const run=()=>{
+    searchState.q=input.value; searchState.noMarks=box.checked;
+    const q=input.value.trim(); const area=$('#shelfArea'); if(area)area.hidden=!!q;
+    if(!q)return out.replaceChildren();
+    const hits=searchBooks(q,box.checked);
+    out.replaceChildren(h('p',{className:'muted'},hits.length?t('results')+num(hits.length):t('noResults')),
+      ...hits.slice(0,100).map(({b,c,k,text,m:[a,z]})=>btn([
+        h('small',{className:'muted'},h('bdi',{},b.cover.title||t('untitled')),' / ',h('bdi',{},c.title||t('chapter'))),
+        h('div',{dir:'auto'},(a>40?'…':'')+text.slice(Math.max(0,a-40),a),h('mark',{},text.slice(a,z)),text.slice(z,z+60)+(text.length>z+60?'…':''))],
+        ()=>{bk=b;ch=c;readMode='reader';view='reader';sel=null;draft=null;render();showBlock(k&&k.id)},{className:'hit'})));
+  };
+  const input=h('input',{type:'search',id:'q',value:searchState.q,dir:'auto',placeholder:t('search'),'aria-label':t('search'),oninput:run});
+  const box=h('input',{type:'checkbox',checked:searchState.noMarks,onchange:run});
+  queueMicrotask(run);
+  return h('div',{style:'margin-bottom:28px'},input,
+    h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},box,t('noMarksOpt')),out);
+}

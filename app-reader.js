@@ -1,0 +1,240 @@
+'use strict';
+/* Book Maker v2 - reader: one menu, four pixel sizes, bookmarks, contents and paper pages. */
+
+/* The four sizes the reader controls. Stored per device, applied the moment they change. */
+const SIZE_LIMITS={body:[12,34],sub:[13,38],head:[14,44],main:[16,60]};
+const rs=(()=>{
+  const base={body:17,sub:19,head:22,main:28};
+  try{
+    const saved=JSON.parse(pref(LS.reader)||'{}');
+    for(const k of Object.keys(base))if(Number.isFinite(saved[k]))base[k]=Math.min(SIZE_LIMITS[k][1],Math.max(SIZE_LIMITS[k][0],Math.round(saved[k])));
+  }catch{}
+  return base;
+})();
+function applySizes(){
+  const main=$('#main'); if(!main)return;
+  main.style.setProperty('--rs-body',rs.body+'px');
+  main.style.setProperty('--rs-sub',rs.sub+'px');
+  main.style.setProperty('--rs-head',rs.head+'px');
+  main.style.setProperty('--rs-main',rs.main+'px');
+}
+function setSize(key,value){
+  const [min,max]=SIZE_LIMITS[key];
+  rs[key]=Math.min(max,Math.max(min,Math.round(value)));
+  pref(LS.reader,JSON.stringify(rs));
+  applySizes();
+  const out=$('#size-'+key); if(out)out.textContent=rs[key]+'px';
+}
+
+/* Where each book was left: chapter and block. */
+const positions=()=>{try{return JSON.parse(pref('bm2-pos'))||{}}catch{return {}}};
+function savePosition(){
+  if(view!=='reader'||!bk)return;
+  const top=$('header').offsetHeight;
+  const el=$$('article [data-id]').find(x=>x.getBoundingClientRect().bottom>top+8);
+  try{localStorage.setItem('bm2-pos',JSON.stringify({...positions(),[bk.id]:{c:ch.id,k:scrollY>0&&el?el.dataset.id:null}}))}catch{}
+}
+function showBlock(id){
+  const el=id&&document.querySelector(`article [data-id="${CSS.escape(id)}"]`);
+  el?el.scrollIntoView({block:'start'}):scrollTo(0,0);
+}
+function openReader(){
+  const at=positions()[bk.id], c=at&&bk.chapters.find(x=>x.id===at.c);
+  if(c)ch=c;
+  view='reader'; sel=null; draft=null; fresh=null; readMode='reader';
+  render(); showBlock(c&&at.k);
+}
+function markList(){
+  const rows=bk.chapters.flatMap(c=>c.blocks.filter(k=>bk.marks?.includes(k.id)).map(k=>
+    btn('★ '+(k.text.slice(0,40)||t(k.type)),()=>{ch=c;render();showBlock(k.id);savePosition()},{dir:'auto',className:'mark'})));
+  return rows.length?[h('small',{},t('bookmarks')),...rows]:[];
+}
+function readerBlock(b){
+  const on=!!bk.marks?.includes(b.id);
+  return h('div',{className:'block read','data-id':b.id},blockBody(b),btn(on?'★':'☆',()=>{
+    snap(t(on?'delMark':'addMark'));
+    bk.marks=on?bk.marks.filter(x=>x!==b.id):[...(bk.marks||[]),b.id];touch();
+    const y=scrollY;render();scrollTo(0,y);
+  },{className:'mark','aria-label':t(on?'delMark':'addMark'),'aria-pressed':String(on)}));
+}
+function hasToc(b){return b.chapters.length>1||b.chapters.some(c=>c.blocks.some(k=>k.type==='heading'&&(k.level||1)<3))}
+
+/* Chapters and their main headings, for the contents screen and the contents page. */
+function tocEntries(){
+  const many=bk.chapters.length>1;
+  return bk.chapters.flatMap((c,i)=>[...(many?[{c,i,text:c.title||t('chapter')}]:[]),
+    ...c.blocks.filter(b=>b.type==='heading'&&(b.level||1)===1).map((b,n)=>({c,id:b.id,sub:many,i:n,text:b.text||t('heading')}))]);
+}
+const topics=c=>c.blocks.filter(b=>b.type==='heading'&&(b.level||1)<3);
+
+/* The reader's one menu. */
+function readerMenu(){
+  const dlg=$('#dlg'); dlg.className='menu';
+  const row=(ic,label,action,extra='')=>btn([icon(ic),h('span',{className:'lbl'},label)],()=>{dlg.close();action()},{className:'srow '+extra});
+  const mode=(key,label)=>btn([icon(key==='reader'?'text':'page'),h('span',{className:'lbl'},label)],()=>{
+    readMode=key; dlg.close(); key==='reader'?go('reader'):go('pages');
+  },{className:'srow','aria-pressed':String(readMode===key),style:readMode===key?'background:#ffffff2e':''});
+  const sizeRow=(key,label)=>{
+    const [min,max]=SIZE_LIMITS[key];
+    return h('div',{className:'srow',style:'gap:8px'},
+      h('span',{className:'lbl'},label),
+      btn('−',()=>setSize(key,rs[key]-1),{'aria-label':'-','disabled':rs[key]<=min}),
+      h('b',{id:'size-'+key,style:'min-width:46px;text-align:center;font-variant-numeric:tabular-nums'},rs[key]+'px'),
+      btn('+',()=>setSize(key,rs[key]+1),{'aria-label':'+','disabled':rs[key]>=max}));
+  };
+  dlg.replaceChildren(
+    h('h3',{dir:'auto'},bk.cover.title||t('untitled')),
+    h('div',{className:'stitle',style:'padding-inline:16px'},t('readingMode')),
+    mode('reader',t('htmlFlow')), mode('pages',t('paperPages')),
+    h('hr',{}),
+    h('div',{className:'stitle',style:'padding-inline:16px'},t('textSizes')),
+    sizeRow('body',t('bodySize')), sizeRow('sub',t('subSize')), sizeRow('head',t('headSize')), sizeRow('main',t('mainSize')),
+    h('hr',{}),
+    hasToc(bk)&&row('books',t('contents'),()=>{go('toc')}),
+    row('page',t('print'),printBook),
+    row('x',t('close'),()=>{}));
+  dlg.showModal();
+}
+
+views.reader=()=>[
+  h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
+    h('div',{className:'row'},btn('⋮',readerMenu,{className:'primary','aria-label':t('options'),style:'font-weight:800'}))),
+  h('div',{className:'work'},
+    h('div',{className:'chapters'},bk.chapters.map(c=>btn(c.title||t('chapter'),()=>{ch=c;render();scrollTo(0,0);savePosition()},{'aria-current':c===ch&&'true',dir:'auto'})),markList()),
+    h('article',{className:'page'},chapterHeading(ch)&&h('h2',{dir:'auto'},ch.title),sections(ch).map(x=>sectionEl(x,readerBlock,false))))
+];
+
+views.toc=()=>[
+  h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
+    h('div',{className:'row'},positions()[bk.id]&&btn(t('resume'),()=>go('reader'),{className:'primary'}),btn('⋮',readerMenu,{'aria-label':t('options'),style:'font-weight:800'}))),
+  h('h3',{},t('contents')),
+  h('div',{className:'tocList'},bk.chapters.map((c,i)=>h('details',{className:'c'+i%6,open:bk.chapters.length===1},
+    h('summary',{},h('span',{className:'num'},num(i+1)),h('span',{dir:'auto'},title(c.title||t('chapter'))),icon('chev','chev')),
+    btn(t('openChapter'),()=>openChapter(c),{className:'primary'}),
+    topics(c).map(b=>btn(h('span',{dir:'auto'},title(b.text||t('heading'))),()=>openChapter(c,b.id),{className:(b.level||1)>1?'sub-h':''})))))
+];
+function openChapter(c,id){
+  ch=c;
+  if(readMode==='pages'){jump=id||c.id;return go('pages')}
+  view='reader'; sel=null; draft=null; fresh=null; render(); showBlock(id); savePosition();
+}
+
+/* ---------------- paper pages ----------------
+   Real sheet sizes, filled block by block. Columns are fixed at one: a two-column book page
+   was never what this app is for. */
+const PAPER={A4:[794,1123,'210mm','297mm'],A5:[559,794,'148mm','210mm']}; // CSS pixels at 96dpi
+const setup={size:'A4',land:false,font:11,cols:1};
+try{
+  const saved=JSON.parse(pref(LS.paper)||'{}');
+  if(PAPER[saved.size])setup.size=saved.size;
+  setup.land=saved.land===true;
+  if(saved.font>=7&&saved.font<=18)setup.font=saved.font;
+}catch{}
+function setPaper(key,value){
+  setup[key]=value; pref(LS.paper,JSON.stringify(setup));
+  const y=scrollY; render(); scrollTo(0,y);
+}
+const pick=(key,label,options,read=v=>v)=>h('label',{},t(label),
+  h('select',{id:'p-'+key,onchange:e=>setPaper(key,read(e.target.value))},
+    options.map(([v,text])=>h('option',{value:v,selected:String(setup[key])===String(v)},text))));
+function paperControls(){
+  return h('div',{className:'paperBar'},
+    pick('size','paperSize',['A4','A5'].map(v=>[v,v])),
+    pick('land','orientation',[['false',t('portrait')],['true',t('landscape')]],v=>v==='true'),
+    pick('font','fontSize',[7,8,9,10,11,12,13,14,16,18].map(v=>[v,num(v)]),Number),
+    h('label',{className:'check'},h('input',{type:'checkbox',id:'toc',checked:!!bk.toc,onchange:e=>{bk.toc=e.target.checked;touch();render()}}),t('withToc')));
+}
+function stack(table){
+  const [head,...rows]=table.rows, labels=[...head.cells].map(c=>c.textContent);
+  if(!rows.length)return;
+  table.classList.add('stack');
+  for(const row of rows)[...row.cells].forEach((cell,i)=>cell.dataset.h=labels[i]||'');
+}
+function fitTable(el){
+  const table=el.querySelector('table'); el.style.zoom='';
+  if(table&&table.offsetWidth>el.clientWidth){
+    const fit=el.clientWidth/table.offsetWidth;
+    if(fit>=.8)el.style.zoom=fit; else stack(table);
+  }
+}
+/* The pieces a block can be cut between: table rows (header repeated), list lines, or words. */
+function pieces(k){
+  if(k.type==='image'||k.type==='heading')return null;
+  if(k.type==='table'){const [first,...rows]=k.text.split('\n').filter(x=>x.trim());return {units:rows,min:1,join:a=>[first,...a].join('\n')}}
+  if(k.type==='list'){return {units:k.text.split('\n').filter(x=>x.trim()),min:1,join:a=>a.join('\n')}}
+  return {units:k.text.match(/\S+\s*/g)||[],min:8,join:a=>a.join('').trim(),words:true};
+}
+/* Puts the longest start of k that fits into el; returns the rest, or null if nothing fits. */
+function splitToFit(k,el,fits){
+  const p=pieces(k); if(!p||p.units.length<=p.min)return null;
+  const draw=n=>{el.replaceChildren(blockBody({...k,text:p.join(p.units.slice(0,n))}));fitTable(el);return fits()};
+  let lo=0, hi=p.units.length-1;
+  while(lo<hi){const mid=Math.ceil((lo+hi)/2); draw(mid)?lo=mid:hi=mid-1}
+  let n=lo;
+  if(p.words){ // prefer a line break, and never cut inside **…**
+    for(let i=n;i>n*.75&&i>=p.min;i--)if(p.units[i-1].includes('\n')){n=i;break}
+    while(n>=p.min&&(p.join(p.units.slice(0,n)).split('**').length%2===0))n--;
+  }else if(k.type==='list'&&n>1&&!ARABIC.test(p.units[n-1])&&isRtl(p.units[n]))n--; // keep a sentence with its translation
+  if(n<p.min||!draw(n))return null;
+  const label=k.text.split('\n')[0].match(LABEL);
+  return {...k,text:p.join(p.units.slice(n)),kind:k.kind||(p.words&&label?kindOf(label[1])[0]:undefined)};
+}
+async function paginate(box){
+  const [w,l]=PAPER[setup.size], width=setup.land?l:w, height=(setup.land?w:l)-1, zoom=Math.min(1,box.clientWidth/width);
+  let body, columns, at, placed=[];
+  const newSheet=(cols=1,...heading)=>{
+    columns=Array.from({length:cols},()=>h('div',{className:'body'})); at=0; body=columns[0]; placed=[];
+    const el=h('div',{className:'sheet cols'+cols},h('div',{className:'inner'},heading,h('div',{className:'columns'},columns)),h('small',{},num(box.children.length+1)));
+    el.style.cssText=`width:${width}px;height:${height}px;font-size:${setup.font}pt;zoom:${zoom}`;
+    box.append(el); return el;
+  };
+  const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet()};
+  const fits=()=>body.scrollHeight<=body.clientHeight+1;
+  box.classList.add('busy'); box.setAttribute('aria-busy','true');
+  await Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))); // measure with the real fonts
+  if(!box.isConnected)return;
+  box.replaceChildren();
+  const front=newSheet(); front.classList.add('front'); body.append(coverEl(bk.cover));
+  if(bk.toc){newSheet(1,h('h2',{},t('contents')));body.append(h('ol',{},tocEntries().map(e=>h('li',{dir:'auto',style:e.sub?'margin-inline-start:1.4em;list-style:circle':''},e.text))))}
+  for(const c of bk.chapters){
+    const heading=chapterHeading(c);
+    newSheet(1,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
+    const queue=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
+    let sec=null, owner=null;
+    while(queue.length){
+      const q=queue.shift(), {k,x}=q, isHead=k===x.head;
+      const el=plainBlock(k);
+      const fresh=!sec||!body.contains(sec)||owner!==x.owner;
+      if(fresh){sec=sectionEl({...x,head:isHead?k:null,index:0,items:[]},()=>el,false);owner=x.owner;body.append(sec)}
+      if(!isHead)sec.lastChild.append(el);
+      await el.querySelector('img')?.decode().catch(()=>{});
+      if(!box.isConnected)return;
+      fitTable(el);
+      if(fits()){placed.push({q,node:isHead?sec:el});continue}
+      const rest=!isHead&&splitToFit(k,el,fits);
+      if(rest){queue.unshift({k:rest,x});nextColumn();sec=null;continue}
+      el.remove(); if(fresh)sec.remove();
+      if(body.children.length){
+        const carry=[q];
+        while(placed.at(-1)?.q.k.type==='heading'&&placed.some(p=>p.q.k.type!=='heading')){const last=placed.pop();last.node.remove();carry.unshift(last.q)}
+        queue.unshift(...carry); nextColumn(); sec=null; continue;
+      }
+      el.replaceChildren(blockBody(k)); if(fresh)body.append(sec); if(!isHead)sec.lastChild.append(el);
+      body.closest('.sheet').classList.add('tall'); placed.push({q,node:isHead?sec:el});
+    }
+  }
+  box.dataset.done='1'; box.classList.remove('busy'); box.removeAttribute('aria-busy');
+  if(jump){box.querySelector(`[data-ch="${jump}"],[data-id="${jump}"]`)?.scrollIntoView({block:'start'});jump=null}
+}
+
+views.pages=()=>{
+  const box=h('div',{id:'sheets'});
+  queueMicrotask(()=>paginate(box).catch(e=>{
+    console.warn(e); box.classList.remove('busy'); box.removeAttribute('aria-busy');
+    box.replaceChildren(h('p',{className:'danger',role:'alert'},t('pagesFail')),btn(t('retry'),render));
+  }));
+  return [
+    h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
+      h('div',{className:'row'},btn('⋮',readerMenu,{className:'primary','aria-label':t('options'),style:'font-weight:800'}))),
+    paperControls(), box];
+};
