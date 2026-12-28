@@ -70,11 +70,15 @@ Use the font files already stored in `/fonts`. Do not add external font services
 | Font file | Intended role |
 |---|---|
 | `Inter-VariableFont_opsz,wght.ttf` | Primary English UI, controls, and Latin interface text |
-| `Cairo-VariableFont_slnt,wght.ttf` | Arabic UI and Arabic content |
+| `Cairo-VariableFont_slnt,wght.ttf` | Highlighted Arabic words and phrases only; ordinary Arabic uses the system font |
 | `ADLaMDisplay-Regular.ttf` | Optional expressive display/accent use where its glyph coverage is suitable |
 | `AgrozzaDemoRegular.ttf` | Optional cover/title experimentation only after checking readability and glyph coverage |
 
 Typography rules:
+- Ordinary English uses Inter; highlighted English uses ADLaM Display.
+- Ordinary Arabic uses the system font; highlighted Arabic uses Cairo.
+- Important words and phrases use direct text highlighting, never rounded rectangular chips or boxed pills. Multiple highlight colours may appear in the same paragraph.
+- Existing books inherit these presentation rules without rewriting or migrating their text data.
 - Inter and Cairo are the dependable default pair for the interface.
 - Choose fonts by script, not by the selected interface language alone; mixed Arabic/Latin content must render correctly within the same page.
 - Use a small, consistent type scale and clear hierarchy. Avoid introducing a new size for every component.
