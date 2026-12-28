@@ -340,8 +340,31 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#dlg').open&&view==='library'){e.preventDefault();$('#q')?.focus()}
 });
 WIDE.addEventListener('change',()=>{if(matchMedia('print').matches)return;drawer(false);render()});
-addEventListener('beforeunload',e=>{if(dirty){saveNow();e.preventDefault()}});
-addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
+function saveSession(){
+  if(view==='library'||!bk)return;
+  pref('bm2-session',JSON.stringify({view,b:bk.id,c:ch?.id||null,y:Math.max(0,scrollY),at:Date.now()}));
+}
+let sessionSaveQueued=false;
+addEventListener('scroll',()=>{
+  if(sessionSaveQueued)return;
+  sessionSaveQueued=true;
+  requestAnimationFrame(()=>{
+    sessionSaveQueued=false;
+    saveSession();
+    if(view==='reader')savePosition();
+  });
+},{passive:true});
+addEventListener('beforeunload',e=>{
+  saveSession();
+  if(view==='reader')savePosition();
+  if(dirty){saveNow();e.preventDefault()}
+});
+addEventListener('pagehide',()=>{
+  saveSession();
+  if(view==='reader')savePosition();
+  if(dirty)saveNow();
+});
+addEventListener('visibilitychange',()=>{if(document.hidden){saveSession();if(view==='reader')savePosition();saveNow()}});
 
 /* A tap outside a menu or sheet closes it. Forms stay open so typed text is not lost. */
 $('#dlg').addEventListener('close',()=>updateChrome());
@@ -354,7 +377,21 @@ $('#dlg').addEventListener('click',e=>{
 /* ---------------- start ---------------- */
 function boot(){
   loadLibrary().then(()=>{
+    let resume=null;
+    try{resume=JSON.parse(pref('bm2-session')||'null')}catch{}
+    if(resume&&resume.view&&resume.view!=='library'){
+      const savedBook=books.find(b=>b.id===resume.b);
+      const allowed=['reader','pages','toc','editor','cover'];
+      if(savedBook&&allowed.includes(resume.view)){
+        bk=savedBook;
+        ch=bk.chapters.find(c=>c.id===resume.c)||bk.chapters[0]||null;
+        view=resume.view;
+      }
+    }
     render();
+    if(resume&&view===resume.view&&resume.b===bk?.id){
+      requestAnimationFrame(()=>scrollTo(0,Math.max(0,Number(resume.y)||0)));
+    }
     if(location.hash.startsWith('#b='))openShared(location.hash.slice(3));
     if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(e=>console.warn('Service worker registration failed:', e));

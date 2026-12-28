@@ -2,7 +2,7 @@
 /* Book Maker v2 - reader: one menu, four pixel sizes, bookmarks, contents and paper pages. */
 
 /* The four sizes the reader controls. Stored per device, applied the moment they change. */
-const SIZE_LIMITS={body:[12,34],sub:[13,38],head:[14,44],main:[16,60]};
+const SIZE_LIMITS={body:[7,34],sub:[8,38],head:[9,44],main:[11,60]};
 const rs=(()=>{
   const base={body:17,sub:19,head:22,main:28};
   try{
@@ -202,14 +202,14 @@ function openChapter(c,id){
    Real sheet sizes, filled block by block, in one to four columns, with a size per text level. */
 const PAPER={A4:[794,1123,'210mm','297mm'],A5:[559,794,'148mm','210mm']}; // CSS pixels at 96dpi
 const setup={size:'A4',land:false,body:11,head:18,sub:13,cols:1};
-const SIZE_STEPS=[7,8,9,10,11,12,13,14,16,18,20,22,24];
+const SIZE_STEPS=[2,3,4,5,6,7,8,9,10,11,12,13,14,16,18,20,22,24];
 try{
   const saved=JSON.parse(pref(LS.paper)||'{}');
   if(PAPER[saved.size])setup.size=saved.size;
   setup.land=saved.land===true;
   if([1,2,3,4].includes(saved.cols))setup.cols=saved.cols;
-  if(saved.font>=7&&saved.font<=24)setup.body=saved.font; // older single size
-  for(const k of ['body','head','sub'])if(saved[k]>=7&&saved[k]<=24)setup[k]=saved[k];
+  if(saved.font>=2&&saved.font<=24)setup.body=saved.font; // older single size
+  for(const k of ['body','head','sub'])if(saved[k]>=2&&saved[k]<=24)setup[k]=saved[k];
 }catch{}
 function setPaper(key,value){
   setup[key]=value; pref(LS.paper,JSON.stringify(setup));
