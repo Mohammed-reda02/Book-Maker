@@ -130,3 +130,14 @@ padding:.1em .45em;font-size:.78em;line-height:1.5;max-width:100%}
 .reader .diagram-wrap{margin:8px 0}
 .reader .diagram-svg{max-height:70vh}
 .sheet .diagram-wrap{margin:4px 0}
+
+/* Reader tables: compact type and padding on narrow screens; natural column and row sizing. */
+.reader .block .tbl{width:100%;max-width:100%;min-width:0}
+.reader .block table{width:100%;max-width:100%;table-layout:auto;font-size:clamp(11px,.78em,13px)}
+.reader .block td{padding:3px clamp(3px,.8vw,6px);line-height:1.45;white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:none;vertical-align:top}
+@media(max-width:760px){
+  .reader .block table{font-size:clamp(10.5px,.74em,12px)}
+  .reader .block td{padding:3px 3px;line-height:1.4}
+}
+.sheet .block table{font-size:clamp(9px,.78em,12px);table-layout:auto}
+.sheet .block td{padding:2px 3px;line-height:1.4;white-space:normal;word-break:normal;overflow-wrap:break-word;vertical-align:top}
