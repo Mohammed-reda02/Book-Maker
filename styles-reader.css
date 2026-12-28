@@ -2,14 +2,16 @@
 
 /* Four sizes set in pixels by the reader's own menu. They are stored per device and applied at once. */
 .reader{--rs-body:17px;--rs-sub:19px;--rs-head:22px;--rs-main:28px}
-.reader .page{font-size:var(--rs-body);line-height:1.85}
-.reader .page>h2{font-size:var(--rs-main);line-height:1.3;margin:0 0 24px}
-.reader .block h3.lv1{font-size:var(--rs-head);line-height:1.4}
-.reader .block h3.lv2{font-size:var(--rs-sub);line-height:1.45;font-weight:750}
-.reader .block h3.lv3{font-size:calc(var(--rs-sub) * .92);line-height:1.45;font-weight:700}
+.reader .page{font-size:var(--rs-body);line-height:1.68}
+.reader .page>h2{font-size:var(--rs-main);line-height:1.3;margin:0 0 16px}
+.reader .block h3.lv1{font-size:var(--rs-head);line-height:1.35}
+.reader .block h3.lv2{font-size:var(--rs-sub);line-height:1.38;font-weight:750}
+.reader .block h3.lv3{font-size:calc(var(--rs-sub) * .92);line-height:1.38;font-weight:700}
 .reader .block blockquote,.reader .block figcaption,.reader .block table,.reader .card.k-note,.reader .card.k-tip,.reader .card.k-example{font-size:.92em}
-.reader .block.read{padding-inline-end:0;display:flex;flex-direction:column;gap:0}
-.reader .block.read>.mark{position:static;align-self:flex-end;display:grid;place-items:center;flex:none;width:26px;height:26px;min-height:26px;margin:0 0 0 auto;padding:0;border:0;background:none;color:var(--blue);font-size:1em;line-height:1}
+.reader .block.read{padding:2px 4px;margin-bottom:4px}
+.reader .block.read-section-head{display:flex;align-items:center;gap:6px;margin:0 0 2px;padding:2px 4px}
+.reader .read-section-head>.mark{position:static;display:grid;place-items:center;flex:none;width:26px;height:28px;min-height:28px;margin:0;padding:0;border:0;background:none;color:var(--blue);font-size:1em;line-height:1}
+.reader .read-section-head .read-content{flex:1;min-width:0}
 .mark{position:absolute;inset-inline-end:0;top:2px;border:0;background:none;color:var(--blue);min-height:36px;padding:8px;font-size:1em}
 .mark[aria-pressed=false]{opacity:.4}
 article [data-id]{scroll-margin-top:80px}
@@ -50,12 +52,12 @@ animation:appear 1ms 300ms forwards,pulse 1400ms 300ms ease-in-out infinite}
 .sheet h3.lv2{font-size:var(--ps-sub,13pt);line-height:1.35}
 .sheet .sheet .num{font-size:.8em}
 .sheet p,.sheet ul,.sheet ol{margin-block:.4em}
-.sheet .block{margin-bottom:.5em}
-.sheet .sec{margin-bottom:10px;border-radius:10px;box-shadow:none}
+.sheet .block{margin-bottom:.25em;padding:2px 4px}
+.sheet .sec{margin-bottom:6px;border-radius:10px;box-shadow:none}
 .sheet .sec-head{padding:4px 8px;gap:6px}
-.sheet .sec-body{padding:6px 6px 0}
+.sheet .sec-body{padding:3px 5px 0}
 .sheet .num{width:1.9em;height:1.9em;font-size:.9em;border-radius:6px}
-.sheet .block .card{padding:6px 8px}
+.sheet .block .card{padding:5px 7px}
 .sheet ul,.sheet ol{padding-inline:1.6em}
 .sheet table{width:100%;font-size:.85em}
 .sheet td{padding:2px 3px}
@@ -124,3 +126,7 @@ background:var(--blue-soft);border:1px solid transparent;color:var(--blue);max-w
 .sheet .tocPrint .pchip{display:inline-flex;align-items:center;gap:.3em;border:1px solid #e6dccd;background:#fbf8f3;border-radius:.35em;
 padding:.1em .45em;font-size:.78em;line-height:1.5;max-width:100%}
 .sheet .tocPrint .pchip .pg{color:#8a7f72;font-size:.85em}
+
+.reader .diagram-wrap{margin:8px 0}
+.reader .diagram-svg{max-height:70vh}
+.sheet .diagram-wrap{margin:4px 0}

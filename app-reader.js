@@ -50,12 +50,16 @@ function markList(){
   return rows.length?[h('small',{},t('bookmarks')),...rows]:[];
 }
 function readerBlock(b){
+  const isSectionHead=b.type==='heading'&&(b.level||1)===1;
   const on=!!bk.marks?.includes(b.id);
-  return h('div',{className:'block read','data-id':b.id},btn(on?'★':'☆',()=>{
+  const content=blockBody(b);
+  const mark=isSectionHead?btn(on?'★':'☆',()=>{
     snap(t(on?'delMark':'addMark'));
     bk.marks=on?bk.marks.filter(x=>x!==b.id):[...(bk.marks||[]),b.id];touch();
     const y=scrollY;render();scrollTo(0,y);
-  },{className:'mark','aria-label':t(on?'delMark':'addMark'),'aria-pressed':String(on)}),blockBody(b));
+  },{className:'mark','aria-label':t(on?'delMark':'addMark'),'aria-pressed':String(on)}):null;
+  return h('div',{className:'block read'+(isSectionHead?' read-section-head':''),'data-id':b.id},
+    ...(isSectionHead?[mark,h('div',{className:'read-content'},content)]:[content]));
 }
 function hasToc(b){return b.chapters.length>1||b.chapters.some(c=>c.blocks.some(k=>k.type==='heading'&&(k.level||1)<3))}
 
@@ -242,7 +246,7 @@ function fitTable(el){
 }
 /* The pieces a block can be cut between: table rows (header repeated), list lines, or words. */
 function pieces(k){
-  if(k.type==='image'||k.type==='heading')return null;
+  if(k.type==='image'||k.type==='heading'||k.type==='diagram')return null;
   if(k.type==='table'){const [first,...rows]=k.text.split('\n').filter(x=>x.trim());return {units:rows,min:1,join:a=>[first,...a].join('\n')}}
   if(k.type==='list'){return {units:k.text.split('\n').filter(x=>x.trim()),min:1,join:a=>a.join('\n')}}
   return {units:k.text.match(/\S+\s*/g)||[],min:8,join:a=>a.join('').trim(),words:true};
