@@ -250,7 +250,6 @@ const plainBlock=b=>h('div',{className:'block','data-id':b.id},blockBody(b));
 function sectionEl(x,wrap,paint=true){
   return h('section',{className:'sec c'+x.color},
     h('div',{className:'sec-head'+(x.head?'':' slim')},
-      x.head&&h('span',{className:'num'},num(x.n+1)),
       h('div',{className:'sec-title'},x.head&&wrap(x.head,x.index)),
       paint&&btn(icon('palette'),()=>pickColor(x.owner),{className:'paint','aria-label':t('sectionColour')})),
     h('div',{className:'sec-body'},x.items.map(({b,i})=>wrap(b,i))));
