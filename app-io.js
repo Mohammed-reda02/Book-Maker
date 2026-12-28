@@ -35,7 +35,7 @@ function parseImport(raw){
     if(it?.type==='subheading')it={...it,type:'heading',level:2};
     if(typeof it==='string')return block('paragraph',it);
     const fail=()=>{throw new Error(t('badItem')+(i+1))};
-    if(!it||!['heading','paragraph','card','quote','list','table'].includes(it.type))fail();
+    if(!it||!['heading','paragraph','card','quote','list','table','diagram'].includes(it.type))fail();
     let text=it.text;
     if(it.type==='list'&&Array.isArray(it.items))text=it.items.join('\n');
     if(it.type==='table'&&Array.isArray(it.rows))text=it.rows.map(r=>Array.isArray(r)?r.join(' | '):fail()).join('\n');
@@ -104,6 +104,12 @@ function autoFormat(raw,split=false){
   const heading=(x,level)=>{const b=push('heading',x.replace(/^#+\s*|\*\*/g,'').replace(/\s*[:：]$/,''));b.rank=x.match(/^#*/)[0].length;if(level)b.level=level;under=true;last=null};
   for(let i=0;i<lines.length;i++){
     const x=lines[i], next=lines.slice(i+1).find(Boolean);
+    if(/^```mermaid\b/i.test(x)){
+      const code=[]; let end=i+1;
+      while(end<lines.length&&!/^```\s*$/.test(lines[end]))code.push(lines[end++]);
+      if(end===lines.length)throw new Error('Unclosed Mermaid code fence');
+      push('diagram',code.join('\n')); i=end; gap=true; last=null; continue;
+    }
     if(!x){gap=true;last=null;continue}
     if(/^(?:-{3,}|\*{3,}|_{3,})$/.test(x))continue;
     if(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x))heading(x,1);
