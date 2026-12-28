@@ -50,12 +50,16 @@ function markList(){
   return rows.length?[h('small',{},t('bookmarks')),...rows]:[];
 }
 function readerBlock(b){
+  const isSectionHead=b.type==='heading'&&(b.level||1)===1;
   const on=!!bk.marks?.includes(b.id);
-  return h('div',{className:'block read','data-id':b.id},btn(on?'★':'☆',()=>{
+  const content=blockBody(b);
+  const mark=isSectionHead?btn(on?'★':'☆',()=>{
     snap(t(on?'delMark':'addMark'));
     bk.marks=on?bk.marks.filter(x=>x!==b.id):[...(bk.marks||[]),b.id];touch();
     const y=scrollY;render();scrollTo(0,y);
-  },{className:'mark','aria-label':t(on?'delMark':'addMark'),'aria-pressed':String(on)}),blockBody(b));
+  },{className:'mark','aria-label':t(on?'delMark':'addMark'),'aria-pressed':String(on)}):null;
+  return h('div',{className:'block read'+(isSectionHead?' read-section-head':''),'data-id':b.id},
+    ...(isSectionHead?[mark,h('div',{className:'read-content'},content)]:[content]));
 }
 function hasToc(b){return b.chapters.length>1||b.chapters.some(c=>c.blocks.some(k=>k.type==='heading'&&(k.level||1)<3))}
 
