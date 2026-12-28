@@ -90,8 +90,13 @@ $('#projectFile')?.addEventListener('change',e=>importProject(e.target));
    only markers like "- " or "#" are dropped. The preview and the editor are the fix for a wrong guess. */
 function autoFormat(raw,split=false){
   if(!raw.trim())throw new Error(t('nothing'));
-  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').replace(/^(\s*)\*\*([^*\n]+[:：])\*\*/gm,'$1$2').split('\n').map(x=>x.trim())
-    .flatMap(x=>/(?:^|\s)A[.)]\s.*\sB[.)]\s/.test(x)?x.split(/\s+(?=[A-D][.)]\s)/):[x]);
+  let inMermaid=false;
+  const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').replace(/^(\s*)\*\*([^*\n]+[:：])\*\*/gm,'$1$2').split('\n').map(x=>{
+    const trimmed=x.trim();
+    if(/^```mermaid\b/i.test(trimmed)){inMermaid=true;return trimmed}
+    if(inMermaid){if(/^```\s*$/.test(trimmed)){inMermaid=false;return trimmed}return x.replace(/\t/g,'  ')}
+    return trimmed;
+  }).flatMap(x=>/(?:^|\s)A[.)]\s.*\sB[.)]\s/.test(x)?x.split(/\s+(?=[A-D][.)]\s)/):[x]);
   const md=lines.some(x=>/^#{1,6}\s/.test(x)); // headings are marked, so don't guess them
   const OPTION=/^[A-Da-d][.)]\s+/;
   const BULLET=/^(?:[-•*▪●◦–]\s*(?=\D)|[\d٠-٩]{1,2}\s*[.)\-]\s+)/;
