@@ -13,15 +13,15 @@ const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
 const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
 const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
-function inlineRest(x,rtl){
+function inlineRest(x,rtl,highlighted){
   return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
     ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>h('span',{className:'c'+n%6},w.trim())))]
-    :f.split(TERM).map((part,j)=>j%2?h('bdi',{className:'term'},part):rich(part,rtl)));
+    :f.split(TERM).map((part,j)=>j%2?highlighted(part):rich(part,rtl)));
 }
 function inline(x,rtl=isRtl(x)){
   let shade=0;
   const highlighted=part=>h('bdi',{className:'term hl-'+(shade++%6),dir:'auto'},part.replace(/^\*\*?|\*\*?$/g,''));
-  return x.split(MARKED).flatMap((part,i)=>i%2?highlighted(part):inlineRest(part,rtl));
+  return x.split(MARKED).flatMap((part,i)=>i%2?highlighted(part):inlineRest(part,rtl,highlighted));
 }
 /* labelled boxes: kind, icon, words that start them */
 const KINDS=[['rule','info','القاعدة|قاعدة|grammatikregel|regel'],['explain','bulb','الشرح|شرح|erklärung|الفكرة|تعريف'],['tip','spark','merktipp|shortcut|tipp|tip|الخلاصة|خلاصة|summary'],
