@@ -217,7 +217,7 @@ function diagramSvg(source){
     const anchor='middle',lineHeight=18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+5;
     const txt=svg('text',{x:p.x+nw/2,y:startY,'text-anchor':anchor});
     data.lines.forEach((value,i)=>{
-      const firstStrong=value.match(/[\\u0600-\\u06FF]|[A-Za-zÀ-ɏ]/),rtl=firstStrong?/[\\u0600-\\u06FF]/.test(firstStrong[0]):false;
+      const firstStrong=value.match(/[\u0600-\u06FF]|[A-Za-zÀ-ɏ]/),rtl=firstStrong?/[\u0600-\u06FF]/.test(firstStrong[0]):false;
       const t=svg('tspan',{x:p.x+nw/2,dy:i?lineHeight:0,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
       t.textContent=value;txt.append(t);
     });
