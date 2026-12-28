@@ -1434,7 +1434,6 @@ function setLevels(out,md){
       else b.level=out[i+1]?.type==='heading'||!main?1:2;
     }
     if(!md&&b.level===1&&out[i+1]?.type==='heading')main=true;
-    delete b.rank;
   });
 }
 
