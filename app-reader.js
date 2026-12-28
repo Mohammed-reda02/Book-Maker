@@ -67,6 +67,16 @@ function tocEntries(){
 }
 const topics=c=>c.blocks.filter(b=>b.type==='heading'&&(b.level||1)<3);
 
+/* deleting from the reader asks first, and the existing undo brings the chapter back */
+function confirmDeleteChapter(){
+  const dlg=$('#dlg'); dlg.className='bottom';
+  dlg.replaceChildren(h('div',{className:'fields'},
+    h('h3',{dir:'auto'},t('delChapter')),
+    h('p',{className:'muted',dir:'auto'},(ch.title||t('chapter'))+' — '+(bk.chapters.length-1?t('delChapterNote'):'')),
+    btn(t('delChapter'),()=>{dlg.close();deleteChapter();toast(t('chaptersDeleted')+'1')},{className:'danger'}),
+    btn(t('cancel'),()=>dlg.close(),{className:'primary'})));
+  dlg.showModal();
+}
 /* The reader's one menu. */
 function readerMenu(){
   const dlg=$('#dlg'); dlg.className='menu';
@@ -92,6 +102,11 @@ function readerMenu(){
     h('hr',{}),
     hasToc(bk)&&row('books',t('contents'),()=>{go('toc')}),
     row('page',t('print'),printBook),
+    h('hr',{}),
+    row('text',t('edit'),()=>go('editor')),
+    bk.chapters.length>1&&row('trash',t('delChapter'),()=>confirmDeleteChapter(),'danger'),
+    bk.chapters.length>1&&row('merge',t('merge'),mergeDialog),
+    h('hr',{}),
     row('x',t('close'),()=>{}));
   dlg.showModal();
 }
@@ -131,6 +146,12 @@ async function computePages(){
   try{await paginate(box)}catch(e){console.warn(e)}
   buildPageMap(box); box.remove(); render();
 }
+/* the printed contents gets its page numbers once the layout knows them; the slots are fixed width, so nothing shifts */
+function fillTocPages(box){
+  if(!box||!pageMap)return;
+  for(const el of box.querySelectorAll('.ppage[data-ch]')){const p=pageMap[el.dataset.ch];el.textContent=p?num(p):'—'}
+  for(const el of box.querySelectorAll('.pchip[data-toc]')){const p=pageMap[el.dataset.toc];if(p)el.append(h('span',{className:'pg'},num(p)))}
+}
 const pageOf=id=>(pageMap&&pageMapFor===bk.id&&pageMap[id])?num(pageMap[id]):'—';
 
 /* a quick index: chapters only, no sections, opened from the contents page itself */
@@ -142,8 +163,13 @@ function quickIndex(){
     h('hr',{}),btn(t('close'),()=>dlg.close(),{className:'srow'}));
   dlg.showModal();
 }
+/* a chapter title may already carry its own number ("2. Deutscher Text"): the list shows one number only */
+const bareTitle=s=>String(s||'').replace(/^\s*(\d+|[\u0660-\u0669]+)\s*[.)\-\u2013:]\s*/,'');
+const tocSections=()=>pref('bm2-tocsec')!=='0';
+function toggleTocSections(){pref('bm2-tocsec',tocSections()?'0':'1');const y=scrollY;render();scrollTo(0,y)}
+
 views.toc=()=>{
-  const many=bk.chapters.length>1;
+  const showSec=tocSections();
   return [
     h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
       h('div',{className:'row'},
@@ -151,14 +177,18 @@ views.toc=()=>{
         positions()[bk.id]&&btn(t('resume'),()=>go('reader'),{className:'primary'}),
         btn([icon('books')],quickIndex,{'aria-label':t('contentsPages'),title:t('contentsPages'),style:'font-weight:800'}),
         btn('⋮',readerMenu,{'aria-label':t('options'),style:'font-weight:800'}))),
-    h('h3',{},t('contentsPages')),
-    h('div',{className:'tocList'},bk.chapters.map((c,i)=>h('details',{className:'c'+i%6,open:many&&i===0},
-      h('summary',{},h('span',{className:'num'},num(i+1)),h('span',{dir:'auto'},title(c.title||t('chapter'))),
-        h('span',{className:'pg'},pageOf(c.id)),icon('chev','chev')),
-      btn(t('openChapter'),()=>openChapter(c),{className:'primary'}),
-      topics(c).map(b=>h('div',{className:'tocrow'},
-        btn(h('span',{dir:'auto'},title(b.text||t('heading'))),()=>openChapter(c,b.id),{className:(b.level||1)>1?'sub-h':''}),
-        h('span',{className:'pg'},pageOf(b.id)))))))
+    h('div',{className:'tocBar'},
+      h('h3',{},t('contentsPages')),
+      btn([icon(showSec?'eye':'eyeOff'),h('span',{className:'lbl'},showSec?t('sectionsToggle'):t('chaptersOnly'))],toggleTocSections,
+        {'aria-pressed':String(showSec),className:'ghosty small'})),
+    h('div',{className:'tocList'},bk.chapters.map((c,i)=>h('div',{className:'tocCh c'+i%6},
+      h('div',{className:'tocHead'},
+        h('span',{className:'num'},num(i+1)),
+        btn(h('span',{dir:'auto',className:'ttl'},title(bareTitle(c.title)||t('chapter'))),()=>openChapter(c),{className:'open'}),
+        h('span',{className:'pg'},pageOf(c.id))),
+      showSec&&topics(c).length?h('div',{className:'chips'},topics(c).map(b=>
+        btn([h('span',{dir:'auto'},title(bareTitle(b.text)||t('heading'))),h('span',{className:'pg'},pageOf(b.id))],
+          ()=>openChapter(c,b.id),{className:'chip'+((b.level||1)>1?' sub':'')}))):null)))
   ];
 };
 
@@ -169,15 +199,17 @@ function openChapter(c,id){
 }
 
 /* ---------------- paper pages ----------------
-   Real sheet sizes, filled block by block. Columns are fixed at one: a two-column book page
-   was never what this app is for. */
+   Real sheet sizes, filled block by block, in one to four columns, with a size per text level. */
 const PAPER={A4:[794,1123,'210mm','297mm'],A5:[559,794,'148mm','210mm']}; // CSS pixels at 96dpi
-const setup={size:'A4',land:false,font:11,cols:1};
+const setup={size:'A4',land:false,body:11,head:18,sub:13,cols:1};
+const SIZE_STEPS=[7,8,9,10,11,12,13,14,16,18,20,22,24];
 try{
   const saved=JSON.parse(pref(LS.paper)||'{}');
   if(PAPER[saved.size])setup.size=saved.size;
   setup.land=saved.land===true;
-  if(saved.font>=7&&saved.font<=18)setup.font=saved.font;
+  if([1,2,3,4].includes(saved.cols))setup.cols=saved.cols;
+  if(saved.font>=7&&saved.font<=24)setup.body=saved.font; // older single size
+  for(const k of ['body','head','sub'])if(saved[k]>=7&&saved[k]<=24)setup[k]=saved[k];
 }catch{}
 function setPaper(key,value){
   setup[key]=value; pref(LS.paper,JSON.stringify(setup));
@@ -187,10 +219,12 @@ const pick=(key,label,options,read=v=>v)=>h('label',{},t(label),
   h('select',{id:'p-'+key,onchange:e=>setPaper(key,read(e.target.value))},
     options.map(([v,text])=>h('option',{value:v,selected:String(setup[key])===String(v)},text))));
 function paperControls(){
+  const sizes=k=>pick(k,k==='head'?'mainSize':k==='sub'?'subSize':'bodySize',SIZE_STEPS.map(v=>[v,num(v)]),Number);
   return h('div',{className:'paperBar'},
     pick('size','paperSize',['A4','A5'].map(v=>[v,v])),
     pick('land','orientation',[['false',t('portrait')],['true',t('landscape')]],v=>v==='true'),
-    pick('font','fontSize',[7,8,9,10,11,12,13,14,16,18].map(v=>[v,num(v)]),Number),
+    pick('cols','printCols',[1,2,3,4].map(v=>[v,num(v)]),Number),
+    sizes('head'),sizes('sub'),sizes('body'),
     h('label',{className:'check'},h('input',{type:'checkbox',id:'toc',checked:!!bk.toc,onchange:e=>{bk.toc=e.target.checked;touch();render()}}),t('withToc')));
 }
 function stack(table){
@@ -234,7 +268,7 @@ async function paginate(box){
   const newSheet=(cols=1,...heading)=>{
     columns=Array.from({length:cols},()=>h('div',{className:'body'})); at=0; body=columns[0]; placed=[];
     const el=h('div',{className:'sheet cols'+cols},h('div',{className:'inner'},heading,h('div',{className:'columns'},columns)),h('small',{},num(box.children.length+1)));
-    el.style.cssText=`width:${width}px;height:${height}px;font-size:${setup.font}pt;zoom:${zoom}`;
+    el.style.cssText=`width:${width}px;height:${height}px;zoom:${zoom};--ps-body:${setup.body}pt;--ps-head:${setup.head}pt;--ps-sub:${setup.sub}pt`;
     box.append(el); return el;
   };
   const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet()};
@@ -244,10 +278,23 @@ async function paginate(box){
   if(!box.isConnected)return;
   box.replaceChildren();
   const front=newSheet(); front.classList.add('front'); body.append(coverEl(bk.cover));
-  if(bk.toc){newSheet(1,h('h2',{},t('contents')));body.append(h('ol',{},tocEntries().map(e=>h('li',{dir:'auto',style:e.sub?'margin-inline-start:1.4em;list-style:circle':''},e.text))))}
+  if(bk.toc){
+    newSheet(1,h('h2',{},t('contents')));
+    const list=h('div',{className:'tocPrint'});
+    bk.chapters.forEach((c,i)=>{
+      list.append(h('div',{className:'pch'},
+        h('span',{className:'pnum'},num(i+1)),
+        h('span',{className:'ptt',dir:'auto'},title(bareTitle(c.title)||t('chapter'))),
+        h('span',{className:'ppage','data-ch':c.id},'—')));
+      const secs=topics(c);
+      if(tocSections()&&secs.length)list.append(h('div',{className:'pchips'},
+        secs.map(b=>h('span',{className:'pchip','data-toc':b.id,dir:'auto'},title(bareTitle(b.text)||t('heading'))))));
+    });
+    body.append(list);
+  }
   for(const c of bk.chapters){
     const heading=chapterHeading(c);
-    newSheet(1,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
+    newSheet(setup.cols,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
     const queue=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
     let sec=null, owner=null;
     while(queue.length){
@@ -273,7 +320,7 @@ async function paginate(box){
     }
   }
   box.dataset.done='1'; box.classList.remove('busy'); box.removeAttribute('aria-busy');
-  if(bk)buildPageMap(box);
+  if(bk){buildPageMap(box);fillTocPages(box)}
   if(jump){box.querySelector(`[data-ch="${jump}"],[data-id="${jump}"]`)?.scrollIntoView({block:'start'});jump=null}
 }
 

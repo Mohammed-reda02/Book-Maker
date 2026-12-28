@@ -76,7 +76,7 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .block .handle{cursor:grab;user-select:none;padding:0 8px;color:var(--muted)}
 .tools{font:var(--f2)/1.5 var(--sans);margin-top:8px;display:grid;gap:8px}
 .adder{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px auto 0;max-width:720px}
-.page h3.lv1{font-size:1.35em;font-weight:750}
+.page h3.lv1{font-size:1.35em;font-weight:400;font-family:var(--display)}
 .page h3.lv2{font-size:1.16em;font-weight:700}
 .page h3.lv3{font-size:1.02em;font-weight:650}
 
