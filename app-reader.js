@@ -246,7 +246,7 @@ function fitTable(el){
 }
 /* The pieces a block can be cut between: table rows (header repeated), list lines, or words. */
 function pieces(k){
-  if(k.type==='image'||k.type==='heading')return null;
+  if(k.type==='image'||k.type==='heading'||k.type==='diagram')return null;
   if(k.type==='table'){const [first,...rows]=k.text.split('\n').filter(x=>x.trim());return {units:rows,min:1,join:a=>[first,...a].join('\n')}}
   if(k.type==='list'){return {units:k.text.split('\n').filter(x=>x.trim()),min:1,join:a=>a.join('\n')}}
   return {units:k.text.match(/\S+\s*/g)||[],min:8,join:a=>a.join('').trim(),words:true};
