@@ -7,7 +7,9 @@
 .reader .block h3.lv1{font-size:var(--rs-head);line-height:1.35}
 .reader .block h3.lv2{font-size:var(--rs-sub);line-height:1.38;font-weight:750}
 .reader .block h3.lv3{font-size:calc(var(--rs-sub) * .92);line-height:1.38;font-weight:700}
-.reader .block blockquote,.reader .block figcaption,.reader .block table,.reader .card.k-note,.reader .card.k-tip,.reader .card.k-example{font-size:.92em}
+.reader .block blockquote,.reader .block figcaption,.reader .card.k-note,.reader .card.k-tip,.reader .card.k-example{font-size:.92em}
+.reader .block table{width:max-content;max-width:100%;min-width:0;table-layout:auto;font-size:clamp(9px,.78em,13px);border-collapse:collapse}
+.reader .block td{padding:clamp(2px,.22em,4px) clamp(3px,.32em,5px);font-size:inherit;line-height:1.25;overflow-wrap:anywhere;word-break:normal;vertical-align:top}
 .reader .block.read{padding:2px 4px;margin-bottom:4px}
 .reader .block.read-section-head{display:flex;align-items:center;gap:6px;margin:0 0 2px;padding:2px 4px}
 .reader .read-section-head>.mark{position:static;display:grid;place-items:center;flex:none;width:26px;height:28px;min-height:28px;margin:0;padding:0;border:0;background:none;color:var(--blue);font-size:1em;line-height:1}
@@ -59,8 +61,8 @@ animation:appear 1ms 300ms forwards,pulse 1400ms 300ms ease-in-out infinite}
 .sheet .num{width:1.9em;height:1.9em;font-size:.9em;border-radius:6px}
 .sheet .block .card{padding:5px 7px}
 .sheet ul,.sheet ol{padding-inline:1.6em}
-.sheet table{width:100%;font-size:.85em}
-.sheet td{padding:2px 3px}
+.sheet table{width:max-content;max-width:100%;table-layout:auto;font-size:clamp(8px,.78em,11px);border-collapse:collapse}
+.sheet td{padding:2px 3px;font-size:inherit;line-height:1.2;overflow-wrap:anywhere;word-break:normal}
 .sheet .tbl{overflow:visible}
 .sheet table.stack,.sheet .stack tbody,.sheet .stack tr,.sheet .stack td{display:block}
 .sheet .stack tr:first-child{display:none}
