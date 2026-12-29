@@ -176,6 +176,7 @@ function diagramSvg(source){
       for(const m of line.matchAll(/([A-Za-z]\w*):::([\w-]+)/g)){
         if(!nodeClasses.has(m[1]))nodeClasses.set(m[1],[]);
         nodeClasses.get(m[1]).push(m[2]);
+        add(m[1]);
       }
       const sourceLine=line.replace(/:::([\w-]+)/g,'');
       for(const m of sourceLine.matchAll(/([A-Za-z]\w*)\s*\{\s*"([^"]*)"\s*\}/g))add(m[1],m[2],'diamond');
