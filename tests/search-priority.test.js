@@ -6,7 +6,7 @@ const searchEnd=src.indexOf('function searchBox(',searchStart);
 assert.ok(findStart>=0&&searchStart>findStart&&searchEnd>searchStart,'search functions must exist');
 const isolated=new Function('books','MARKS',
   src.slice(findStart,searchStart)+src.slice(searchStart,searchEnd)+';return searchBooks');
-const makeSearch=books=>isolated(books,/[\\u064B-\\u065F\\u0670\\u0640]/);
+const makeSearch=books=>isolated(books,/[\u064B-\u065F\u0670\u0640]/);
 const block=text=>({id:text,type:'paragraph',text});
 const chapter=(title,...blocks)=>({id:title,title,blocks});
 const book=(id,title,chapters)=>({id,cover:{title,subtitle:'',author:''},chapters});
