@@ -333,7 +333,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const useTree=mind&&(list.length>=13||maxBreadth>=4||maxDepth>=5||estimatedDiagramWidth>layoutWidth*1.12);
   if(useTree){
     const width=layoutWidth,pad=8,nodePad=Math.max(9,fontPx*.68),lineHeight=fontPx*1.22;
-    const indent=Math.min(22,Math.max(10,(width-132)/Math.max(1,maxDepth)));
+    const indent=Math.min(22,Math.max(4,(width-132)/Math.max(1,maxDepth)));
     const pos=new Map(),prepared=new Map();let cursorY=12;
     for(const n of list){
       const depth=rank.get(n.id)||0,x=pad+depth*indent,w=Math.max(112,width-pad*2-depth*indent);
