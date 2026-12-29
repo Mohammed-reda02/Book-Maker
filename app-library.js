@@ -81,15 +81,10 @@ function newBook(){
 
 views.library=()=>{
   const list=books.filter(b=>(tab!=='fav'||b.fav)&&(!tag||b.tag===tag));
-  const chips=h('div',{className:'chips'},['','fav',...TAGS].map(x=>{
-    const on=x==='fav'?(tab==='fav'):(tab==='all'&&tag===x);
-    const label=x===''?t('all'):x==='fav'?'★ '+t('favourites'):t(x);
-    return btn(label,()=>{tab=x==='fav'?'fav':'all';tag=x==='fav'?'':x;render()},{'aria-pressed':String(on)});
-  }));
   const shelf=list.length?h('div',{className:'shelf'},list.map(bookTile)):h('div',{className:'empty'},t(books.length?'noneHere':'noBooks'));
   return [
     searchBox(),
-    h('div',{id:'shelfArea'},chips,shelf)
+    h('div',{id:'shelfArea'},shelf)
   ];
 };
 
@@ -130,7 +125,24 @@ function searchBox(){
   };
   const input=h('input',{type:'search',id:'q',value:searchState.q,dir:'auto',placeholder:t('search'),'aria-label':t('search'),oninput:run});
   const box=h('input',{type:'checkbox',checked:searchState.noMarks,onchange:run});
+  const current=tab==='fav'?t('favourites'):tag?t(tag):t('all');
+  const option=(value,label,active)=>{
+    const item=btn(label,()=>{
+      tab=value==='fav'?'fav':'all';
+      tag=value==='fav'?'':value;
+      const menu=$('#bookFilters'); if(menu)menu.open=false;
+      render();
+    },{'aria-pressed':String(active),className:'filterOption'});
+    return item;
+  };
+  const menu=h('details',{className:'filterMenu',id:'bookFilters'},
+    h('summary',{'aria-label':t('filters')},icon('filter'),h('span',{},current),icon('chevron')),
+    h('div',{className:'filterPopover','aria-label':t('filters')},
+      option('all',t('all'),tab==='all'&&!tag),
+      option('fav','★ '+t('favourites'),tab==='fav'),
+      ...TAGS.map(x=>option(x,t(x),tab==='all'&&tag===x))));
   queueMicrotask(run);
-  return h('div',{style:'margin-bottom:28px'},input,
-    h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},box,t('noMarksOpt')),out);
+  return h('div',{className:'libraryTools'},
+    h('div',{className:'searchTools'},input,menu),
+    h('label',{className:'searchOption'},box,t('noMarksOpt')),out);
 }
