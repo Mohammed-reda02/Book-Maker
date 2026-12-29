@@ -583,7 +583,7 @@ views.cover=()=>{
                 draft.color=c;draft.ink=c==='#e9ecf2'?'#172033':'#ffffff';render()
               },{className:'swatch',style:'background:'+c,'aria-label':c,'aria-pressed':String(draft.color===c)})),
                 h('input',{type:'color',value:draft.color,'aria-label':t('colour'),oninput:e=>set('color',e.target.value)}))),
-            seg('pattern',[['none','none'],['lines','lines'],['dots','dots'],['frame','frame']])],
+            seg('pattern',[['none','none'],['lines','lines'],['dots','dots'],['frame','frame'],...ORNAMENTS.map(p=>[p,p])])],
         h('label',{},t('textColour'),h('input',{type:'color',value:draft.ink,oninput:e=>set('ink',e.target.value)})),
         seg('font',[['modern','modern'],['classic','classic'],['adlam','adlam']]),
         seg('align',[['start','start'],['center','center']]),

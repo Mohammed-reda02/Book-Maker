@@ -39,7 +39,7 @@ paletteOcean:['Ocean blue','أزرق المحيط'],paletteBurgundy:['Burgundy',
 menu:['Menu','القائمة'],close:['Close','إغلاق'],options:['Book options','خيارات الكتاب'],addFav:['Add to favourites','إضافة للمفضلة'],delFav:['Remove from favourites','إزالة من المفضلة'],
 category:['Category','التصنيف'],noTag:['No category','بدون تصنيف'],sectionColour:['Section colour','لون القسم'],
 style:['Style','النمط'],colorStyle:['Colour','لون'],imageStyle:['Picture','صورة'],title:['Title','العنوان'],subtitle:['Subtitle','العنوان الفرعي'],author:['Author','المؤلف'],
-colour:['Background colour','لون الخلفية'],pattern:['Pattern','النقشة'],none:['None','بدون'],lines:['Lines','خطوط'],dots:['Dots','نقط'],frame:['Frame','إطار'],
+colour:['Background colour','لون الخلفية'],pattern:['Pattern','النقشة'],none:['None','بدون'],lines:['Lines','خطوط'],dots:['Dots','نقط'],frame:['Frame','إطار'],double:['Double frame','إطار مزدوج'],corners:['Corners','زوايا'],star:['Stars','نجوم'],diamonds:['Diamonds','معينات'],waves:['Waves','أمواج'],bands:['Bands','شرائط'],
 textColour:['Text colour','لون الكتابة'],font:['Font','الخط'],modern:['Modern','عصري'],classic:['Classic','كلاسيكي'],adlam:['ADLaM','ADLaM'],align:['Alignment','المحاذاة'],start:['Start','البداية'],center:['Centre','الوسط'],
 place:['Title position','مكان العنوان'],top:['Top','أعلى'],middle:['Middle','وسط'],bottom:['Bottom','أسفل'],posX:['Horizontal crop','القص الأفقي'],posY:['Vertical crop','القص الرأسي'],zoom:['Zoom','تكبير'],
 textHint:['Paste text, Markdown or JSON, or choose a file. The format is detected automatically.','الصق نص أو Markdown أو JSON، أو اختار ملف. التنسيق بيتعرف لوحده.'],
@@ -83,6 +83,7 @@ const book=(cover,chapters)=>({id:uid(),cover,chapters});
 const TAGS=['personal','study','work','ideas','diary'];
 const STATUS={not_started:'○',in_progress:'◐',completed:'●'};
 const COLORS=6;
+const ORNAMENTS=['double','corners','star','diamonds','waves','bands'];
 const PALETTE=['#7a2430','#1f3560','#a9553c','#2c5138','#8a6420','#6d4470','#4a2c6d','#14505c','#5a3a29','#2b2b2e'];
 
 /* A brand new book: one empty chapter, a plain cover. Nothing to fill in before typing. */
@@ -168,7 +169,7 @@ function parseProject(raw){
     if(!chapters.length)fail();
     return {id:keep(b?.id,uid),
       cover:{mode:one(c.mode,'color','image'),title:str(c.title),subtitle:str(c.subtitle),author:str(c.author),color:hex(c.color),
-        pattern:one(c.pattern,'none','lines','dots','frame'),ink:hex(c.ink),font:one(c.font,'modern','classic','adlam'),align:one(c.align,'start','center'),
+        pattern:one(c.pattern,'none','lines','dots','frame',...ORNAMENTS),ink:hex(c.ink),font:one(c.font,'modern','classic','adlam'),align:one(c.align,'start','center'),
         place:one(c.place,'top','middle','bottom'),src:src(c.src),x:num(c.x,0,100),y:num(c.y,0,100),zoom:num(c.zoom,100,250)},
       chapters,toc:b.toc===true,fav:b.fav===true,tag:TAGS.includes(b.tag)?b.tag:'',updated:Number.isFinite(b.updated)?b.updated:0,
       marks:marks.map(x=>ids.get(x)).filter(Boolean)};

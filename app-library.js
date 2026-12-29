@@ -9,6 +9,7 @@ const longest=x=>Math.max(1,...String(x).split(/\s+/).map(w=>w.length));
 function coverEl(c){
   const img=c.mode==='image'&&c.src;
   const art=h('div',{className:'art '+(img||c.pattern==='frame'?'':c.pattern)});
+  if(!img)art.style.color=c.ink;
   if(img)Object.assign(art.style,{backgroundImage:`url("${c.src}")`,backgroundPosition:`${c.x}% ${c.y}%`,transform:`scale(${c.zoom/100})`,transformOrigin:`${c.x}% ${c.y}%`});
   const txt=h('div',{className:'txt '+(c.pattern==='frame'?'frame':''),dir:'auto'},
     h('div',{className:'t',style:'--w:'+longest(c.title||t('untitled'))},c.title||t('untitled')),c.subtitle&&h('div',{className:'s'},c.subtitle),c.author&&h('div',{className:'a'},c.author));
@@ -17,7 +18,7 @@ function coverEl(c){
   if(c.place==='middle'){const last=sub||title;last.style.marginBottom='auto'}
   if(auth&&c.place==='middle')auth.style.marginTop='0';
   Object.assign(txt.style,{textAlign:c.align,color:c.ink,fontFamily:c.font==='classic'?'var(--classic)':c.font==='adlam'?'"ADLaM","Cairo",sans-serif':'var(--display)',textShadow:img?'0 1px 8px #000a':'none'});
-  const el=h('div',{className:'cover'+(c.font==='adlam'?' adlam':'')},art,txt); el.style.backgroundColor=c.color; return el;
+  const el=h('div',{className:'cover'+(c.font==='adlam'?' adlam':'')+(img?'':' p-'+c.pattern)},art,txt); el.style.backgroundColor=c.color; return el;
 }
 
 function ago(ts){
