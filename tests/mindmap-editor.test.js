@@ -6,13 +6,13 @@ const end=src.indexOf('function mindmapEditorTools',start);
 const api=new Function(src.slice(start,end)+';return {mindmapEntries,mindmapAddNode,mindmapDeleteNode}')();
 const source=[
   'mindmap',
-  'root((Central idea))',
-  '  Study',
-  '    Reading',
-  '    Writing',
-  '  Work',
-  '    Planning',
-  '  Life'
+  '  root((Central idea))',
+  '    Study',
+  '      Reading',
+  '      Writing',
+  '    Work',
+  '      Planning',
+  '    Life'
 ].join('\n');
 const entries=api.mindmapEntries(source);
 assert.deepStrictEqual(entries.map(x=>[x.label,x.depth]),[
@@ -21,8 +21,8 @@ assert.deepStrictEqual(entries.map(x=>[x.label,x.depth]),[
 ]);
 const study=entries.find(x=>x.label==='Study');
 const added=api.mindmapAddNode(source,study.index,'Speaking');
-assert.ok(added.includes('    Speaking'));
-assert.ok(added.indexOf('    Speaking')>added.indexOf('    Writing'));
+assert.ok(added.includes('      Speaking'));
+assert.ok(added.indexOf('      Speaking')>added.indexOf('      Writing'));
 const deleted=api.mindmapDeleteNode(added,study.index);
 assert.ok(!deleted.includes('Study'));
 assert.ok(!deleted.includes('Reading'));
