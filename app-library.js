@@ -136,13 +136,22 @@ function findIn(text,query,noMarks){
   return [hay.at[i],end];
 }
 function searchBooks(query,noMarks){
-  const hits=[];
-  const add=(b,c,k,text)=>{if(!text)return;const m=findIn(text,query,noMarks);if(m)hits.push({b,c,k,text,m})};
+  // Search in priority tiers, while preserving the library's natural book/chapter/block order.
+  const chapterHits=[], contentHits=[], bookInfoHits=[];
+  const add=(target,b,c,k,text,type)=>{
+    if(!text)return;
+    const m=findIn(text,query,noMarks);
+    if(m)target.push({b,c,k,text,m,type});
+  };
   for(const b of books){
-    for(const f of ['title','subtitle','author'])add(b,b.chapters[0],null,b.cover[f]);
-    for(const c of b.chapters){add(b,c,null,c.title);for(const k of c.blocks)add(b,c,k,k.text)}
+    // Chapter names always outrank every other match.
+    for(const c of b.chapters)add(chapterHits,b,c,null,c.title,'chapter');
+    // Then search the actual chapter content in its original order.
+    for(const c of b.chapters)for(const k of c.blocks)add(contentHits,b,c,k,k.text,'content');
+    // Keep the previous ability to find book title/subtitle/author, but rank it last.
+    for(const field of ['title','subtitle','author'])add(bookInfoHits,b,b.chapters[0],null,b.cover[field],'book');
   }
-  return hits;
+  return [...chapterHits,...contentHits,...bookInfoHits];
 }
 function searchBox(){
   const out=h('div',{'aria-live':'polite'});
