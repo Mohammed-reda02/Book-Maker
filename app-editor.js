@@ -521,14 +521,16 @@ function readImage(input,done){
   const r=new FileReader(); r.onload=()=>done(r.result); r.onerror=()=>toast(t('badImage')); r.readAsDataURL(f);
 }
 function mindmapEntries(source){
-  const entries=[],stack=[];
-  String(source||'').split(/\r?\n/).forEach((raw,index)=>{
+  const entries=[],stack=[],lines=String(source||'').split(/\r?\n/);
+  const first=lines.find(raw=>raw.trim()&&!/^\s*mindmap\s*$/i.test(raw)&&!/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw));
+  const baseIndent=first?(first.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length:0;
+  lines.forEach((raw,index)=>{
     if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw)||/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))return;
-    const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length,depth=Math.floor(indent/2);
+    const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length,depth=Math.max(0,Math.floor((indent-baseIndent)/2));
     const content=raw.trim().replace(/:::[\w-]+$/,'');
     const label=content.replace(/^[A-Za-z0-9_-]+\(\((.*)\)\)$/,'$1').replace(/^[A-Za-z0-9_-]+\[\[(.*)\]\]$/,'$1');
     while(stack.length>depth)stack.pop();
-    const entry={index,depth,label,parentIndex:depth&&stack[depth-1]?stack[depth-1].index:null};
+    const entry={index,depth,indent,label,parentIndex:depth&&stack[depth-1]?stack[depth-1].index:null};
     entries.push(entry);stack[depth]=entry;stack.length=depth+1;
   });
   return entries;
@@ -542,11 +544,11 @@ function mindmapAddNode(source,parentIndex,label){
     const raw=lines[at];
     if(/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))break;
     if(!raw.trim()){at++;continue}
-    const depth=Math.floor((raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length/2);
+    const depth=Math.max(0,Math.floor(((raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length-(entries[0]?.indent||0))/2));
     if(depth<=parent.depth)break;
     at++;
   }
-  lines.splice(at,0,' '.repeat((parent.depth+1)*2)+label);
+  lines.splice(at,0,' '.repeat(parent.indent+2)+label);
   return lines.join('\n');
 }
 function mindmapDeleteNode(source,index){
@@ -557,7 +559,7 @@ function mindmapDeleteNode(source,index){
     const raw=lines[end];
     if(/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))break;
     if(raw.trim()){
-      const depth=Math.floor((raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length/2);
+      const depth=Math.max(0,Math.floor(((raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length-(entry.indent-entry.depth*2))/2));
       if(depth<=entry.depth)break;
     }
     end++;
