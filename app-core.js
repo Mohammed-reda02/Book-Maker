@@ -91,9 +91,7 @@ function snap(label){
 function paintUndo(){
   const el=$('#undo'); if(!el)return;
   const last=undoStack.at(-1);
-  el.hidden=false;
   el.disabled=!last;
-  el.textContent=t('undo');
   el.title=last?t('undo')+': '+last.label:t('nothingToUndo');
 }
 function undo(){
@@ -207,6 +205,7 @@ function buildSide(){
     row('down',t('importFile'),()=>{drawer(false);pickProject()},'import'),
     row('gear',t('settings'),()=>{drawer(false);openSettings()},'settings'),
     themeSideButton(),
+    btn([icon('undo'),h('span',{className:'lbl'},t('undo'))],undo,{className:'srow',id:'undo',disabled:!undoStack.length}),
     h('p',{className:'note'},t('session')));
 }
 /* One shared mode action keeps the header, sidebar and settings control in sync. */
@@ -438,5 +437,4 @@ function boot(){
     }
   }).catch(e=>{console.warn(e);render()});
 }
-$('#undo').addEventListener('click',undo);
 addEventListener('DOMContentLoaded',boot);
