@@ -136,13 +136,22 @@ function findIn(text,query,noMarks){
   return [hay.at[i],end];
 }
 function searchBooks(query,noMarks){
-  const hits=[];
-  const add=(b,c,k,text)=>{if(!text)return;const m=findIn(text,query,noMarks);if(m)hits.push({b,c,k,text,m})};
+  // Search in priority tiers, while preserving the library's natural book/chapter/block order.
+  const chapterHits=[], contentHits=[], bookInfoHits=[];
+  const add=(target,b,c,k,text,type)=>{
+    if(!text)return;
+    const m=findIn(text,query,noMarks);
+    if(m)target.push({b,c,k,text,m,type});
+  };
   for(const b of books){
-    for(const f of ['title','subtitle','author'])add(b,b.chapters[0],null,b.cover[f]);
-    for(const c of b.chapters){add(b,c,null,c.title);for(const k of c.blocks)add(b,c,k,k.text)}
+    // Chapter names always outrank every other match.
+    for(const c of b.chapters)add(chapterHits,b,c,null,c.title,'chapter');
+    // Then search the actual chapter content in its original order.
+    for(const c of b.chapters)for(const k of c.blocks)add(contentHits,b,c,k,k.text,'content');
+    // Keep the previous ability to find book title/subtitle/author, but rank it last.
+    for(const field of ['title','subtitle','author'])add(bookInfoHits,b,b.chapters[0],null,b.cover[field],'book');
   }
-  return hits;
+  return [...chapterHits,...contentHits,...bookInfoHits];
 }
 function searchBox(){
   const out=h('div',{'aria-live':'polite'});
@@ -152,9 +161,11 @@ function searchBox(){
     if(!q)return out.replaceChildren();
     const hits=searchBooks(q,box.checked);
     out.replaceChildren(h('p',{className:'muted'},hits.length?t('results')+num(hits.length):t('noResults')),
-      ...hits.slice(0,100).map(({b,c,k,text,m:[a,z]})=>btn([
-        h('small',{className:'muted'},h('bdi',{},b.cover.title||t('untitled')),' / ',h('bdi',{},c.title||t('chapter'))),
-        h('div',{dir:'auto'},(a>40?'…':'')+text.slice(Math.max(0,a-40),a),h('mark',{},text.slice(a,z)),text.slice(z,z+60)+(text.length>z+60?'…':''))],
+      ...hits.slice(0,100).map(({b,c,k,text,m:[a,z],type})=>btn([
+        h('div',{className:'hitLocation'},
+          h('span',{className:'hitBook'},h('small',{},t('searchBook')),h('bdi',{},b.cover.title||t('untitled'))),
+          h('span',{className:'hitChapter '+(type==='book'?'hitBookInfo':'')},h('small',{},type==='book'?t('searchBookInfo'):t('searchChapter')),h('bdi',{},type==='book'?t('searchBookInfo'):c.title||t('chapter')))),
+        h('div',{className:'hitPreview',dir:'auto'},(a>40?'…':'')+text.slice(Math.max(0,a-40),a),h('mark',{},text.slice(a,z)),text.slice(z,z+60)+(text.length>z+60?'…':''))],
         ()=>{bk=b;ch=c;readMode='reader';view='reader';sel=null;draft=null;render();showBlock(k&&k.id)},{className:'hit'})));
   };
   const input=h('input',{type:'search',id:'q',value:searchState.q,dir:'auto',placeholder:t('search'),'aria-label':t('search'),oninput:run});
