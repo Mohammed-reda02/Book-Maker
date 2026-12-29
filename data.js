@@ -11,6 +11,7 @@ untitled:['Untitled book','كتاب بدون عنوان'],chapter:['Chapter','ا
 read:['Read','قراءة'],edit:['Edit','تعديل'],editCover:['Cover','الغلاف'],cover:['Cover','الغلاف'],contents:['Contents','الفهرس'],openChapter:['Open chapter','افتح الفصل'],
 addContent:['Add content','إضافة محتوى'],status:['Chapter status','حالة الفصل'],not_started:['Not started','لم يبدأ'],in_progress:['In progress','تحت الكتابة'],completed:['Completed','مكتمل'],
 heading:['Heading','عنوان'],paragraph:['Paragraph','فقرة'],card:['Card','بطاقة'],quote:['Quote','اقتباس'],list:['List','قائمة'],table:['Table','جدول'],image:['Image','صورة'],
+mindmapParent:['Add under','إضافة تحت'],mindmapNewCategory:['New category name','اسم التصنيف الجديد'],mindmapAddCategory:['Add category','إضافة تصنيف'],mindmapDeleteCategory:['Delete category','حذف التصنيف'],mindmapNameRequired:['Enter a category name first.','اكتب اسم التصنيف الأول.'],mindmapEdit:['Edit mindmap categories','تعديل تصنيفات الخريطة'],
 empty:['This chapter is empty. Add a block below.','الفصل فاضي. ضيف عنصر من تحت.'],
 listHint:['One item per line','عنصر في كل سطر'],tableHint:['One row per line, cells separated by |','صف في كل سطر، والخلايا بينها |'],captionHint:['Caption','وصف الصورة'],
 chooseImage:['Choose image','اختيار صورة'],up:['Move up','لفوق'],down:['Move down','لتحت'],del:['Delete','حذف'],done:['Done','تم'],drag:['Drag to reorder','اسحب للترتيب'],
