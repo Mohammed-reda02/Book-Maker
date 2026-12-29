@@ -412,6 +412,90 @@ $('#dlg').addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
 });
 
+/* ---------------- automatic app updates ----------------
+   New assets download in the background. A waiting worker is activated at the
+   next local 05:00 window, but only after this tab has finished saving. */
+function startAutoUpdates(registration){
+  let activationRequested=false;
+  let controllerChanged=false;
+  let activationTimer=null;
+  let reloadCheckTimer=null;
+
+  const nextUpdateWindow=()=>{
+    const now=new Date();
+    const target=new Date(now);
+    target.setHours(5,0,0,0);
+    if(target<=now)target.setDate(target.getDate()+1);
+    return target.getTime()-now.getTime();
+  };
+
+  const canSafelyReload=()=>!dirty&&!saving&&!locked;
+
+  const finishReload=()=>{
+    if(!activationRequested||!controllerChanged)return;
+    if(!canSafelyReload()){
+      if(dirty)saveNow();
+      clearTimeout(reloadCheckTimer);
+      reloadCheckTimer=setTimeout(finishReload,1000);
+      return;
+    }
+    saveSession();
+    if(view==='reader')savePosition();
+    location.reload();
+  };
+
+  const requestActivation=()=>{
+    const waiting=registration.waiting;
+    if(!waiting)return;
+    if(!canSafelyReload()){
+      if(dirty)saveNow();
+      clearTimeout(activationTimer);
+      activationTimer=setTimeout(requestActivation,1000);
+      return;
+    }
+    activationRequested=true;
+    waiting.postMessage({type:'SKIP_WAITING'});
+  };
+
+  const scheduleActivation=()=>{
+    if(!registration.waiting)return;
+    clearTimeout(activationTimer);
+    activationTimer=setTimeout(requestActivation,nextUpdateWindow());
+  };
+
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!activationRequested)return;
+    controllerChanged=true;
+    finishReload();
+  });
+
+  const watchInstall=()=>{
+    const worker=registration.installing;
+    if(!worker)return;
+    worker.addEventListener('statechange',()=>{
+      if(worker.state==='installed'&&navigator.serviceWorker.controller) scheduleActivation();
+    });
+  };
+
+  if(registration.waiting) scheduleActivation();
+  registration.addEventListener('updatefound',watchInstall);
+
+  const checkForUpdate=()=>{
+    if(navigator.onLine&&document.visibilityState!=='prerender'){
+      registration.update().then(()=>{
+        if(registration.waiting)scheduleActivation();
+      }).catch(()=>{});
+    }
+  };
+
+  checkForUpdate();
+  setInterval(checkForUpdate,5*60*1000);
+  addEventListener('online',checkForUpdate);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)checkForUpdate();
+  });
+}
+
 /* ---------------- start ---------------- */
 function boot(){
   loadLibrary().then(()=>{
@@ -433,7 +517,9 @@ function boot(){
     }
     if(location.hash.startsWith('#b='))openShared(location.hash.slice(3));
     if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
-      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(e=>console.warn('Service worker registration failed:', e));
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+        .then(startAutoUpdates)
+        .catch(e=>console.warn('Service worker registration failed:', e));
       navigator.storage?.persist?.().catch(()=>{});
     }
   }).catch(e=>{console.warn(e);render()});
