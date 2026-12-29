@@ -128,7 +128,7 @@ const PLACEHOLDER=/^(?:الفصل|Chapter)\s*[\d٠-٩]*$/;
 const chapterHeading=c=>(bk.chapters.length>1||!PLACEHOLDER.test(c.title))?c.title:'';
 
 /* Local Mermaid subset renderer. Labels are SVG text nodes, never HTML. */
-function diagramSvg(source){
+function diagramSvg(source,availableWidth,fontSize,observe=true){
   // A raw SVG drawing is shown as an image: the browser then runs no script and loads nothing from outside.
   let raw=String(source||'').trim().replace(/^```svg\s*|\s*```$/gi,'').replace(/^(?:\s*<(?:\?xml|!)[^>]*>)*\s*/i,'').replace(/\p{Surrogate}/gu,'');
   if(/^<svg[\s>]/i.test(raw)){
@@ -144,6 +144,29 @@ function diagramSvg(source){
   const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
+  const layoutWidth=Math.max(280,Math.min(1200,Number(availableWidth)||document.documentElement.clientWidth||720));
+  let inheritedFont=14;
+  try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
+  const fontPx=Math.max(11,Math.min(24,Number(fontSize)||inheritedFont));
+  const makeMindWrap=(root,mode)=>{
+    const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:inherit'},root);
+    if(!observe||typeof ResizeObserver==='undefined')return wrap;
+    let lastWidth=0,lastFont=0,ro=null,mo=null,busy=false;
+    const refresh=()=>{
+      if(busy)return;
+      if(!wrap.isConnected){ro?.disconnect();mo?.disconnect();return}
+      const w=Math.max(280,Math.min(1200,wrap.clientWidth||layoutWidth));
+      let fs=fontPx;try{fs=parseFloat(getComputedStyle(wrap).fontSize)||fontPx}catch(_){}
+      if(Math.abs(w-lastWidth)<3&&Math.abs(fs-lastFont)<.5)return;
+      lastWidth=w;lastFont=fs;busy=true;
+      try{const fresh=diagramSvg(source,w,fs,false);wrap.className=fresh.className;wrap.replaceChildren(...fresh.childNodes)}
+      finally{busy=false}
+    };
+    ro=new ResizeObserver(refresh);ro.observe(wrap);
+    const target=wrap.closest('.reader')||wrap.closest('.page')||wrap.parentElement;
+    if(typeof MutationObserver!=='undefined'&&target){mo=new MutationObserver(refresh);mo.observe(target,{attributes:true,attributeFilter:['style','class']})}
+    return wrap;
+  };
   const add=(id,label=id,shape='rect',classes=[])=>{
     if(!nodes.has(id))nodes.set(id,{id,label:clean(label),shape,classes:[...classes]});
     else{
@@ -278,16 +301,20 @@ function diagramSvg(source){
   }
 
   let canvas=null,ctx=null;
-  try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font='600 14px sans-serif'}catch(_){}
-  const maxTextWidth=184,measure=s=>ctx?ctx.measureText(s).width:s.length*7.5;
-  const wrapLine=(text,max=maxTextWidth)=>{
+  try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font='600 '+(fontPx*.84)+'px sans-serif'}catch(_){}
+  const measure=s=>ctx?ctx.measureText(s).width:s.length*fontPx*.52;
+  const wrapLine=(text,max=184)=>{
     const result=[];
     for(const original of String(text).split('\n')){
       const words=original.split(/\s+/).filter(Boolean);
       if(!words.length){result.push('');continue}
       let line='';
       for(const word of words){
-        if(measure(word)>max){
+        if(mind&&measure(word)>max){
+          if(line){result.push(line);line=''}
+          result.push(word);continue;
+        }
+        if(!mind&&measure(word)>max){
           if(line){result.push(line);line=''}
           let part='';
           for(const ch of word){if(part&&measure(part+ch)>max){result.push(part);part=ch}else part+=ch}
@@ -300,14 +327,59 @@ function diagramSvg(source){
     }
     return result;
   };
-  const nw=220,pad=20,gx=24,gy=edges.some(e=>e[2])?72:48,prepared=new Map();
+  const maxDepth=Math.max(0,...rankKeys),maxBreadth=Math.max(1,...rankKeys.map(r=>order.get(r).length));
+  const estimatedNodeWidth=Math.max(112,Math.min(180,(layoutWidth-34-(maxBreadth-1)*12)/maxBreadth));
+  const estimatedDiagramWidth=24+maxBreadth*estimatedNodeWidth+(maxBreadth-1)*12;
+  const useTree=mind&&(list.length>=13||maxBreadth>=4||maxDepth>=5||estimatedDiagramWidth>layoutWidth*1.12);
+  if(useTree){
+    const width=layoutWidth,pad=8,nodePad=Math.max(9,fontPx*.68),lineHeight=fontPx*1.22;
+    const indent=Math.min(22,Math.max(10,(width-132)/Math.max(1,maxDepth)));
+    const pos=new Map(),prepared=new Map();let cursorY=12;
+    for(const n of list){
+      const depth=rank.get(n.id)||0,x=pad+depth*indent,w=Math.max(112,width-pad*2-depth*indent);
+      const linesOut=wrapLine(n.label,Math.max(88,w-nodePad*2));
+      const height=Math.max(fontPx*2.8,linesOut.length*lineHeight+nodePad*2);
+      pos.set(n.id,{x,y:cursorY,w,h:height});prepared.set(n.id,{lines:linesOut});
+      cursorY+=height+(outgoing.get(n.id).length?10:7);
+    }
+    const height=cursorY+8,root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mindmap',class:'diagram-svg mindmap-svg',preserveAspectRatio:'xMidYMin meet'});
+    const defs=svg('defs');root.append(defs);
+    for(const [a,b] of edges){
+      const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
+      const x1=p.x+p.w/2,y1=p.y+p.h,x2=q.x+q.w/2,y2=q.y,mid=y1+(y2-y1)*.52;
+      root.append(svg('path',{d:'M '+x1+' '+y1+' C '+x1+' '+mid+' '+x2+' '+mid+' '+x2+' '+y2,class:'diagram-edge mindmap-tree-edge'}));
+    }
+    const arabic=/[\u0600-\u06FF]/;
+    for(const n of list){
+      const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id});
+      const shape=svg('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:9});
+      const nodeStyle=styleForNode(n);
+      if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
+      if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
+      g.append(shape);
+      const rtl=arabic.test(n.label),anchor=rtl?'end':'start',tx=rtl?p.x+p.w-nodePad:p.x+nodePad;
+      const total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+lineHeight*.34;
+      const txt=svg('text',{x:tx,y:startY,'text-anchor':anchor});
+      data.lines.forEach((value,i)=>{
+        const t=svg('tspan',{x:tx,dy:i?lineHeight:0,dir:arabic.test(value)?'rtl':'ltr','unicode-bidi':'plaintext'});
+        t.textContent=value;
+        if(measure(value)>p.w-nodePad*2){t.setAttribute('textLength',String(p.w-nodePad*2));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
+        txt.append(t);
+      });
+      if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
+      g.append(txt);root.append(g);
+    }
+    return makeMindWrap(root,'mindmap-tree');
+  }
+  const nw=mind?estimatedNodeWidth:220,pad=mind?12:20,gx=mind?12:24,gy=edges.some(e=>e[2])?72:(mind?32:48),prepared=new Map();
+  const maxTextWidth=mind?Math.max(84,nw-28):184;
   for(const n of list){
-    const diamond=n.shape==='diamond',lineHeight=18;
+    const diamond=n.shape==='diamond',lineHeight=mind?fontPx*1.22:18;
     const linesOut=diamond?wrapLine(n.label,130):wrapLine(n.label);
     // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
     const height=diamond
       ?Math.max(112,Math.ceil((linesOut.length*lineHeight+8)/(1-(Math.max(...linesOut.map(measure))+12)/nw)))
-      :Math.max(76,linesOut.length*lineHeight+30);
+      :Math.max(mind?fontPx*2.8:76,linesOut.length*lineHeight+(mind?fontPx*1.5:30));
     prepared.set(n.id,{lines:linesOut,height});
   }
   const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
@@ -321,7 +393,7 @@ function diagramSvg(source){
     ids.forEach((id,i)=>pos.set(id,{x:start+i*(nw+gx),y:rankY.get(r)+(rankHeights[rankKeys.indexOf(r)]-prepared.get(id).height)/2,h:prepared.get(id).height}));
   }
 
-  const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid flowchart',class:'diagram-svg',preserveAspectRatio:'xMidYMin meet'});
+  const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid flowchart',class:'diagram-svg'+(mind?' mindmap-svg mindmap-compact':''),preserveAspectRatio:'xMidYMin meet'});
   const defs=svg('defs'),marker=svg('marker',{id:'diagram-arrow',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'});
   marker.append(svg('path',{d:'M 0 0 L 10 5 L 0 10 z',class:'diagram-arrowhead'}));defs.append(marker);root.append(defs);
 
@@ -384,7 +456,7 @@ function diagramSvg(source){
     }
     root.append(g);
   }
-  return h('div',{className:'diagram-wrap'},root);
+  return mind?makeMindWrap(root,'mindmap-compact'):h('div',{className:'diagram-wrap'},root);
 }
 /* One content model, used by the editor page, the reader and paper pages. */
 function blockBody(b){
