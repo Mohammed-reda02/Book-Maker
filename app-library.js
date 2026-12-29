@@ -16,8 +16,8 @@ function coverEl(c){
   if(c.place!=='top')title.style.marginTop='auto';
   if(c.place==='middle'){const last=sub||title;last.style.marginBottom='auto'}
   if(auth&&c.place==='middle')auth.style.marginTop='0';
-  Object.assign(txt.style,{textAlign:c.align,color:c.ink,fontFamily:c.font==='classic'?'var(--classic)':'var(--display)',textShadow:img?'0 1px 8px #000a':'none'});
-  const el=h('div',{className:'cover'},art,txt); el.style.backgroundColor=c.color; return el;
+  Object.assign(txt.style,{textAlign:c.align,color:c.ink,fontFamily:c.font==='classic'?'var(--classic)':c.font==='adlam'?'"ADLaM","Cairo",sans-serif':'var(--display)',textShadow:img?'0 1px 8px #000a':'none'});
+  const el=h('div',{className:'cover'+(c.font==='adlam'?' adlam':'')},art,txt); el.style.backgroundColor=c.color; return el;
 }
 
 function ago(ts){

@@ -8,6 +8,7 @@
   unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
 /* one display family, two faces: Latin on ADLaM (400), Arabic on Cairo at 900. The
    unicode ranges keep them apart, so Arabic headings land on Cairo Black, not a fallback. */
+@font-face{font-family:"ADLaM";src:url("prototype/fonts/adlam.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"BM Display";src:url("prototype/fonts/cairo.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap;
   unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
 @font-face{font-family:"BM Display";src:url("prototype/fonts/adlam.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;
@@ -180,6 +181,7 @@ mark{background:#ffe27a;color:#222}
 .cover .art{position:absolute;inset:0;background-size:cover}
 .cover .txt{position:absolute;inset:0;display:flex;flex-direction:column;padding:11cqw 8cqw 9cqw 12cqw;gap:3cqw;overflow-wrap:anywhere}
 .cover .t{font-size:min(13cqw,calc(128cqw / var(--w,1)));font-weight:750;line-height:1.2}
+.cover.adlam .t{font-weight:400}
 .cover .s{font-size:6cqw;opacity:.9}
 .cover .a{font-size:6cqw;margin-top:auto}
 .lines{background-image:repeating-linear-gradient(135deg,#ffffff1f 0 2px,#0000 2px 14px)}

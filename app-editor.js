@@ -579,13 +579,13 @@ views.cover=()=>{
         draft.mode==='image'
           ?[fileField(src=>{if(draft)set('src',src,true)}),range('x','posX',0,100),range('y','posY',0,100),range('zoom','zoom',100,250)]
           :[h('div',{},h('label',{},t('colour')),
-              h('div',{className:'row'},['#2d47d6','#172033','#0f7b6c','#8a3b5c','#c2502e','#e9ecf2'].map(c=>btn('',()=>{
+              h('div',{className:'row'},['#2d47d6','#172033','#0f7b6c','#8a3b5c','#c2502e','#4a2c6d','#14505c','#5a3a29','#2b2b2e','#e9ecf2'].map(c=>btn('',()=>{
                 draft.color=c;draft.ink=c==='#e9ecf2'?'#172033':'#ffffff';render()
               },{className:'swatch',style:'background:'+c,'aria-label':c,'aria-pressed':String(draft.color===c)})),
                 h('input',{type:'color',value:draft.color,'aria-label':t('colour'),oninput:e=>set('color',e.target.value)}))),
             seg('pattern',[['none','none'],['lines','lines'],['dots','dots'],['frame','frame']])],
         h('label',{},t('textColour'),h('input',{type:'color',value:draft.ink,oninput:e=>set('ink',e.target.value)})),
-        seg('font',[['modern','modern'],['classic','classic']]),
+        seg('font',[['modern','modern'],['classic','classic'],['adlam','adlam']]),
         seg('align',[['start','start'],['center','center']]),
         seg('place',[['top','top'],['middle','middle'],['bottom','bottom']])))]
 };
