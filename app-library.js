@@ -161,9 +161,11 @@ function searchBox(){
     if(!q)return out.replaceChildren();
     const hits=searchBooks(q,box.checked);
     out.replaceChildren(h('p',{className:'muted'},hits.length?t('results')+num(hits.length):t('noResults')),
-      ...hits.slice(0,100).map(({b,c,k,text,m:[a,z]})=>btn([
-        h('small',{className:'muted'},h('bdi',{},b.cover.title||t('untitled')),' / ',h('bdi',{},c.title||t('chapter'))),
-        h('div',{dir:'auto'},(a>40?'…':'')+text.slice(Math.max(0,a-40),a),h('mark',{},text.slice(a,z)),text.slice(z,z+60)+(text.length>z+60?'…':''))],
+      ...hits.slice(0,100).map(({b,c,k,text,m:[a,z],type})=>btn([
+        h('div',{className:'hitLocation'},
+          h('span',{className:'hitBook'},h('small',{},t('searchBook')),h('bdi',{},b.cover.title||t('untitled'))),
+          h('span',{className:'hitChapter '+(type==='book'?'hitBookInfo':'')},h('small',{},type==='book'?t('searchBookInfo'):t('searchChapter')),h('bdi',{},type==='book'?t('searchBookInfo'):c.title||t('chapter')))),
+        h('div',{className:'hitPreview',dir:'auto'},(a>40?'…':'')+text.slice(Math.max(0,a-40),a),h('mark',{},text.slice(a,z)),text.slice(z,z+60)+(text.length>z+60?'…':''))],
         ()=>{bk=b;ch=c;readMode='reader';view='reader';sel=null;draft=null;render();showBlock(k&&k.id)},{className:'hit'})));
   };
   const input=h('input',{type:'search',id:'q',value:searchState.q,dir:'auto',placeholder:t('search'),'aria-label':t('search'),oninput:run});
