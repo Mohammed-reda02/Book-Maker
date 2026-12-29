@@ -91,8 +91,9 @@ function toggleShelf(){
 }
 function spine(b,i){
   const c=b.cover, name=c.title||t('untitled'), img=c.mode==='image'&&c.src;
-  const thick=34+Math.min(12,b.chapters.reduce((n,x)=>n+x.blocks.length,0)/8|0);
-  const el=btn(h('span',{dir:'auto'},name),()=>peek(b),{className:'spine'+(c.font==='classic'?' classic':c.font==='adlam'?' adlam':''),'aria-label':name,title:name});
+  const hasContent=b.chapters.some(ch=>ch.blocks.some(block=>String(block.text||'').trim()||block.src));
+  const thick=hasContent?34:28;
+  const el=btn(h('span',{dir:'auto'},name),()=>peek(b),{className:'spine'+(c.font==='classic'?' classic':c.font==='adlam'?' adlam':'')+(!hasContent?' spine-empty':''),'aria-label':name,title:name});
   el.style.cssText=`--len:${name.length};--i:${Math.min(i,20)};width:${thick}px;background-color:${c.color};color:${c.ink}`;
   if(img)el.style.backgroundImage=`linear-gradient(#0006,#0006),url("${c.src}")`;
   return el;
