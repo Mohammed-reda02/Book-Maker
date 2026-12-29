@@ -597,9 +597,11 @@ function blockEl(b,i){
   el.addEventListener('drop',e=>{e.preventDefault();move(ch.blocks.findIndex(x=>x.id===e.dataTransfer.getData('text/plain')),i)});
   if(on){
     const hint=b.type==='list'?t('listHint'):b.type==='table'?t('tableHint'):b.type==='image'?t('captionHint'):t(b.type);
+    let mindTools=null;
     const area=h('textarea',{value:b.text,dir:'auto','aria-label':hint,placeholder:hint,
-      oninput:e=>{b.text=e.target.value;touch();el.replaceChild(blockBody(b),el.firstChild)}});
-    const mindTools=b.type==='diagram'&&/^\s*mindmap\s*$/im.test(b.text)?mindmapEditorTools(b):null;
+      oninput:e=>{b.text=e.target.value;touch();el.replaceChild(blockBody(b),el.firstChild);
+        if(mindTools){const fresh=mindmapEditorTools(b);if(fresh){mindTools.replaceWith(fresh);mindTools=fresh}else{mindTools.remove();mindTools=null}}}});
+    mindTools=b.type==='diagram'&&/^\s*mindmap\s*$/im.test(b.text)?mindmapEditorTools(b):null;
     el.append(h('div',{className:'tools'},area,mindTools,b.type==='image'&&fileField(src=>{b.src=src;touch();render()}),
       h('div',{className:'row'},
         b.type==='heading'&&h('select',{'aria-label':t('level'),style:'width:auto;min-height:40px',onclick:e=>e.stopPropagation(),
