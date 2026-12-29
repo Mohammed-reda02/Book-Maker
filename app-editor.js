@@ -13,10 +13,33 @@ const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
 const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
 const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
+/* Turn plain URLs and Markdown links into safe, clickable links without interpreting HTML. */
+function linkedText(text,rtl){
+  const pattern=/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+|www\\.[^\\s)]+)\\)|(https?:\\/\\/[^\\s<>"']+|www\\.[^\\s<>"']+)/gi;
+  const out=[]; let last=0, match;
+  while((match=pattern.exec(text))){
+    const markdown=!!match[1], rawUrl=markdown?match[2]:match[3];
+    let url=rawUrl, trailing='';
+    if(!markdown){
+      const clean=url.replace(/[.,!?;:،؛)\\]}]+$/,'');
+      trailing=url.slice(clean.length); url=clean;
+    }
+    if(!url)continue;
+    if(match.index>last)out.push(rich(text.slice(last,match.index),rtl));
+    const href=url.startsWith('www.')?'https://'+url:url;
+    const label=markdown?match[1]:url;
+    out.push(h('a',{href,target:'_blank',rel:'noopener noreferrer',className:'book-link',
+      onclick:e=>e.stopPropagation()},h('bdi',{dir:'ltr'},label)));
+    if(trailing)out.push(rich(trailing,rtl));
+    last=match.index+match[0].length;
+  }
+  if(last<text.length)out.push(rich(text.slice(last),rtl));
+  return out.length?out:rich(text,rtl);
+}
 function inlineRest(x,rtl,highlighted){
   return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
     ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>h('span',{className:'c'+n%6},w.trim())))]
-    :f.split(TERM).map((part,j)=>j%2?highlighted(part):rich(part,rtl)));
+    :f.split(TERM).flatMap((part,j)=>j%2?[highlighted(part)]:linkedText(part,rtl)));
 }
 function inline(x,rtl=isRtl(x)){
   let shade=0;
