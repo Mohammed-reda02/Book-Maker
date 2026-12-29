@@ -375,7 +375,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const maxTextWidth=mind?Math.max(84,nw-28):184;
   for(const n of list){
     const diamond=n.shape==='diamond',lineHeight=mind?fontPx*1.22:18;
-    const linesOut=diamond?wrapLine(n.label,130):wrapLine(n.label);
+    const linesOut=diamond?wrapLine(n.label,130):wrapLine(n.label,maxTextWidth);
     // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
     const height=diamond
       ?Math.max(112,Math.ceil((linesOut.length*lineHeight+8)/(1-(Math.max(...linesOut.map(measure))+12)/nw)))
@@ -442,12 +442,14 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
     if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
     g.append(shape);
-    const anchor='middle',lineHeight=18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+5;
+    const anchor='middle',lineHeight=mind?fontPx*1.22:18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+(mind?lineHeight*.34:5);
     const txt=svg('text',{x:p.x+nw/2,y:startY,'text-anchor':anchor});
     data.lines.forEach((value,i)=>{
       const firstStrong=value.match(/[\u0600-\u06FF]|[A-Za-zÀ-ɏ]/),rtl=firstStrong?/[\u0600-\u06FF]/.test(firstStrong[0]):false;
       const t=svg('tspan',{x:p.x+nw/2,dy:i?lineHeight:0,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
-      t.textContent=value;txt.append(t);
+      t.textContent=value;
+      if(mind&&measure(value)>maxTextWidth){t.setAttribute('textLength',String(maxTextWidth));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
+      txt.append(t);
     });
     if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
     g.append(txt);
@@ -518,6 +520,72 @@ function readImage(input,done){
   if(f.size>5e6)return toast(t('tooBig'));
   const r=new FileReader(); r.onload=()=>done(r.result); r.onerror=()=>toast(t('badImage')); r.readAsDataURL(f);
 }
+function mindmapEntries(source){
+  const entries=[],stack=[];
+  String(source||'').split(/\r?\n/).forEach((raw,index)=>{
+    if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw)||/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))return;
+    const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length,depth=Math.floor(indent/2);
+    const content=raw.trim().replace(/:::[\w-]+$/,'');
+    const label=content.replace(/^[A-Za-z0-9_-]+\(\((.*)\)\)$/,'$1').replace(/^[A-Za-z0-9_-]+\[\[(.*)\]\]$/,'$1');
+    while(stack.length>depth)stack.pop();
+    const entry={index,depth,label,parentIndex:depth&&stack[depth-1]?stack[depth-1].index:null};
+    entries.push(entry);stack[depth]=entry;stack.length=depth+1;
+  });
+  return entries;
+}
+function mindmapAddNode(source,parentIndex,label){
+  const lines=String(source||'').split(/\r?\n/),entries=mindmapEntries(source);
+  const parent=entries.find(x=>x.index===parentIndex)||entries[0];
+  if(!parent)return lines.concat('  '+label).join('\n');
+  let at=parent.index+1;
+  while(at<lines.length){
+    const raw=lines[at];
+    if(/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))break;
+    if(!raw.trim()){at++;continue}
+    const depth=Math.floor((raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length/2);
+    if(depth<=parent.depth)break;
+    at++;
+  }
+  lines.splice(at,0,' '.repeat((parent.depth+1)*2)+label);
+  return lines.join('\n');
+}
+function mindmapDeleteNode(source,index){
+  const lines=String(source||'').split(/\r?\n/),entry=mindmapEntries(source).find(x=>x.index===index);
+  if(!entry||entry.depth===0)return source;
+  let end=entry.index+1;
+  while(end<lines.length){
+    const raw=lines[end];
+    if(/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))break;
+    if(raw.trim()){
+      const depth=Math.floor((raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length/2);
+      if(depth<=entry.depth)break;
+    }
+    end++;
+  }
+  lines.splice(entry.index,end-entry.index);
+  return lines.join('\n');
+}
+function mindmapEditorTools(b){
+  const entries=mindmapEntries(b.text);
+  if(entries.length<1)return null;
+  const parent=h('select',{'aria-label':t('mindmapParent')},
+    entries.map(e=>h('option',{value:String(e.index)},'　'.repeat(Math.min(6,e.depth))+e.label)));
+  parent.value=String(entries[0].index);
+  const name=h('input',{type:'text',placeholder:t('mindmapNewCategory'),'aria-label':t('mindmapNewCategory')});
+  const add=btn(t('mindmapAddCategory'),()=>{
+    const label=name.value.trim().replace(/[\r\n]+/g,' ');
+    if(!label)return toast(t('mindmapNameRequired'));
+    snap(t('mindmapEdit'));b.text=mindmapAddNode(b.text,Number(parent.value),label);touch();render();
+  },{className:'primary'});
+  const remove=btn(t('mindmapDeleteCategory'),()=>{
+    const selected=entries.find(e=>e.index===Number(parent.value));
+    if(!selected||selected.depth===0)return;
+    snap(t('mindmapEdit'));b.text=mindmapDeleteNode(b.text,selected.index);touch();render();
+  },{className:'danger'});
+  parent.addEventListener('change',()=>{const selected=entries.find(e=>e.index===Number(parent.value));remove.disabled=!selected||selected.depth===0});
+  remove.disabled=true;
+  return h('div',{className:'mindmap-tools'},parent,name,add,remove);
+}
 function blockEl(b,i){
   const on=sel===b.id;
   const el=h('div',{className:'block'+(on?' on':''),tabIndex:0,'data-id':b.id},blockBody(b));
@@ -529,7 +597,8 @@ function blockEl(b,i){
     const hint=b.type==='list'?t('listHint'):b.type==='table'?t('tableHint'):b.type==='image'?t('captionHint'):t(b.type);
     const area=h('textarea',{value:b.text,dir:'auto','aria-label':hint,placeholder:hint,
       oninput:e=>{b.text=e.target.value;touch();el.replaceChild(blockBody(b),el.firstChild)}});
-    el.append(h('div',{className:'tools'},area,b.type==='image'&&fileField(src=>{b.src=src;touch();render()}),
+    const mindTools=b.type==='diagram'&&/^\s*mindmap\s*$/im.test(b.text)?mindmapEditorTools(b):null;
+    el.append(h('div',{className:'tools'},area,mindTools,b.type==='image'&&fileField(src=>{b.src=src;touch();render()}),
       h('div',{className:'row'},
         b.type==='heading'&&h('select',{'aria-label':t('level'),style:'width:auto;min-height:40px',onclick:e=>e.stopPropagation(),
           onchange:e=>{b.level=+e.target.value;touch();render()}},[1,2,3].map(v=>h('option',{value:v,selected:(b.level||1)===v},t('lv'+v)))),
