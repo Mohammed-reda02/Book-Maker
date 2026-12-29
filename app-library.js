@@ -4,12 +4,14 @@
 const views={};
 
 /* A cover draws itself from the book's own fields and scales with its width. */
+/* Length of the longest word: CSS shrinks a title by it so a word never breaks in two. */
+const longest=x=>Math.max(1,...String(x).split(/\s+/).map(w=>w.length));
 function coverEl(c){
   const img=c.mode==='image'&&c.src;
   const art=h('div',{className:'art '+(img||c.pattern==='frame'?'':c.pattern)});
   if(img)Object.assign(art.style,{backgroundImage:`url("${c.src}")`,backgroundPosition:`${c.x}% ${c.y}%`,transform:`scale(${c.zoom/100})`,transformOrigin:`${c.x}% ${c.y}%`});
   const txt=h('div',{className:'txt '+(c.pattern==='frame'?'frame':''),dir:'auto'},
-    h('div',{className:'t'},c.title||t('untitled')),c.subtitle&&h('div',{className:'s'},c.subtitle),c.author&&h('div',{className:'a'},c.author));
+    h('div',{className:'t',style:'--w:'+longest(c.title||t('untitled'))},c.title||t('untitled')),c.subtitle&&h('div',{className:'s'},c.subtitle),c.author&&h('div',{className:'a'},c.author));
   const [title,sub,auth]=[txt.querySelector('.t'),txt.querySelector('.s'),txt.querySelector('.a')];
   if(c.place!=='top')title.style.marginTop='auto';
   if(c.place==='middle'){const last=sub||title;last.style.marginBottom='auto'}
@@ -29,7 +31,7 @@ function bookTile(b){
   const name=b.cover.title||t('untitled');
   return h('div',{className:'slot'},
     h('div',{className:'stand'},btn(coverEl(b.cover),()=>openBook(b),{className:'book','aria-label':name})),
-    h('div',{className:'name'},h('b',{},h('bdi',{},name)),btn('⋮',()=>bookMenu(b),{className:'dots3','aria-label':t('options')+': '+name})),
+    h('div',{className:'name'},h('b',{style:'--w:'+longest(name)},h('bdi',{},name)),btn('⋮',()=>bookMenu(b),{className:'dots3','aria-label':t('options')+': '+name})),
     b.cover.author&&h('small',{dir:'auto'},b.cover.author),
     h('small',{},ago(b.updated).replace(' • ','')));
 }
