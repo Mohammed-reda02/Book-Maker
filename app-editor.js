@@ -129,6 +129,17 @@ const chapterHeading=c=>(bk.chapters.length>1||!PLACEHOLDER.test(c.title))?c.tit
 
 /* Local Mermaid subset renderer. Labels are SVG text nodes, never HTML. */
 function diagramSvg(source){
+  // A raw SVG drawing is shown as an image: the browser then runs no script and loads nothing from outside.
+  let raw=String(source||'').trim().replace(/^```svg\s*|\s*```$/gi,'').replace(/^(?:\s*<(?:\?xml|!)[^>]*>)*\s*/i,'').replace(/\p{Surrogate}/gu,'');
+  if(/^<svg[\s>]/i.test(raw)){
+    const tag=raw.match(/^<svg[^>]*>/i)?.[0]||'';
+    const box=tag.match(/\sviewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i)
+      ||[null,tag.match(/\swidth\s*=\s*["']([\d.]+)/i)?.[1],tag.match(/\sheight\s*=\s*["']([\d.]+)/i)?.[1]];
+    if(!/\sxmlns\s*=/i.test(tag))raw=raw.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
+    // the ratio is set up front so paper pages measure the right height before the image loads
+    return h('div',{className:'diagram-wrap'},h('img',{className:'svg-drawing',alt:'SVG',
+      src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw),style:box[1]&&box[2]?'aspect-ratio:'+box[1]+'/'+box[2]:''}));
+  }
   const ns='http://www.w3.org/2000/svg';
   const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');

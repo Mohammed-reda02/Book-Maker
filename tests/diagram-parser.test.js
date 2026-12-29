@@ -22,3 +22,9 @@ for(const e of kids.filter(k=>k.attrs.class==='diagram-edge')){
   assert.ok(Math.abs(Math.abs(x-left-w/2)/(w/2)+Math.abs(y-top-hh/2)/(hh/2)-1)<1e-9,'edge off diamond');
 }
 console.log('ok diamond');
+// Raw SVG is shown as an image, never injected into the page.
+const pic=draw('<svg viewBox="0 0 10 20"><script>alert(1)</script></svg>').kids[0];
+assert.strictEqual(pic.tag,'img');
+assert.ok(pic.attrs.src.startsWith('data:image/svg+xml')&&!pic.attrs.src.includes('<'));
+assert.ok(pic.attrs.src.includes('xmlns')&&pic.attrs.style==='aspect-ratio:10/20');
+console.log('ok svg');

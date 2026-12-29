@@ -125,6 +125,9 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .diagram-edge-label{fill:var(--ink);font:600 13px var(--sans);stroke:var(--paper);stroke-width:8px;stroke-linejoin:round;paint-order:stroke}
 .diagram-fallback{padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
 .sheet .diagram-svg{max-height:none}
+/* white behind a drawing keeps dark strokes visible in night mode */
+.svg-drawing{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#fff;border-radius:8px}
+.sheet .svg-drawing{max-height:110mm}
 .sheet .diagram-wrap{break-inside:avoid}
 
 /* Tables: use the available card width, size columns from their content, and wrap only at word boundaries. */

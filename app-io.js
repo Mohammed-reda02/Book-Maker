@@ -52,7 +52,7 @@ function importDialog(){
   const reset=()=>{parsed=null;ok.disabled=true;out.replaceChildren()};
   const area=h('textarea',{dir:'auto',style:'min-height:160px',oninput:reset,'aria-label':t('addContent')});
   const note=h('p',{className:'muted'},t('textHint'));
-  const file=h('input',{type:'file',accept:'.md,.markdown,.txt,.json,text/markdown,text/plain,application/json',onchange:e=>{
+  const file=h('input',{type:'file',accept:'.md,.markdown,.txt,.json,.svg,image/svg+xml,text/markdown,text/plain,application/json',onchange:e=>{
     const f=e.target.files[0]; if(!f)return;
     if(f.size>5e6)return toast(t('tooBig'));
     f.text().then(x=>{area.value=x;reset();check.click()}).catch(()=>toast(t('badFile')));
@@ -90,6 +90,10 @@ $('#projectFile')?.addEventListener('change',e=>importProject(e.target));
    only markers like "- " or "#" are dropped. The preview and the editor are the fix for a wrong guess. */
 function autoFormat(raw,split=false){
   if(!raw.trim())throw new Error(t('nothing'));
+  // SVG drawings are lifted out first so the line rules below never touch their code.
+  // ponytail: an unfenced <svg> nested inside another ends at the first </svg>; fence it with ```svg.
+  const drawings=[];
+  raw=raw.replace(/```svg[^\n]*\n([\s\S]*?)\n[ \t]*```|(<svg[\s>][\s\S]*?<\/svg>)/gi,(_,fenced,bare)=>'\n\u0001'+(drawings.push(fenced||bare)-1)+'\n');
   let inMermaid=false;
   const lines=raw.replace(/\r/g,'').replace(/\\([.\-*#_()\[\]>|!+])/g,'$1').split('\n').map(x=>{
     const trimmed=x.trim();
@@ -115,6 +119,8 @@ function autoFormat(raw,split=false){
       if(end===lines.length)throw new Error('Unclosed Mermaid code fence');
       push('diagram',code.join('\n')); i=end; gap=true; last=null; continue;
     }
+    const drawn=x.match(/^\u0001(\d+)$/);
+    if(drawn){push('diagram',drawings[drawn[1]].trim());gap=true;last=null;continue}
     if(!x){gap=true;last=null;continue}
     if(/^(?:-{3,}|\*{3,}|_{3,})$/.test(x))continue;
     if(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x))heading(x,1);
