@@ -16,10 +16,10 @@ const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
 /* Use a compact, recognizable label while preserving the original destination. */
 function friendlyLinkLabel(href){
   try{
-    const url=new URL(href),host=url.hostname.toLowerCase().replace(/^www\\./,'');
+    const url=new URL(href),host=url.hostname.toLowerCase().replace(/^www\./,'');
     const parts=url.pathname.split('/').filter(Boolean).map(part=>{try{return decodeURIComponent(part)}catch(_){return part}});
     if(host==='github.com'){
-      if(parts.length>=2&&!/^\\.git$/i.test(parts[1]))return parts[1].replace(/\\.git$/i,'');
+      if(parts.length>=2&&!/^\.git$/i.test(parts[1]))return parts[1].replace(/\.git$/i,'');
       if(parts.length===1)return '@'+parts[0];
       return 'GitHub';
     }
@@ -36,9 +36,9 @@ function friendlyLinkLabel(href){
     };
     if(brands[host])return brands[host];
     const labels=host.split('.');
-    const compound=labels.length>=3&&/^(co|com|org|net|gov|ac)\\.[a-z]{2}$/i.test(labels.at(-2)+'.'+labels.at(-1));
+    const compound=labels.length>=3&&/^(co|com|org|net|gov|ac)\.[a-z]{2}$/i.test(labels.at(-2)+'.'+labels.at(-1));
     const domain=labels[compound?labels.length-3:labels.length-2]||labels[0];
-    return domain.replace(/[-_]+/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+    return domain.replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   }catch(_){return href}
 }
 /* Turn plain URLs and Markdown links into safe, clickable links without interpreting HTML. */
