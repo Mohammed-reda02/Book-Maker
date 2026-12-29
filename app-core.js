@@ -197,7 +197,7 @@ function showLibrary(nextTab='all',nextTag=''){
 function buildSide(){
   const row=(ic,label,onclick,key)=>btn([icon(ic),h('span',{className:'lbl'},label)],onclick,{className:'srow','data-key':key||''});
   $('#side').replaceChildren(
-    h('div',{className:'brand'},h('span',{className:'mk'},icon('books')),h('div',{},h('b',{},'Book Maker'),h('small',{},t('tagline'))),
+    h('div',{className:'brand'},h('span',{className:'mk'},icon('books')),h('div',{},h('b',{},'My Books'),h('small',{},t('tagline'))),
       btn(icon('fold'),()=>{mini=!mini;pref('bm2-mini',mini?'1':'0');render()},{id:'fold','aria-label':t('menu')})),
     h('div',{className:'stitle'},t('library')),
     row('books',t('library'),()=>showLibrary('all'),'library'),
