@@ -136,7 +136,7 @@ function searchBox(){
     return item;
   };
   const menu=h('details',{className:'filterMenu',id:'bookFilters'},
-    h('summary',{'aria-label':t('filters')},icon('filter'),h('span',{},current),icon('chevron')),
+    h('summary',{'aria-label':t('category')},icon('tag'),h('span',{},current),icon('chev')),
     h('div',{className:'filterPopover','aria-label':t('filters')},
       option('all',t('all'),tab==='all'&&!tag),
       option('fav','★ '+t('favourites'),tab==='fav'),
