@@ -126,19 +126,20 @@ function save(){
   clearTimeout(saveTimer);
   if(!dirty||saving||locked)return;
   if(!db){status('sError');return toast(t('saveFail'))}
-  saving=true; const at=edits;
+  saving=true; const at=edits, savedBooks=cloneBooks(books);
   const fail=key=>{saving=false;status('sError');toast(t(key))};
   try{
     const tx=db.transaction('kv','readwrite'), store=tx.objectStore('kv'), get=store.get(DB.key);
     let conflict=false;
     get.onsuccess=()=>{ // one transaction, so another tab cannot slip in between check and write
       if((get.result?.rev||0)!==stored){conflict=true;return}
-      store.put({rev:stored+1,books},DB.key);
+      store.put({rev:stored+1,books:savedBooks},DB.key);
     };
     tx.oncomplete=()=>{
       saving=false;
       if(conflict){locked=true;return fail('saveConflict')}
       stored++;
+      if(typeof bmBackupOnSaved==='function')bmBackupOnSaved(savedBooks);
       if(edits===at){dirty=false;status('sSaved')}else save();
     };
     tx.onabort=()=>fail('saveFail');
@@ -281,6 +282,7 @@ function openSettings(){
     night,
     btn(t('language'),()=>{lang=lang==='ar'?'en':'ar';pref(LS.lang,lang);sideLang=null;dlg.close();render()}),
     h('hr',{style:'border:0;border-top:1px solid var(--line);margin:0'}),
+    btn(lang==='ar'?'النسخ الاحتياطي':'Backup',()=>{dlg.close();bmBackupDialog()}),
     btn(t('exportAll'),()=>{dlg.close();exportBooks(books,'book-maker-library')}),
     btn(t('importFile'),()=>{dlg.close();pickProject()}),
     h('p',{className:'muted'},t('session')),
@@ -511,6 +513,8 @@ function boot(){
       }
     }
     render();
+    if(typeof bmBackupOnSaved==='function')bmBackupOnSaved(cloneBooks(books));
+    if(typeof bmBackupStartupOffer==='function')bmBackupStartupOffer();
     if(resume){
       resumeScrollY=Math.max(0,Number(resume.y)||0);
       if(view!=='pages')restoreSessionScroll();
