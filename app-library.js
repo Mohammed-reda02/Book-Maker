@@ -82,9 +82,39 @@ function newBook(){
   setTimeout(()=>{const el=$('#chapterTitle');if(el){el.focus();el.select?.()}},60);
 }
 
+/* Spine view: the same books standing side by side, one labelled shelf per category. */
+let spineView=pref('bm2-shelf')==='spine', shelving=false; // shelving: play the move once, right after a switch
+function toggleShelf(){
+  spineView=!spineView; pref('bm2-shelf',spineView?'spine':'cover');
+  shelving=true; sideLang=null; drawer(false);
+  view==='library'?render():go('library');
+}
+function spine(b,i){
+  const c=b.cover, name=c.title||t('untitled'), img=c.mode==='image'&&c.src;
+  const thick=34+Math.min(12,b.chapters.reduce((n,x)=>n+x.blocks.length,0)/8|0);
+  const el=btn(h('span',{dir:'auto'},name),()=>peek(b),{className:'spine'+(c.font==='classic'?' classic':c.font==='adlam'?' adlam':''),'aria-label':name,title:name});
+  el.style.cssText=`--len:${name.length};--i:${Math.min(i,20)};width:${thick}px;background-color:${c.color};color:${c.ink}`;
+  if(img)el.style.backgroundImage=`linear-gradient(#0006,#0006),url("${c.src}")`;
+  return el;
+}
+/* Tapping a spine pulls the book out: its cover, then read it or open its menu. */
+function peek(b){
+  const dlg=$('#dlg'); dlg.className='peek';
+  const read=()=>{dlg.close();openBook(b)};
+  dlg.replaceChildren(btn(coverEl(b.cover),read,{className:'peekCover','aria-label':t('read')+': '+(b.cover.title||t('untitled'))}),
+    h('div',{className:'row'},btn(t('read'),read,{className:'primary'}),btn(t('options'),()=>{dlg.close();bookMenu(b)}),btn(t('close'),()=>dlg.close())));
+  dlg.showModal();
+}
+function racks(list){
+  let i=0;
+  return ['',...TAGS].map(x=>[x,list.filter(b=>(b.tag||'')===x)]).filter(([,group])=>group.length)
+    .map(([x,group])=>h('section',{},h('h2',{className:'rackName'},t(x||'noTag')),h('div',{className:'rack'},group.map(b=>spine(b,i++)))));
+}
+
 views.library=()=>{
   const list=books.filter(b=>(tab!=='fav'||b.fav)&&(!tag||b.tag===tag));
-  const shelf=list.length?h('div',{className:'shelf'},list.map(bookTile)):h('div',{className:'empty'},t(books.length?'noneHere':'noBooks'));
+  const move=shelving?' shelving':''; shelving=false;
+  const shelf=list.length?h('div',{className:(spineView?'racks':'shelf')+move},spineView?racks(list):list.map(bookTile)):h('div',{className:'empty'},t(books.length?'noneHere':'noBooks'));
   return [
     searchBox(),
     h('div',{id:'shelfArea'},shelf)

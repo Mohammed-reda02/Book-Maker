@@ -206,6 +206,7 @@ function buildSide(){
     row('gear',t('settings'),()=>{drawer(false);openSettings()},'settings'),
     themeSideButton(),
     btn([icon('undo'),h('span',{className:'lbl'},t('undo'))],undo,{className:'srow',id:'undo',disabled:!undoStack.length}),
+    btn([icon('books'),h('span',{className:'lbl'},t(spineView?'coverView':'spineView'))],toggleShelf,{className:'srow'}),
     h('p',{className:'note'},t('session')));
 }
 /* One shared mode action keeps the header, sidebar and settings control in sync. */

@@ -307,3 +307,29 @@ h1{font-size:var(--f3)}
 
 /* Final toolbar sizing overrides */
 .searchTools #q{padding-block:10px}
+
+/* spine view: books standing on wooden shelves, as tall as the covers in the grid */
+.racks{--spine-h:clamp(132px,calc((100vw - 92px) / 2),186px);display:grid;gap:22px}
+.rackName{margin:0 0 6px;font-size:var(--f2);color:var(--blue)}
+.rack{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:2px;padding:0 10px;border-radius:8px;box-shadow:0 8px 14px -8px #0006;
+background:repeating-linear-gradient(#4a2c17 0 calc(var(--spine-h) + 14px),#b98552 0 calc(var(--spine-h) + 17px),#8a5a30 0 calc(var(--spine-h) + 28px))}
+.spine{flex:none;height:var(--spine-h);min-height:0;margin:14px 0;padding:14px 0;border:0;border-radius:4px 4px 2px 2px;display:grid;place-items:center;overflow:hidden;
+background-size:cover;background-position:center;position:relative;box-shadow:inset 4px 0 6px -3px #fff5,inset -6px 0 8px -4px #0008,2px 0 4px #0005}
+.spine::before,.spine::after{content:"";position:absolute;inset-inline:0;height:5px;border-block:1px solid #e8c98acc}
+.spine::before{top:8px}.spine::after{bottom:8px}
+.spine span{writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;max-height:100%;font-weight:700;line-height:1.2;
+font-size:min(14px,calc((var(--spine-h) - 32px) / (var(--len) * .58)))}
+.spine.classic{font-family:var(--classic)}
+.spine.adlam{font-family:"ADLaM","Cairo",sans-serif;font-weight:400}
+/* a tapped book is pulled off the shelf and turns to show its cover */
+dialog.peek{width:min(320px,88vw);text-align:center;perspective:900px}
+dialog.peek .peekCover{display:block;width:min(200px,60vw);margin:0 auto 18px;padding:0;border:0;background:none;transform-origin:right center}
+dialog.peek[open] .peekCover{animation:pull .55s var(--ease-out) both}
+dialog.peek .row{justify-content:center}
+@keyframes pull{from{opacity:0;transform:translateY(30px) rotateY(75deg) scale(.6)}}
+/* switching views: spines drop into the shelf one after another, covers turn back to face out */
+.racks.shelving .spine{animation:shelve .5s var(--ease-out) both;animation-delay:calc(var(--i) * 55ms)}
+@keyframes shelve{from{opacity:0;transform:translateY(-40px) rotate(-9deg)}60%{opacity:1;transform:translateY(3px)}}
+.shelf.shelving .slot{animation:face .5s var(--ease-out) both}
+@keyframes face{from{opacity:0;transform:perspective(600px) rotateY(80deg) scale(.85)}}
+@media(prefers-reduced-motion:reduce){.racks.shelving .spine{animation-delay:0ms}}

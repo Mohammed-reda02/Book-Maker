@@ -40,7 +40,7 @@ menu:['Menu','القائمة'],close:['Close','إغلاق'],options:['Book optio
 category:['Category','التصنيف'],noTag:['No category','بدون تصنيف'],sectionColour:['Section colour','لون القسم'],
 style:['Style','النمط'],colorStyle:['Colour','لون'],imageStyle:['Picture','صورة'],title:['Title','العنوان'],subtitle:['Subtitle','العنوان الفرعي'],author:['Author','المؤلف'],
 colour:['Background colour','لون الخلفية'],pattern:['Pattern','النقشة'],none:['None','بدون'],lines:['Lines','خطوط'],dots:['Dots','نقط'],frame:['Frame','إطار'],double:['Double frame','إطار مزدوج'],corners:['Corners','زوايا'],star:['Stars','نجوم'],diamonds:['Diamonds','معينات'],waves:['Waves','أمواج'],bands:['Bands','شرائط'],
-textColour:['Text colour','لون الكتابة'],font:['Font','الخط'],modern:['Modern','عصري'],classic:['Classic','كلاسيكي'],adlam:['ADLaM','ADLaM'],align:['Alignment','المحاذاة'],start:['Start','البداية'],center:['Centre','الوسط'],
+textColour:['Text colour','لون الكتابة'],font:['Font','الخط'],modern:['Modern','عصري'],classic:['Classic','كلاسيكي'],spineView:['Spines on a shelf','عرض كعب الكتاب على الرف'],coverView:['Covers','عرض الأغلفة'],adlam:['ADLaM','ADLaM'],align:['Alignment','المحاذاة'],start:['Start','البداية'],center:['Centre','الوسط'],
 place:['Title position','مكان العنوان'],top:['Top','أعلى'],middle:['Middle','وسط'],bottom:['Bottom','أسفل'],posX:['Horizontal crop','القص الأفقي'],posY:['Vertical crop','القص الرأسي'],zoom:['Zoom','تكبير'],
 textHint:['Paste text, Markdown or JSON, or choose a file. The format is detected automatically.','الصق نص أو Markdown أو JSON، أو اختار ملف. التنسيق بيتعرف لوحده.'],
 chooseFile:['Choose a file (.md, .txt, .json)','اختار ملف (.md أو .txt أو .json)'],nothing:['Write or paste some content first.','اكتب أو الصق محتوى الأول.'],
