@@ -172,7 +172,15 @@ background:linear-gradient(color-mix(in srgb,var(--blue) 10%,var(--paper)),color
 @media(hover:hover){.book:hover .cover{transform:translateY(-4px)}}
 .dots3{flex:none;width:26px;min-height:40px;padding:0;border:0;background:none;font-weight:800;font-size:var(--f3);color:var(--muted)}
 .stand .cover::before{content:"";position:absolute;inset:4% 6% 4% 11%;border:1px solid #e8c98aaa;border-radius:3px;z-index:1;pointer-events:none}
-.hit{display:block;width:100%;text-align:start;margin-bottom:8px;overflow-wrap:anywhere;background:var(--paper)}
+.hit{display:block;width:100%;text-align:start;margin-bottom:8px;overflow-wrap:anywhere;background:var(--paper);padding:12px 14px}
+.hitLocation{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}
+.hitLocation>span{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;padding:4px 9px;border-radius:8px;font-size:var(--f1);line-height:1.5}
+.hitLocation small{font-size:.82em;font-weight:650;opacity:.78;white-space:nowrap}
+.hitLocation bdi{font-weight:700;overflow-wrap:anywhere}
+.hitBook{background:var(--blue-soft);color:var(--blue)}
+.hitChapter{background:var(--accent-soft);color:var(--accent)}
+.hitChapter.hitBookInfo{background:var(--paper);color:var(--muted);border:1px solid var(--line)}
+.hitPreview{line-height:1.65}
 mark{background:#ffe27a;color:#222}
 
 /* cover: every size scales with the cover's own width */
