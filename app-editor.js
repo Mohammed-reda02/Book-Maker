@@ -43,7 +43,7 @@ function friendlyLinkLabel(href){
 }
 /* Turn plain URLs and Markdown links into safe, clickable links without interpreting HTML. */
 function linkedText(text,rtl){
-  const pattern=/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+|www\\.[^\\s)]+)\\)|(https?:\\/\\/[^\\s<>"']+|www\\.[^\\s<>"']+)/gi;
+  const pattern=/\[([^\]]+)\]\((https?:\/\/[^\s)]+|www\.[^\s)]+)\)|(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
   const out=[]; let last=0, match;
   while((match=pattern.exec(text))){
     const markdown=!!match[1], rawUrl=markdown?match[2]:match[3];
