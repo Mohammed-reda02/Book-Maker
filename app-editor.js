@@ -15,13 +15,13 @@ const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
 const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
 /* Turn plain URLs and Markdown links into safe, clickable links without interpreting HTML. */
 function linkedText(text,rtl){
-  const pattern=/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+|www\\.[^\\s)]+)\\)|(https?:\\/\\/[^\\s<>"']+|www\\.[^\\s<>"']+)/gi;
+  const pattern=/\[([^\]]+)\]\((https?:\/\/[^\s)]+|www\.[^\s)]+)\)|(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
   const out=[]; let last=0, match;
   while((match=pattern.exec(text))){
     const markdown=!!match[1], rawUrl=markdown?match[2]:match[3];
     let url=rawUrl, trailing='';
     if(!markdown){
-      const clean=url.replace(/[.,!?;:،؛)\\]}]+$/,'');
+      const clean=url.replace(/[.,!?;:،؛)\]}]+$/,'');
       trailing=url.slice(clean.length); url=clean;
     }
     if(!url)continue;
