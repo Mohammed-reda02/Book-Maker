@@ -148,3 +148,11 @@ padding:.1em .45em;font-size:.78em;line-height:1.5;max-width:100%}
 .term{display:inline;color:inherit;font-family:var(--display);font-style:normal;font-weight:750;line-height:inherit;padding:0 .08em;border:0;border-radius:0;background:var(--hl);-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .hl-0{--hl:#ffe69a}.hl-1{--hl:#bfe8cf}.hl-2{--hl:#ffc9d2}.hl-3{--hl:#c9dcff}.hl-4{--hl:#dfcffb}.hl-5{--hl:#ffdab5}
 :root[data-mode=dark] .hl-0{--hl:#66521d}:root[data-mode=dark] .hl-1{--hl:#24563b}:root[data-mode=dark] .hl-2{--hl:#67313b}:root[data-mode=dark] .hl-3{--hl:#29466f}:root[data-mode=dark] .hl-4{--hl:#49356c}:root[data-mode=dark] .hl-5{--hl:#704222}
+
+
+/* Reader and print inherit the active book typography; long mindmaps become a vertical tree. */
+.reader .diagram-wrap.mindmap-tree,
+.reader .diagram-wrap.mindmap-compact{font-size:inherit;overflow:hidden}
+.reader .mindmap-svg .diagram-node text{font:600 .84em var(--sans)}
+.sheet .diagram-wrap.mindmap-tree{break-inside:auto}
+.sheet .mindmap-tree .diagram-svg{max-height:none}
