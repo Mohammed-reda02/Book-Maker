@@ -105,20 +105,65 @@ function diagramSvg(source){
   const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
-  const add=(id,label=id,shape='rect')=>{
-    if(!nodes.has(id))nodes.set(id,{id,label:clean(label),shape});
-    else if(label!==id)nodes.get(id).label=clean(label);
+  const add=(id,label=id,shape='rect',classes=[])=>{
+    if(!nodes.has(id))nodes.set(id,{id,label:clean(label),shape,classes:[...classes]});
+    else{
+      const node=nodes.get(id);
+      if(label!==id)node.label=clean(label);
+      node.classes.push(...classes);
+    }
   };
-  const link=(a,b,label='')=>{const key=a+'\u0000'+b;if(!edgeKeys.has(key)){edgeKeys.add(key);edges.push([a,b,clean(label)])}};
+  const link=(a,b,label='')=>{const key=a+'\u0000'+b;if(!edgeKeys.has(key)){edgeKeys.add(key);edges.push([a,b,clean(label),{}])}};
   const mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x));
+  const classDefs=new Map(),nodeStyles=new Map(),nodeClasses=new Map(),edgeStyles=new Map();
+  const safeColor=value=>{
+    const color=String(value||'').trim().toLowerCase();
+    return /^(?:#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|red|green|blue|yellow|orange|purple|pink|black|white|gray|grey|teal|cyan|magenta|navy|maroon|lime|olive|aqua|fuchsia|silver|transparent)$/.test(color)?color:null;
+  };
+  const parseStyle=value=>{
+    const result={};
+    for(const item of String(value||'').split(',')){
+      const m=item.trim().match(/^(fill|stroke|color)\s*:\s*(#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|[a-zA-Z]+)$/);
+      if(!m)continue;
+      const color=safeColor(m[2]);
+      if(color&&(color!=='transparent'||m[1]==='fill'))result[m[1]]=color;
+    }
+    return result;
+  };
+  // Read Mermaid style directives first, so class declarations can appear before or after nodes.
+  for(const raw of lines){
+    const line=raw.trim();
+    let m=line.match(/^classDef\s+([\w-]+)\s+(.+)$/i);
+    if(m){classDefs.set(m[1],parseStyle(m[2]));continue}
+    m=line.match(/^style\s+([\w-]+)\s+(.+)$/i);
+    if(m){nodeStyles.set(m[1],{...(nodeStyles.get(m[1])||{}),...parseStyle(m[2])});continue}
+    m=line.match(/^class\s+([\w,-]+)\s+([\w-]+)\s*;?$/i);
+    if(m){for(const id of m[1].split(',')){if(!nodeClasses.has(id))nodeClasses.set(id,[]);nodeClasses.get(id).push(m[2])}continue}
+    m=line.match(/^linkStyle\s+(default|[\d,]+)\s+(.+)$/i);
+    if(m){
+      const style=parseStyle(m[2]);
+      if(m[1].toLowerCase()==='default')edgeStyles.set('default',style);
+      else for(const index of m[1].split(',').map(Number))if(Number.isInteger(index)&&index>=0)edgeStyles.set(index,style);
+    }
+  }
+  const classesFor=id=>nodeClasses.get(id)||[];
+  const styleForNode=node=>{
+    const style={};
+    for(const name of node.classes||[])Object.assign(style,classDefs.get(name)||{});
+    for(const name of classesFor(node.id))Object.assign(style,classDefs.get(name)||{});
+    Object.assign(style,nodeStyles.get(node.id)||{});
+    return style;
+  };
   if(mind){
     const stack=[];
     for(const raw of lines){
       if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw))continue;
       const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length;
-      const label=raw.trim().replace(/^[+*\-]\s*/,'').replace(/^[A-Za-z0-9_-]+\(\((.*)\)\)$/,'$1');
       const depth=Math.floor(indent/2),id='m'+nodes.size;
-      add(id,label);
+      const content=raw.trim().replace(/^[+*\-]\s*/,'');
+      const classMatch=content.match(/:::([\w-]+)$/),classNames=classMatch?[classMatch[1]]:[];
+      const label=content.replace(/:::[\w-]+$/,'').replace(/^[A-Za-z0-9_-]+\(\((.*)\)\)$/,'$1');
+      add(id,label,'rect',classNames);
       while(stack.length>depth)stack.pop();
       if(stack.length)link(stack[stack.length-1],id);
       stack[depth]=id;
@@ -126,12 +171,18 @@ function diagramSvg(source){
   }else{
     for(const raw of lines){
       const line=raw.trim();
-      if(!line||/^(?:flowchart|graph)\s+(?:TD|TB|BT|LR|RL)\b/i.test(line)||line.startsWith('%%'))continue;
-      for(const m of line.matchAll(/([A-Za-z]\w*)\s*\{\s*"([^"]*)"\s*\}/g))add(m[1],m[2],'diamond');
-      for(const m of line.matchAll(/([A-Za-z]\w*)\s*\[\s*"([^"]*)"\s*\]/g))add(m[1],m[2],'rect');
-      for(const m of line.matchAll(/([A-Za-z]\w*)\s*\(\s*"([^"]*)"\s*\)/g))add(m[1],m[2],'round');
+      if(!line||/^(?:flowchart|graph)\s+(?:TD|TB|BT|LR|RL)\b/i.test(line)||line.startsWith('%%')||
+        /^(?:classDef|style|class|linkStyle)\s+/i.test(line))continue;
+      for(const m of line.matchAll(/([A-Za-z]\w*):::([\w-]+)/g)){
+        if(!nodeClasses.has(m[1]))nodeClasses.set(m[1],[]);
+        nodeClasses.get(m[1]).push(m[2]);
+      }
+      const sourceLine=line.replace(/:::([\w-]+)/g,'');
+      for(const m of sourceLine.matchAll(/([A-Za-z]\w*)\s*\{\s*"([^"]*)"\s*\}/g))add(m[1],m[2],'diamond');
+      for(const m of sourceLine.matchAll(/([A-Za-z]\w*)\s*\[\s*"([^"]*)"\s*\]/g))add(m[1],m[2],'rect');
+      for(const m of sourceLine.matchAll(/([A-Za-z]\w*)\s*\(\s*"([^"]*)"\s*\)/g))add(m[1],m[2],'round');
       // Drop node shapes, then split chains like A -->|Yes| B --> C into id,label,id,label,id.
-      const parts=line.replace(/([A-Za-z]\w*)\s*(?:\{\s*"[^"]*"\s*\}|\[\s*"[^"]*"\s*\]|\(\s*"[^"]*"\s*\))/g,'$1').split(/\s*-->\s*(?:\|([^|]*)\|)?\s*/);
+      const parts=sourceLine.replace(/([A-Za-z]\w*)\s*(?:\{\s*"[^"]*"\s*\}|\[\s*"[^"]*"\s*\]|\(\s*"[^"]*"\s*\))/g,'$1').split(/\s*-->\s*(?:\|([^|]*)\|)?\s*/);
       for(let i=2;i<parts.length;i+=2){
         const from=parts[i-2].match(/^[A-Za-z]\w*/),to=parts[i].match(/^[A-Za-z]\w*/);
         if(!from||!to)continue;
@@ -143,7 +194,12 @@ function diagramSvg(source){
 
   const list=[...nodes.values()],incoming=new Map(),outgoing=new Map(),indegree=new Map();
   for(const n of list){incoming.set(n.id,[]);outgoing.set(n.id,[]);indegree.set(n.id,0)}
-  for(const [a,b] of edges){if(!outgoing.has(a)||!incoming.has(b))continue;outgoing.get(a).push(b);incoming.get(b).push(a);indegree.set(b,indegree.get(b)+1)}
+  for(let edgeIndex=0;edgeIndex<edges.length;edgeIndex++){
+    const edge=edges[edgeIndex],a=edge[0],b=edge[1];
+    if(!outgoing.has(a)||!incoming.has(b))continue;
+    outgoing.get(a).push(b);incoming.get(b).push(a);indegree.set(b,indegree.get(b)+1);
+    edge[3]={...(edgeStyles.get('default')||{}),...(edgeStyles.get(edgeIndex)||{})};
+  }
   // Longest-path ranks keep every parent above its children, unlike shortest-path BFS.
   const degree=new Map(indegree),queue=list.filter(n=>degree.get(n.id)===0).map(n=>n.id),rank=new Map(list.map(n=>[n.id,0])),topo=[];
   while(queue.length){
@@ -238,17 +294,26 @@ function diagramSvg(source){
   // Distance from a node's top or bottom to its outline at x: zero for boxes, sloped for diamonds.
   const inset=(id,p,x)=>nodes.get(id).shape==='diamond'?Math.abs(x-p.x-nw/2)/(nw/2)*p.h/2:0;
   const edgeLabels=[];
-  for(const [a,b,label] of edges){
+  for(let edgeIndex=0;edgeIndex<edges.length;edgeIndex++){
+    const [a,b,label,edgeStyle]=edges[edgeIndex];
     const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
     const oi=outIndex.get(a+'\\u0000'+b)||0,ii=inIndex.get(a+'\\u0000'+b)||0;
     const oc=Math.max(1,outgoing.get(a).length),ic=Math.max(1,incoming.get(b).length);
     const x1=p.x+nw*(0.25+0.5*(oi+1)/(oc+1)),y1=p.y+p.h-inset(a,p,x1);
     const x2=q.x+nw*(0.25+0.5*(ii+1)/(ic+1)),y2=q.y+inset(b,q,x2);
     const mid=p.y+p.h+Math.max(12,(q.y-p.y-p.h)/2);
-    root.append(svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':'url(#diagram-arrow)'}));
+    let markerEnd='url(#diagram-arrow)';
+    if(edgeStyle?.stroke){
+      const markerId='diagram-arrow-'+edgeIndex,customMarker=svg('marker',{id:markerId,viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'});
+      const arrow=svg('path',{d:'M 0 0 L 10 5 L 0 10 z'});arrow.style.setProperty('fill',edgeStyle.stroke);
+      customMarker.append(arrow);defs.append(customMarker);markerEnd='url(#'+markerId+')';
+    }
+    const path=svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':markerEnd});
+    if(edgeStyle?.stroke)path.style.setProperty('stroke',edgeStyle.stroke);
+    root.append(path);
     if(label){
-      // ponytail: one unwrapped line above the target; long labels on merging edges can overlap, then wrap or offset.
       const t=svg('text',{x:x2,y:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction:/^[^A-Za-zÀ-ɏ]*[\u0600-\u06FF]/.test(label)?'rtl':'ltr'});
+      if(edgeStyle?.color)t.style.setProperty('fill',edgeStyle.color);
       t.textContent=label;edgeLabels.push(t);
     }
   }
@@ -261,6 +326,9 @@ function diagramSvg(source){
     const shape=n.shape==='diamond'
       ?svg('path',{d:'M '+(p.x+nw/2)+' '+p.y+' L '+(p.x+nw)+' '+(p.y+p.h/2)+' L '+(p.x+nw/2)+' '+(p.y+p.h)+' L '+p.x+' '+(p.y+p.h/2)+' Z'})
       :svg('rect',{x:p.x,y:p.y,width:nw,height:p.h,rx:n.shape==='round'?24:12});
+    const nodeStyle=styleForNode(n);
+    if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
+    if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
     g.append(shape);
     const anchor='middle',lineHeight=18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+5;
     const txt=svg('text',{x:p.x+nw/2,y:startY,'text-anchor':anchor});
@@ -269,6 +337,7 @@ function diagramSvg(source){
       const t=svg('tspan',{x:p.x+nw/2,dy:i?lineHeight:0,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
       t.textContent=value;txt.append(t);
     });
+    if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
     g.append(txt);
     if(labelCounts.get(n.label.trim().toLocaleLowerCase())>1){
       const title=svg('title');title.textContent='Duplicate label in source; retained as a separate node.';g.append(title);
