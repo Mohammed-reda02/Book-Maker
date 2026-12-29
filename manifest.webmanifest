@@ -1,7 +1,7 @@
 {
-  "name": "Book Maker",
-  "short_name": "Book Maker",
-  "description": "Write books from blocks, design a cover, and read them as flowing text or paper pages.",
+  "name": "My Books",
+  "short_name": "My Books",
+  "description": "Create, organize, and read your books.",
   "start_url": "./",
   "scope": "./",
   "id": "./",
