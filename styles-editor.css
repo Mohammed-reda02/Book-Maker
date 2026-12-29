@@ -134,3 +134,20 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .block .tbl{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
 .block table{width:max-content;max-width:100%;min-width:0;table-layout:auto}
 .block td{min-width:0;padding:clamp(2px,.25em,4px) clamp(3px,.35em,6px);font-size:inherit;line-height:1.25;white-space:normal;word-break:normal;overflow-wrap:anywhere;hyphens:none;vertical-align:top}
+
+
+/* Mindmaps: compact labels, font-aware wrapping and a narrow vertical tree for dense maps. */
+.diagram-wrap.mindmap-tree,
+.diagram-wrap.mindmap-compact{font-size:inherit;overflow:hidden;overscroll-behavior:contain}
+.mindmap-svg .diagram-node text{font:600 .84em var(--sans);fill:var(--ink)}
+.mindmap-svg .diagram-node rect{stroke-width:1.35}
+.mindmap-svg .mindmap-tree-edge{fill:none;stroke:var(--muted);stroke-width:1.4;opacity:.9}
+.mindmap-tree .diagram-svg{max-height:none}
+.mindmap-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto auto;gap:7px;align-items:center;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.mindmap-tools select,.mindmap-tools input{width:100%;min-width:0;min-height:38px;font:inherit;font-size:.9em}
+.mindmap-tools button{white-space:nowrap;min-height:38px}
+@media(max-width:620px){
+  .mindmap-tools{grid-template-columns:1fr 1fr}
+  .mindmap-tools select,.mindmap-tools input{grid-column:span 2}
+  .mindmap-tools button{width:100%;font-size:.86em;padding-inline:8px}
+}
