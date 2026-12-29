@@ -13,9 +13,37 @@ const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
 const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
 const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
+/* Use a compact, recognizable label while preserving the original destination. */
+function friendlyLinkLabel(href){
+  try{
+    const url=new URL(href),host=url.hostname.toLowerCase().replace(/^www\\./,'');
+    const parts=url.pathname.split('/').filter(Boolean).map(part=>{try{return decodeURIComponent(part)}catch(_){return part}});
+    if(host==='github.com'){
+      if(parts.length>=2&&!/^\\.git$/i.test(parts[1]))return parts[1].replace(/\\.git$/i,'');
+      if(parts.length===1)return '@'+parts[0];
+      return 'GitHub';
+    }
+    const brands={
+      'youtube.com':'YouTube','youtu.be':'YouTube','m.youtube.com':'YouTube',
+      'drive.google.com':'Google Drive','docs.google.com':'Google Docs','calendar.google.com':'Google Calendar',
+      'maps.google.com':'Google Maps','mail.google.com':'Gmail','photos.google.com':'Google Photos',
+      'wikipedia.org':'Wikipedia','stackoverflow.com':'Stack Overflow','stackexchange.com':'Stack Exchange',
+      'medium.com':'Medium','linkedin.com':'LinkedIn','instagram.com':'Instagram','facebook.com':'Facebook',
+      'x.com':'X','twitter.com':'X','reddit.com':'Reddit','t.me':'Telegram','telegram.org':'Telegram',
+      'discord.com':'Discord','discord.gg':'Discord','npmjs.com':'npm','pypi.org':'PyPI',
+      'notion.so':'Notion','notion.site':'Notion','figma.com':'Figma','canva.com':'Canva',
+      'tiktok.com':'TikTok','twitch.tv':'Twitch','github.io':'GitHub Pages'
+    };
+    if(brands[host])return brands[host];
+    const labels=host.split('.');
+    const compound=labels.length>=3&&/^(co|com|org|net|gov|ac)\\.[a-z]{2}$/i.test(labels.at(-2)+'.'+labels.at(-1));
+    const domain=labels[compound?labels.length-3:labels.length-2]||labels[0];
+    return domain.replace(/[-_]+/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+  }catch(_){return href}
+}
 /* Turn plain URLs and Markdown links into safe, clickable links without interpreting HTML. */
 function linkedText(text,rtl){
-  const pattern=/\[([^\]]+)\]\((https?:\/\/[^\s)]+|www\.[^\s)]+)\)|(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+  const pattern=/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+|www\\.[^\\s)]+)\\)|(https?:\\/\\/[^\\s<>"']+|www\\.[^\\s<>"']+)/gi;
   const out=[]; let last=0, match;
   while((match=pattern.exec(text))){
     const markdown=!!match[1], rawUrl=markdown?match[2]:match[3];
@@ -27,9 +55,9 @@ function linkedText(text,rtl){
     if(!url)continue;
     if(match.index>last)out.push(rich(text.slice(last,match.index),rtl));
     const href=url.startsWith('www.')?'https://'+url:url;
-    const label=markdown?match[1]:url;
-    out.push(h('a',{href,target:'_blank',rel:'noopener noreferrer',className:'book-link',
-      onclick:e=>e.stopPropagation()},h('bdi',{dir:'ltr'},label)));
+    const label=markdown?match[1]:friendlyLinkLabel(href);
+    out.push(h('a',{href,target:'_blank',rel:'noopener noreferrer',className:'book-link',title:href,
+      'aria-label':'Open '+label,onclick:e=>e.stopPropagation()},h('bdi',{dir:'ltr'},label)));
     if(trailing)out.push(rich(trailing,rtl));
     last=match.index+match[0].length;
   }
