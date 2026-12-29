@@ -16,8 +16,9 @@ function pickProject(){$('#projectFile').click()}
 function importProject(input){
   const f=input.files[0]; input.value=''; if(!f)return;
   if(f.size>MAX_PROJECT)return toast(t('tooBig50'));
-  f.text().then(raw=>{
+  f.text().then(async raw=>{
     const added=parseProject(raw);
+    if(typeof bmBackupCaptureQueued==='function')await bmBackupCaptureQueued(books);
     snap(t('importFile'));
     books.unshift(...added); touch(); view='library'; render(); toast(t('imported')+num(added.length));
   }).catch(e=>{console.warn(e);toast(t('badFile'))});
