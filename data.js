@@ -17,7 +17,7 @@ chooseImage:['Choose image','اختيار صورة'],up:['Move up','لفوق'],d
 deleted:['Block deleted','اتحذف العنصر'],undo:['Undo','تراجع'],undone:['Undone','اتلغى'],nothingToUndo:['nothing to undo yet','مفيش حاجة تترجع'],moveTo:['Move to chapter','نقل لفصل'],moved:['Block moved','اتنقل العنصر'],
 level:['Heading level','مستوى العنوان'],lv1:['Main heading','عنوان رئيسي'],lv2:['Sub-heading','عنوان فرعي'],lv3:['Small heading','عنوان صغير'],
 bookmarks:['Bookmarks','العلامات المرجعية'],addMark:['Bookmark','إضافة علامة'],delMark:['Remove bookmark','إزالة العلامة'],favourites:['Favourites','المفضلة'],noMarks:['Bookmarks','العلامات'],
-search:['Search all books','ابحث في كل الكتب'],noMarksOpt:['Ignore Arabic diacritics','تجاهل التشكيل'],results:['Results: ','النتائج: '],noResults:['No matches. Try fewer letters.','مفيش نتايج. جرّب حروف أقل.'],
+search:['Search all books','ابحث في كل الكتب'],searchBook:['Book','الكتاب'],searchChapter:['Chapter','الشابتر'],searchBookInfo:['Book details','بيانات الكتاب'],noMarksOpt:['Ignore Arabic diacritics','تجاهل التشكيل'],results:['Results: ','النتائج: '],noResults:['No matches. Try fewer letters.','مفيش نتايج. جرّب حروف أقل.'],
 textSizes:['Text size','حجم الخط'],bodySize:['Body text','نص الكتابة'],subSize:['Sub-heading','عنوان فرعي'],headSize:['Heading','عنوان'],mainSize:['Main heading','عنوان رئيسي'],
 readingMode:['Reading mode','وضع القراءة'],htmlFlow:['Flowing text','نص مرن'],paperPages:['Paper pages','صفحات ورق'],
 print:['Print or save PDF','طباعة أو حفظ PDF'],paperSize:['Paper size','حجم الورق'],orientation:['Orientation','اتجاه الصفحة'],portrait:['Portrait','طولي'],landscape:['Landscape','عرضي'],printCols:['Page columns','أعمدة الصفحة'],fontSize:['Print text size','حجم خط الطباعة'],
