@@ -157,7 +157,7 @@ function diagramSvg(source){
   if(mind){
     const stack=[];
     for(const raw of lines){
-      if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw))continue;
+      if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw)||/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))continue;
       const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length;
       const depth=Math.floor(indent/2),id='m'+nodes.size;
       const content=raw.trim().replace(/^[+*\-]\s*/,'');
