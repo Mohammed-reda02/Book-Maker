@@ -113,8 +113,11 @@ function title(text){
 }
 /* "Label: rest" shows the label in bold */
 function line(x){
+  // Leading Markdown markers (e.g. **label:**) must not change the paragraph's RTL base.
   const m=x.match(/^((?:\*\*)?[^:：.!?؟]{2,28}[:：](?:\*\*)?)\s+(.+)$/);
-  return m?[h('b',{},inline(m[1])),' ',h('bdi',{},inline(m[2]))]:inline(x);
+  if(!m)return inline(x);
+  const rtl=isRtl(x);
+  return [h('b',{dir:rtl?'rtl':'ltr'},inline(m[1],rtl)),' ',h('bdi',{dir:rtl?'rtl':'ltr'},inline(m[2],rtl))];
 }
 /* A section is a heading plus what follows it. The colour lives on the heading, or on the chapter
    for the part before any heading. A box starts at a main heading; sub-headings stay inside it. */
