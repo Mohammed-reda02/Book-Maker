@@ -49,7 +49,7 @@ assert.strictEqual(new Set(['S1','S2','S3','D1'].map(id=>nodeCenter(firstNodes,i
 console.log('ok TD flowcharts preserve branching and sibling ranks');
 
 // Long direct children may occupy their own visual row while short siblings share later rows.
-const contentAware=['flowchart TD','A["Root"]','A --> B["A long explanatory sentence that needs substantial width to stay readable"]','A --> C["Short"]','A --> D["Short"]','A --> E["Short"]'].join('\\n');
+const contentAware=['flowchart TD','A["Root"]','A --> B["A long explanatory sentence that needs substantial width to stay readable"]','A --> C["Short"]','A --> D["Short"]','A --> E["Short"]'].join('\n');
 const contentSvg=draw(contentAware,360,16,false).kids[0],contentNodes=contentSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
 const contentY=id=>nodeCenter(contentNodes,id);
 assert.ok(contentY('B')!==contentY('C'),'long direct child gets its own visual row');
