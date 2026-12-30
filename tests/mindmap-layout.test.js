@@ -19,3 +19,11 @@ assert.strictEqual(svg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tre
 const wrapped=svg.kids.filter(x=>x.attrs?.class==='diagram-node').some(g=>g.kids.some(k=>k.tag==='text'&&k.kids.length>1));
 assert.ok(wrapped,'long category labels should wrap into multiple lines');
 console.log('ok compact layout, vertical tree, responsive width, wrapped labels');
+
+// a wide flowchart tree is listed downwards, parents before their own branch; a merging one is left alone
+const wide=['flowchart TD','A["Root"]',...['B','C','D','E'].map(x=>'A --> '+x+'["Branch '+x+'"]'),'B --> F["Leaf"]'].join('\n');
+const listed=draw(wide,360,16,false).kids[0];
+assert.ok(listed.attrs.viewBox.startsWith('0 0 360 '));
+assert.deepStrictEqual(listed.kids.filter(x=>x.attrs?.class==='diagram-node').map(g=>g.attrs['data-node-id']),['A','B','F','C','D','E']);
+assert.ok(!draw(wide+'\nC --> F',360,16,false).kids[0].attrs.viewBox.startsWith('0 0 360 '));
+console.log('ok wide flowchart tree');

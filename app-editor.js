@@ -329,13 +329,23 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const estimatedNodeWidth=Math.max(112,Math.min(180,(layoutWidth-34-(maxBreadth-1)*12)/maxBreadth));
   const estimatedDiagramWidth=24+maxBreadth*estimatedNodeWidth+(maxBreadth-1)*12;
   const useTree=mind&&(list.length>=13||maxBreadth>=4||maxDepth>=5||estimatedDiagramWidth>layoutWidth*1.12);
-  if(useTree){
+  // A flowchart that is a plain tree but far wider than the page would shrink to unreadable: list it downwards too.
+  const flowTree=!mind&&edges.length>0&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2)
+    &&40+maxBreadth*220+(maxBreadth-1)*24>layoutWidth*1.35;
+  if(useTree||flowTree){
     const width=layoutWidth,pad=8,nodePad=Math.max(9,fontPx*.68),lineHeight=fontPx*1.22;
-    const indent=Math.min(22,Math.max(4,(width-132)/Math.max(1,maxDepth)));
+    const indent=Math.min(22,Math.max(16,(width-132)/Math.max(1,maxDepth)));
+    const arabic=/[\u0600-\u06FF]/, startsArabic=s=>/^[^A-Za-zÀ-ɏ\u0600-\u06FF]*[\u0600-\u06FF]/.test(s);
+    const mirror=list.filter(n=>startsArabic(n.label)).length*2>list.length; // an Arabic map indents from the right
+    // each parent is followed by its own branch
+    const sequence=[],seen=new Set();
+    const visit=n=>{if(seen.has(n.id))return;seen.add(n.id);sequence.push(n);outgoing.get(n.id).forEach(id=>visit(nodes.get(id)))};
+    list.filter(n=>!incoming.get(n.id).length).forEach(visit); list.forEach(visit);
     const pos=new Map(),prepared=new Map();let cursorY=12;
-    for(const n of list){
-      const depth=rank.get(n.id)||0,x=pad+depth*indent,w=Math.max(112,width-pad*2-depth*indent);
-      const linesOut=wrapLine(n.label,Math.max(88,w-nodePad*2));
+    for(const n of sequence){
+      const depth=rank.get(n.id)||0,w=Math.max(112,width-pad*2-depth*indent),x=mirror?width-pad-depth*indent-w:pad+depth*indent;
+      const via=edges.find(e=>e[1]===n.id&&e[2]); // a "yes / no" on the arrow stays with its box
+      const linesOut=wrapLine(via?via[2]+': '+n.label:n.label,Math.max(88,w-nodePad*2));
       const height=Math.max(fontPx*2.8,linesOut.length*lineHeight+nodePad*2);
       pos.set(n.id,{x,y:cursorY,w,h:height});prepared.set(n.id,{lines:linesOut});
       cursorY+=height+(outgoing.get(n.id).length?10:7);
@@ -344,18 +354,18 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const defs=svg('defs');root.append(defs);
     for(const [a,b] of edges){
       const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
-      const x1=p.x+p.w/2,y1=p.y+p.h,x2=q.x+q.w/2,y2=q.y,mid=y1+(y2-y1)*.52;
-      root.append(svg('path',{d:'M '+x1+' '+y1+' C '+x1+' '+mid+' '+x2+' '+mid+' '+x2+' '+y2,class:'diagram-edge mindmap-tree-edge'}));
+      // down a rail beside the parent, then across into the child
+      const rail=mirror?p.x+p.w-8:p.x+8, side=mirror?q.x+q.w:q.x;
+      root.append(svg('path',{d:'M '+rail+' '+(p.y+p.h)+' V '+(q.y+q.h/2)+' H '+side,class:'diagram-edge mindmap-tree-edge'}));
     }
-    const arabic=/[\u0600-\u06FF]/;
-    for(const n of list){
+    for(const n of sequence){
       const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id});
       const shape=svg('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:9});
       const nodeStyle=styleForNode(n);
       if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
       if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
       g.append(shape);
-      const rtl=arabic.test(n.label),tx=rtl?p.x+p.w-nodePad:p.x+nodePad;
+      const rtl=startsArabic(n.label),tx=rtl?p.x+p.w-nodePad:p.x+nodePad;
       const total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+lineHeight*.34;
       const txt=svg('text',{x:tx,y:startY,'text-anchor':'start',direction:rtl?'rtl':'ltr'});
       data.lines.forEach((value,i)=>{
@@ -456,7 +466,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
     root.append(g);
   }
-  return mind?makeMindWrap(root,'mindmap-compact'):h('div',{className:'diagram-wrap'},root);
+  return makeMindWrap(root,mind?'mindmap-compact':'');
 }
 /* One content model, used by the editor page, the reader and paper pages. */
 function blockBody(b){
