@@ -61,10 +61,10 @@ color:var(--ink);margin-bottom:8px;box-shadow:0 4px 12px -10px var(--c);text-ali
 .tbl{overflow-x:auto}
 .term{display:inline;unicode-bidi:isolate;background:var(--blue-soft);border:1px solid color-mix(in srgb,var(--blue) 30%,var(--card));border-radius:6px;
 padding:0 .22em;color:var(--blue);font-weight:650;line-height:1.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.term-en{font-family:"ADLaM","Inter",sans-serif;direction:ltr;unicode-bidi:isolate;
+.term-en{font-family:"ADLaM","Inter","Cairo",sans-serif;direction:ltr;unicode-bidi:isolate;
 background:#fff0ad;border-color:#e5c45a;color:#493711;font-weight:700}
 /* Quoted phrases use ADLaM for Latin text and a distinct highlight in both themes. */
-.term-quote{font-family:"ADLaM","Inter",sans-serif;font-weight:400;unicode-bidi:isolate;
+.term-quote{font-family:"ADLaM","Inter","Cairo",sans-serif;font-weight:400;unicode-bidi:isolate;
 background:var(--hl-q);border-color:var(--hl-q-line);color:var(--hl-q-ink)}
 :root{--hl-q:#bfe8cf;--hl-q-line:#7fc79b;--hl-q-ink:#12402a}
 :root[data-mode=dark]{--hl-q:#24563b;--hl-q-line:#3f7f5c;--hl-q-ink:#d7f5e2}
