@@ -454,7 +454,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
           let remainder=available-widths.reduce((sum,w)=>sum+w,0);
           for(let i=0;remainder>0&&i<widths.length;i++,remainder--)widths[i]++;
           const total=widths.reduce((sum,w)=>sum+w,0)+gap*(count-1);
-          let x0=(mirror?width-pad-(depth+1)*indent:pad+(depth+1)*indent)+(room-total)/2;
+          let x0=mirror?width-pad-(depth+1)*indent-(room-total)/2:pad+(depth+1)*indent+(room-total)/2;
           const drawn=chunk.map((k,i)=>{
             const w=widths[i],lines=wrapLine(labelOf(k),Math.max(36,w-small*2));
             return {k,w,lines,h:Math.max(Math.round(fontPx*2.2),lines.length*lineHeight+small*2)};
