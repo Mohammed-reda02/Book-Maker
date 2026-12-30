@@ -129,7 +129,7 @@ function spine(b,i){
   const hasContent=b.chapters.some(ch=>ch.blocks.some(block=>String(block.text||'').trim()||block.src));
   const thick=hasContent?34:28;
   const el=btn(h('span',{dir:'auto'},name),null,{'data-id':b.id,className:'spine'+(c.font==='classic'?' classic':c.font==='adlam'?' adlam':'')+(!hasContent?' spine-empty':''),'aria-label':name,title:name});
-  el.style.cssText=`--len:${name.length};--i:${Math.min(i,20)};width:${thick}px;background-color:${c.color};color:${c.ink}`;
+  el.style.cssText=`--len:${name.length};--i:${Math.min(i,20)};--th:${thick};background-color:${c.color};color:${c.ink}`;
   if(img)el.style.backgroundImage=`linear-gradient(#0006,#0006),url("${c.src}")`;
   holdable(el,()=>openBook(b),()=>bookMenu(b));
   return el;
@@ -194,7 +194,7 @@ function toggleSet(x){
 function racks(list){
   const sets=[...allTags(),''].map(x=>[x,list.filter(b=>(b.tag||'')===x)]).filter(([,group])=>group.length);
   const main=$('#main'), css=getComputedStyle(main);
-  const width=main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-28; // 28: the wooden frame
+  const width=Math.min(900,main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight))-28; // 900: widest bookcase, 28: its frame
   let i=0;
   const label=({x})=>{ // a small sign over the category; uncategorised books get none
     if(!x)return null;
@@ -202,7 +202,7 @@ function racks(list){
     return h('h2',{className:'rackName'},btn(h('bdi',{},tagName(x)),()=>toggleSet(x),{className:'sign','data-set':x,'aria-expanded':String(openSet===x)}));
   };
   const shelves=packShelves(sets,width,tag||openSet).map(shelf=>h('div',{className:'rack'},shelf.map(c=>
-    h('section',{className:'bay'+(c.spread?' spread':'')},
+    h('section',{className:'bay'+(c.books.length>10?' crowded':'')},
       c.first?label(c):c.x&&h('div',{className:'rackName','aria-hidden':'true'}),
       h('div',{className:'row-books'},c.books.map(b=>spine(b,i++)))))));
   return h('div',{className:'case'},shelves);

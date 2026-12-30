@@ -29,6 +29,7 @@ let books=[], bk=null, ch=null, view='library', sel=null, draft=null, fresh=null
 let tab='all', tag='', readMode='reader', jump=null, migratedFrom='';
 let dirty=false, state='sSaved', stored=0, edits=0, db=null, saving=false, locked=false, saveTimer, toastTimer;
 const searchState={q:''};
+let backupOfferRestore=false; // true on a start with no saved library: offer to restore a backup
 const pref=(key,value)=>{try{if(value===undefined)return localStorage.getItem(key);localStorage.setItem(key,value)}catch{}return null};
 
 const legacyPref=k=>{try{return localStorage.getItem('bm2-'+k)||localStorage.getItem('bm-'+k)}catch{return null}};
@@ -172,14 +173,14 @@ async function loadLibrary(){
     if(ok){books=ok;stored=rec.rev||0;if(JSON.stringify(ok)!==JSON.stringify(rec.books)){dirty=true;saveNow()}return}
   }
   if(!db){locked=true;status('sError');return}
-  if(pref(LS.migrated)==='1'){books=sampleBooks();return}
+  if(pref(LS.migrated)==='1'){books=sampleBooks();backupOfferRestore=true;return}
   const legacy=await readLegacy();
   if(legacy){
     books=legacy; migratedFrom='legacy'; stored=0; dirty=true; saveNow();
     pref(LS.migrated,'1');
     setTimeout(()=>toast(t('migrated')),600);
   }else{
-    books=sampleBooks(); stored=0; dirty=true; saveNow(); pref(LS.migrated,'1');
+    books=sampleBooks(); stored=0; dirty=true; saveNow(); pref(LS.migrated,'1'); backupOfferRestore=true;
   }
   if(!books.length)books=sampleBooks();
 }
