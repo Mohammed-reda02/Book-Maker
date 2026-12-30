@@ -4,15 +4,19 @@
 
 /* In an Arabic line, keep a Latin phrase together with its own punctuation ("… : Wie alt bist du?"). */
 const LATIN=/([A-Za-zÀ-ɏ](?:[A-Za-zÀ-ɏ0-9 ,'’\-]*[A-Za-zÀ-ɏ0-9])?(?:(?<=[A-Za-zÀ-ɏ0-9] [A-Za-zÀ-ɏ0-9]+)[.?!…]+)?)/;
-const ARABIC=/[\u0600-\u06FF]/;
-const isRtl=x=>ARABIC.test(x.match(/[A-Za-zÀ-ɏ\u0590-\u08FF]/)?.[0]||'');
+const ARABIC=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/;
+// Arabic anywhere in a text unit sets its base flow to RTL; Latin runs are isolated with BDI.
+const isRtl=x=>ARABIC.test(String(x??''))||/[\u0590-\u05FF]/.test(String(x??''));
+const textDir=x=>isRtl(x)?'rtl':'ltr';
 function rich(x,rtl=isRtl(x)){
-  return rtl?x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):x;
+  const text=String(x??'');
+  // Isolate every Latin phrase inside RTL text so punctuation and numbers stay with it.
+  return rtl?text.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):text;
 }
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
 const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
-const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
+const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|`[^`\n]+`)/g;
 /* Use a compact, recognizable label while preserving the original destination. */
 function friendlyLinkLabel(href){
   try{
@@ -71,7 +75,12 @@ function inlineRest(x,rtl,highlighted){
 }
 function inline(x,rtl=isRtl(x)){
   let shade=0;
-  const highlighted=part=>h('bdi',{className:'term hl-'+(shade++%6),dir:'auto'},part.replace(/^\*\*?|\*\*?$/g,''));
+  const highlighted=part=>{
+    const code=part.startsWith('`')&&part.endsWith('`');
+    const value=code?part.slice(1,-1):part.replace(/^\*\*?|\*\*?$/g,'');
+    const english=code&&/[A-Za-zÀ-ɏ]/.test(value);
+    return h('bdi',{className:'term '+(english?'term-en':'hl-'+(shade++%6)),dir:english?'ltr':'auto'},value);
+  };
   return x.split(MARKED).flatMap((part,i)=>i%2?highlighted(part):inlineRest(part,rtl,highlighted));
 }
 /* labelled boxes: kind, icon, words that start them */
@@ -92,25 +101,24 @@ function rows(lines,draw){
 }
 function callout(text,cont){ // cont: kind of a box that was split over two pages
   const lines=text.split('\n'), m=lines[0].match(LABEL);
-  if(!m)return h('div',{className:'card'+(cont?' k-'+cont:'')},rows(lines,(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
+  if(!m)return h('div',{className:'card'+(cont?' k-'+cont:'')},rows(lines,(kids,cls)=>h('div',{dir:textDir(lines.join(' ')),className:cls},kids)));
   const [kind,mark]=kindOf(m[1]);
-  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:'auto'},icon(mark),inline('**'+m[1]+'**')),
-    rows([m[2],...lines.slice(1)].filter((x,i)=>x||i),(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
+  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:textDir(m[1])},icon(mark),inline('**'+m[1]+'**')),
+    rows([m[2],...lines.slice(1)].filter((x,i)=>x||i),(kids,cls)=>h('div',{dir:textDir([m[2],...lines.slice(1)].join(' ')),className:cls},kids)));
 }
 function paragraph(text){
   if(LABEL.test(text))return callout(text);
-  if(/[:：]$/.test(text)&&text.length<50)return h('p',{dir:'auto',className:'sub'},'▸ ',inline(text));
-  return h('p',{dir:'auto'},line(text));
+  if(/[:：]$/.test(text)&&text.length<50)return h('p',{dir:textDir(text),className:'sub'},'▸ ',inline(text));
+  return h('p',{dir:textDir(text)},line(text));
 }
 /* "Deutsch – عربي" titles go on two lines */
 function title(text){
   const p=text.split(/\s+[–—]\s+/);
-  return p.length===2&&ARABIC.test(p[0])!==ARABIC.test(p[1])?[h('span',{dir:'auto'},p[0]),h('small',{dir:'auto'},p[1])]:rich(text);
+  return p.length===2&&ARABIC.test(p[0])!==ARABIC.test(p[1])?[h('span',{dir:textDir(p[0])},rich(p[0])),h('small',{dir:textDir(p[1])},rich(p[1]))]:rich(text);
 }
-/* "Label: rest" shows the label in bold */
+/* Keep each line in one bidi context; rich() isolates Latin runs without splitting the sentence. */
 function line(x){
-  const m=x.match(/^((?:\*\*)?[^:：.!?؟]{2,28}[:：](?:\*\*)?)\s+(.+)$/);
-  return m?[h('b',{},inline(m[1])),' ',h('bdi',{},inline(m[2]))]:inline(x);
+  return inline(x,isRtl(x));
 }
 /* A section is a heading plus what follows it. The colour lives on the heading, or on the chapter
    for the part before any heading. A box starts at a main heading; sub-headings stay inside it. */
@@ -473,13 +481,13 @@ function blockBody(b){
   const lines=b.text.split('\n').filter(x=>x.trim());
   if(b.kind)return callout(b.text,b.kind);
   switch(b.type){
-    case 'heading':return h('h3',{dir:'auto',className:'lv'+(b.level||1)},title(b.text||t('heading')));
-    case 'list':if(lines.every(x=>/^[A-Da-d][.)]\s/.test(x)))return h('ul',{className:'options'},lines.map(x=>h('li',{},h('b',{},x[0].toUpperCase()),h('span',{dir:'auto'},inline(x.slice(2).trim())))));
-      return h('ul',{dir:'auto'},rows(lines,(kids,cls)=>h('li',{dir:'auto',className:cls},kids)));
-    case 'table':return h('div',{className:'tbl'},h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:'auto'},inline(c.trim()))))))));
-    case 'quote':return h('blockquote',{dir:'auto'},inline(b.text||t('quote')));
+    case 'heading':return h('h3',{dir:textDir(b.text),className:'lv'+(b.level||1)},title(b.text||t('heading')));
+    case 'list':if(lines.every(x=>/^[A-Da-d][.)]\s/.test(x)))return h('ul',{className:'options'},lines.map(x=>h('li',{},h('b',{},x[0].toUpperCase()),h('span',{dir:textDir(x.slice(2).trim())},inline(x.slice(2).trim())))));
+      return h('ul',{dir:textDir(lines.join(' '))},rows(lines,(kids,cls)=>h('li',{dir:textDir(lines.join(' ')),className:cls},kids)));
+    case 'table':return h('div',{className:'tbl'},h('table',{dir:textDir(b.text)},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:textDir(c.trim())},inline(c.trim()))))))));
+    case 'quote':return h('blockquote',{dir:textDir(b.text)},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
-    case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
+    case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:textDir(b.text)},rich(b.text)));
     case 'diagram':return diagramSvg(b.text);
     default:return paragraph(b.text||t('paragraph'));
   }
