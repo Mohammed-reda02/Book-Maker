@@ -166,6 +166,8 @@ const PLACEHOLDER=/^(?:الفصل|Chapter)\s*[\d٠-٩]*$/;
 const chapterHeading=c=>(bk.chapters.length>1||!PLACEHOLDER.test(c.title))?c.title:'';
 
 /* Local Mermaid subset renderer. Labels are SVG text nodes, never HTML. */
+// Font controls are retained for possible future re-enabling, but are currently disabled.
+const DIAGRAM_FONT_CONTROLS_ENABLED=false;
 const MINDMAP_FONT_KEY='bm2-mindmap-font',MINDMAP_FONT_MIN=12,MINDMAP_FONT_MAX=26,MINDMAP_FONT_DEFAULT=16;
 const FLOWCHART_FONT_KEY='bm2-flowchart-font',FLOWCHART_FONT_MIN=5,FLOWCHART_FONT_MAX=48,FLOWCHART_FONT_DEFAULT=14;
 function getFlowchartFontSize(){
@@ -298,7 +300,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const layoutWidth=Math.max(160,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  const fontPx=mind?Math.max(MINDMAP_FONT_MIN,Math.min(MINDMAP_FONT_MAX,Number(fontSize)||getMindmapFontSize())):Math.max(FLOWCHART_FONT_MIN,Math.min(FLOWCHART_FONT_MAX,Number(fontSize)||getFlowchartFontSize()));
+  // Ignore saved per-diagram sizes and inherit the surrounding book typography.
+  const fontPx=inheritedFont;
   const makeMindWrap=(root,mode)=>{
     const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:'+fontPx+'px'},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
@@ -871,7 +874,7 @@ function mindmapEditorTools(b){
   },{className:'danger'});
   parent.addEventListener('change',()=>{const selected=entries.find(e=>e.index===Number(parent.value));remove.disabled=!selected||selected.depth===0});
   remove.disabled=true;
-  return h('div',{className:'mindmap-tools'},parent,name,add,remove,mindmapFontTools());
+  return h('div',{className:'mindmap-tools'},parent,name,add,remove,...(DIAGRAM_FONT_CONTROLS_ENABLED?[mindmapFontTools()]:[]));
 }
 function blockEl(b,i){
   const on=sel===b.id;
