@@ -4,10 +4,13 @@ const src=fs.readFileSync(path.join(__dirname,'..','app-library.js'),'utf8');
 const pack=new Function(src.slice(src.indexOf('function packShelves('),src.indexOf('/* Books slide from'))+';return packShelves')();
 const books=n=>Array.from({length:n},(_,i)=>i);
 const shape=s=>s.map(shelf=>shelf.map(c=>c.x+':'+c.books.length));
-const sets=[['a',books(5)],['b',books(3)],['c',books(2)],['',books(2)]];
-assert.deepStrictEqual(shape(pack(sets,330,'')),[['a:5','b:3'],['c:2'],[':2']]);
-assert.deepStrictEqual(shape(pack(sets,330,'b')),[['a:5'],['b:3'],['c:2'],[':2']]);
-assert.deepStrictEqual(shape(pack([['a',books(20)]],330,'a')),[['a:15'],['a:5']]);
-assert.deepStrictEqual(pack([],330,''),[]);
-assert.deepStrictEqual(shape(pack([['a',books(15)]],330,'')),[['a:15']]); // 15 are squeezed, not split
+const sign=x=>x?96:0;
+const sets=[['a',books(2)],['b',books(3)],['c',books(9)],['',books(2)]];
+// small categories share a shelf, with each other and with uncategorised books
+assert.deepStrictEqual(shape(pack(sets,342,[],sign)),[['a:2','b:3'],['c:9',':2']]);
+assert.deepStrictEqual(shape(pack(sets,342,['b'],sign)),[['a:2'],['b:3'],['c:9',':2']]);
+// more than 15 splits, and the rest shares; an own-shelf category never splits
+assert.deepStrictEqual(shape(pack([['a',books(18)],['b',books(2)]],342,[],sign)),[['a:15'],['a:3','b:2']]);
+assert.deepStrictEqual(shape(pack([['a',books(30)]],342,['a'],sign)),[['a:30']]);
+assert.deepStrictEqual(pack([],342,[]),[]);
 console.log('ok shelves');

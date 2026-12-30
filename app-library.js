@@ -89,6 +89,14 @@ const allTags=()=>{
 };
 const tagName=x=>!x?t('noTag'):TAGS.includes(x)?t(x):x; // built-in keys are translated, his own names are shown as typed
 const saveTags=list=>pref('bm3-tags',JSON.stringify(list));
+/* Categories that keep one shelf to themselves and are never split. */
+const soloTags=()=>{try{const list=JSON.parse(pref('bm3-solo'));return Array.isArray(list)?list:[]}catch{return []}};
+function toggleSolo(x){const list=soloTags();pref('bm3-solo',JSON.stringify(list.includes(x)?list.filter(y=>y!==x):[...list,x]))}
+function moveTag(x,step){
+  const list=allTags(), i=list.indexOf(x), j=i+step;
+  if(i<0||j<0||j>=list.length)return;
+  [list[i],list[j]]=[list[j],list[i]]; saveTags(list);
+}
 function addTag(name){
   name=String(name).trim().slice(0,30); if(!name)return false;
   const low=name.toLocaleLowerCase();
@@ -99,21 +107,28 @@ function deleteTag(x){
   const list=allTags().filter(y=>y!==x), used=books.filter(b=>b.tag===x);
   if(used.length){snap(t('category'));used.forEach(b=>b.tag='');touch()} // the books stay; undo brings the category back with them
   saveTags(list);
+  if(soloTags().includes(x))toggleSolo(x);
   if(tag===x)tag='';
 }
 function tagDialog(){
   const input=h('input',{type:'text',maxLength:30,dir:'auto',placeholder:t('newTag'),'aria-label':t('newTag')});
   const add=()=>{if(addTag(input.value)){render();tagDialog()}};
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
-  const rows=allTags().map(x=>{
+  const redo=()=>{render();tagDialog()};
+  const tags=allTags(), solo=soloTags();
+  const rows=tags.map((x,i)=>{
     let armed=false;
     const del=btn(icon('trash'),()=>{
       if(!armed){armed=true;del.replaceChildren(t('confirmTag'));return}
-      deleteTag(x);render();tagDialog();
+      deleteTag(x);redo();
     },{className:'danger','aria-label':t('del')+': '+tagName(x)});
-    return h('div',{className:'tagRow'},h('bdi',{},tagName(x)),del);
+    return h('div',{className:'tagRow'},h('bdi',{},tagName(x)),
+      btn('↑',()=>{moveTag(x,-1);redo()},{disabled:!i,'aria-label':t('up')+': '+tagName(x)}),
+      btn('↓',()=>{moveTag(x,1);redo()},{disabled:i===tags.length-1,'aria-label':t('down')+': '+tagName(x)}),
+      btn(t('ownShelf'),()=>{toggleSolo(x);redo()},{'aria-pressed':String(solo.includes(x))}),
+      del);
   });
-  sheet(t('manageTags'),h('div',{className:'tagAdd'},input,btn(t('addTag'),add,{className:'primary'})),rows);
+  sheet(t('manageTags'),h('div',{className:'tagAdd'},input,btn(t('addTag'),add,{className:'primary'})),h('p',{className:'muted'},t('ownShelfHint')),rows);
   $('#dlg .fields > button:last-child').textContent=t('close');
 }
 
@@ -158,19 +173,18 @@ function holdable(el,tap,hold){
 
 /* One bookcase. Categories share a shelf, parted by a wooden divider; shelves appear only as books need them. */
 let openSet='';
-/* sets: [[category, books]]. Returns shelves, each a list of compartments. A compartment shares its shelf
-   only if its books fit pressed together; the open one (and uncategorised books) get full width. */
-function packShelves(sets,width,open){
-  const share=Math.max(2,Math.floor(width/170)), part=(width-10*(share-1))/share, shelves=[];
-  let joinable=null;
+/* sets: [[category, books]]. Returns shelves, each a list of compartments side by side.
+   Compartments share a shelf while they fit (15 books at most); a bigger category carries on to the next one.
+   A category in `solo`, or the one tapped open, takes a whole shelf and is never split. */
+function packShelves(sets,width,solo,label=()=>0){
+  const shelves=[];
+  let shelf=null, used=0, count=0;
   for(const [x,group] of sets){
-    const spread=!x||x===open;
-    if(!spread&&group.length*24+8<=part){
-      if(!joinable||joinable.length>=share)shelves.push(joinable=[]);
-      joinable.push({x,books:group,first:true,spread});
-    }else{
-      for(let i=0,per=15;i<group.length;i+=per)shelves.push([{x,books:group.slice(i,i+per),first:!i,spread}]);
-      joinable=null;
+    if(solo.includes(x)){shelves.push([{x,books:group,first:true,need:width}]);shelf=null;continue}
+    for(let i=0;i<group.length;i+=15){
+      const books=group.slice(i,i+15), need=Math.min(width,Math.max(books.length*24,label(x))+8);
+      if(!shelf||used+10+need>width||count+books.length>15){shelves.push(shelf=[]);used=-10;count=0}
+      shelf.push({x,books,first:!i,need}); used+=10+need; count+=books.length; // 10: the wooden divider
     }
   }
   return shelves;
@@ -201,10 +215,15 @@ function racks(list){
     if(tag===x)return h('h2',{className:'rackName'},h('span',{className:'sign'},h('bdi',{},tagName(x)))); // nothing to fold
     return h('h2',{className:'rackName'},btn(h('bdi',{},tagName(x)),()=>toggleSet(x),{className:'sign','data-set':x,'aria-expanded':String(openSet===x)}));
   };
-  const shelves=packShelves(sets,width,tag||openSet).map(shelf=>h('div',{className:'rack'},shelf.map(c=>
-    h('section',{className:'bay'+(c.books.length>10?' crowded':'')},
-      c.first?label(c):c.x&&h('div',{className:'rackName','aria-hidden':'true'}),
-      h('div',{className:'row-books'},c.books.map(b=>spine(b,i++)))))));
+  const signWidth=x=>x?Math.min(150,tagName(x).length*8+44):0;
+  const solo=[...soloTags(),openSet,tag].filter(Boolean);
+  const shelves=packShelves(sets,width,solo,signWidth).map(shelf=>{
+    const crowded=shelf.reduce((n,c)=>n+c.books.length,0)>10; // the whole shelf, so neighbours keep one height
+    return h('div',{className:'rack'+(crowded?' crowded':'')},shelf.map(c=>
+      h('section',{className:'bay',style:`flex:${c.need} 1 ${c.need}px`},
+        c.first?label(c):c.x&&h('div',{className:'rackName','aria-hidden':'true'}),
+        h('div',{className:'row-books'},c.books.map(b=>spine(b,i++))))));
+  });
   return h('div',{className:'case'},shelves);
 }
 /* The shelves are packed for the current width, so turning the phone packs them again. */
