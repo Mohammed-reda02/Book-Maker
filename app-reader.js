@@ -322,9 +322,11 @@ async function paginate(box){
   }
   for(const c of bk.chapters){
     const heading=chapterHeading(c);
-    sheetCols=setup.cols;
+    const chapterSections=sections(c);
+    // Chapters containing illustrations use the full paper width for readable image galleries.
+    sheetCols=chapterSections.some(section=>section.items.some(item=>item.b.type==='image'))?1:setup.cols;
     newSheet(sheetCols,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
-    const flat=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
+    const flat=chapterSections.flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
     const queue=[];
     for(const item of flat){
       if(item.k.type==='image'&&queue.at(-1)?.images&&queue.at(-1).x.owner===item.x.owner)queue.at(-1).images.push(item.k);
