@@ -19,7 +19,7 @@ deleted:['Block deleted','اتحذف العنصر'],undo:['Undo','تراجع'],u
 level:['Heading level','مستوى العنوان'],lv1:['Main heading','عنوان رئيسي'],lv2:['Sub-heading','عنوان فرعي'],lv3:['Small heading','عنوان صغير'],
 bookmarks:['Bookmarks','العلامات المرجعية'],addMark:['Bookmark','إضافة علامة'],delMark:['Remove bookmark','إزالة العلامة'],favourites:['Favourites','المفضلة'],noMarks:['Bookmarks','العلامات'],
 search:['Search all books','ابحث في كل الكتب'],searchBook:['Book','الكتاب'],searchChapter:['Chapter','الشابتر'],searchBookInfo:['Book details','بيانات الكتاب'],results:['Results: ','النتائج: '],noResults:['No matches. Try fewer letters.','مفيش نتايج. جرّب حروف أقل.'],
-textSizes:['Text size','حجم الخط'],bodySize:['Body text','نص الكتابة'],subSize:['Sub-heading','عنوان فرعي'],headSize:['Heading','عنوان'],mainSize:['Main heading','عنوان رئيسي'],
+textSizes:['Text size','حجم الخط'],bodySize:['Body text','نص الكتابة'],subSize:['Sub-heading','عنوان فرعي'],headSize:['Heading','عنوان'],mainSize:['Main heading','عنوان رئيسي'],mindMapSize:['Mind map','حجم خط الخريطة'],followBodySize:['Match body text size','مطابقة حجم نص الكتاب'],
 readingMode:['Reading mode','وضع القراءة'],htmlFlow:['Flowing text','نص مرن'],paperPages:['Paper pages','صفحات ورق'],
 print:['Print or save PDF','طباعة أو حفظ PDF'],paperSize:['Paper size','حجم الورق'],orientation:['Orientation','اتجاه الصفحة'],portrait:['Portrait','طولي'],landscape:['Landscape','عرضي'],printCols:['Page columns','أعمدة الصفحة'],fontSize:['Print text size','حجم خط الطباعة'],
 withToc:['Include contents page','إضافة صفحة الفهرس'],pagesFail:['The pages could not be laid out.','تعذّر تجهيز الصفحات.'],retry:['Try again','حاول تاني'],
