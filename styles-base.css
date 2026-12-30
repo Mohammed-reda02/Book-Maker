@@ -140,6 +140,11 @@ border:0;background:none;color:var(--ink);flex:none;white-space:nowrap}
 #fold .ic{transition:transform var(--dur-3) var(--ease-out)}[dir=rtl] #fold .ic{transform:scaleX(-1)}
 #scrim{position:fixed;inset:0;z-index:7;background:#0007;opacity:0;visibility:hidden;transition:opacity var(--dur-3) var(--ease-out),visibility var(--dur-3)}
 #menuBtn{display:none;place-items:center;width:40px;height:40px;padding:0;border-radius:50%}
+#readerActions{display:flex;align-items:center;gap:6px;flex:none}
+#readerActions[hidden]{display:none}
+#readerActions button{display:grid;place-items:center;width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;background:var(--blue-soft);border-color:transparent;color:var(--blue)}
+#readerActions button .ic{width:19px;height:19px}
+#readerActions button.primary{background:var(--blue);color:var(--on)}
 
 
 /* compact library toolbar: search and an on-demand filter menu */

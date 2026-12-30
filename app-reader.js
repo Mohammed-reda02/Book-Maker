@@ -144,12 +144,21 @@ function readerArticle(){
   const body=h('div',{className:'blocks'+(ch.cols>1?' cols':''),style:ch.cols>1?'--cols:'+ch.cols:null},inner);
   return h('article',{className:'page'},ch.doorTitle&&h('h2',{dir:'auto',className:'readerDoorTitle'},ch.doorTitle),chapterHeading(ch)&&h('h2',{dir:'auto'},ch.title),body);
 }
-views.reader=()=>{
-  // title, index, menu. The chapter list lives in the index now, so the page starts straight under it
-  const top=h('div',{className:'head readHead'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
-    h('div',{className:'row'},
+function syncReaderHeaderActions(){
+  const slot=$('#readerActions');
+  if(!slot)return;
+  const active=!!bk&&(view==='reader'||view==='pages');
+  slot.hidden=!active;
+  slot.replaceChildren();
+  if(active){
+    slot.append(
       btn([icon('books')],quickIndex,{'aria-label':t('contentsPages'),title:t('contentsPages')}),
-      btn('⋮',readerMenu,{className:'primary','aria-label':t('options'),style:'font-weight:800'})));
+      btn('⋮',readerMenu,{className:'primary','aria-label':t('options'),title:t('options'),style:'font-weight:800'})
+    );
+  }
+}
+views.reader=()=>{
+  const top=h('div',{className:'head readHead'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')));
   return [top,h('div',{className:'work readWork'},readerArticle())];
 };
 
@@ -382,7 +391,6 @@ views.pages=()=>{
     box.replaceChildren(h('p',{className:'danger',role:'alert'},t('pagesFail')),btn(t('retry'),render));
   }));
   return [
-    h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled')),
-      h('div',{className:'row'},btn('⋮',readerMenu,{className:'primary','aria-label':t('options'),style:'font-weight:800'}))),
+    h('div',{className:'head'},h('h1',{dir:'auto'},bk.cover.title||t('untitled'))),
     paperControls(), box];
 };

@@ -343,6 +343,7 @@ function render(){
   const oldRail=main.querySelector('.chapters');
   const railPosition=oldRail?{left:oldRail.scrollLeft,top:oldRail.scrollTop}:null;
   main.replaceChildren(...(views[view]||views.library)());
+  if(typeof syncReaderHeaderActions==='function')syncReaderHeaderActions();
   if(railPosition){
     const nextRail=main.querySelector('.chapters');
     if(nextRail){nextRail.scrollLeft=railPosition.left;nextRail.scrollTop=railPosition.top}
