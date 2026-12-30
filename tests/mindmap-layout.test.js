@@ -1,11 +1,12 @@
 // Run: node tests/mindmap-layout.test.js
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const src=fs.readFileSync(path.join(__dirname,'..','app-editor.js'),'utf8');
-const code=src.slice(src.indexOf('function diagramSvg'),src.indexOf('/* One content model'));
+const helpers=src.slice(src.indexOf('const strongDirection'),src.indexOf('const TERM'));
+const code=helpers+src.slice(src.indexOf('function diagramSvg'),src.indexOf('/* One content model'));
 const el=(tag,attrs={})=>({tag,attrs,kids:[],style:{setProperty(){}},setAttribute(k,v){this.attrs[k]=v},append(...n){this.kids.push(...n)},replaceChildren(...n){this.kids=n}});
 const document={documentElement:{clientWidth:720},createElementNS:(_,t)=>el(t),createElement:()=>({getContext:()=>null})};
-const draw=new Function('document','h','getComputedStyle',code+';return diagramSvg')(
-  document,(tag,attrs={},...kids)=>({...el(tag,attrs),kids}),()=>({fontSize:'16px'})
+const draw=new Function('document','h','getComputedStyle','ARABIC',code+';return diagramSvg')(
+  document,(tag,attrs={},...kids)=>({...el(tag,attrs),kids}),()=>({fontSize:'16px'}),/[\u0600-\u06FF]/
 );
 const short=draw('mindmap\n  root((Central idea))\n    Study\n    Work',360,16,false);
 assert.ok(short.attrs.className.includes('mindmap-compact'));
