@@ -42,7 +42,7 @@ const rects=deepNodes.map(g=>g.kids.find(x=>x.tag==='rect'));
 assert.ok(rects.every(r=>Number(r.attrs.x)>=0&&Number(r.attrs.x)+Number(r.attrs.width)<=320),'deep nodes stay inside available width');
 assert.ok(deepNodes.some(g=>g.kids.find(x=>x.tag==='text')?.kids.some(t=>t.attrs.direction==='rtl'&&t.attrs['unicode-bidi']==='plaintext'&&t.textContent?.includes('PSA'))),'mixed Arabic/Latin labels are kept whole for Unicode bidi resolution');
 const symbolLabel='→ PSA 5-alpha (مثال) — العلاج';
-const symbolSvg=draw(['mindmap','  root((Root))','    '+symbolLabel].join('\\n'),420,16,false).kids[0];
+const symbolSvg=draw(['mindmap','  root((Root))','    '+symbolLabel].join('\n'),420,16,false).kids[0];
 const symbolText=nodes(symbolSvg).find(g=>g.attrs['data-node-id']==='m1').kids.find(x=>x.tag==='text');
 assert.strictEqual(symbolText.kids[0].textContent,symbolLabel,'leading symbols and mixed-script text stay in one SVG text run');
 assert.strictEqual(symbolText.kids[0].attrs.direction,'ltr','direction follows the first strong character, not the leading symbol');
