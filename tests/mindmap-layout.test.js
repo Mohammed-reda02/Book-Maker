@@ -134,8 +134,8 @@ const labelNodes=labelFlow.kids[0].kids.filter(x=>x.attrs?.class==='diagram-node
 for(const node of labelNodes){
  const rect=node.kids.find(x=>x.tag==='rect');
  const text=node.kids.find(x=>x.tag==='text');
- const tspans=text.kids;
- assert.ok(tspans.length>1,'long flowchart labels wrap to multiple lines');
- assert.ok(Number(rect.attrs.height)>=tspans.length*18+30,'node height reserves room for every rendered text line');
+ const lineCount=1+text.kids.filter(span=>Number(span.attrs.dy)===18).length;
+ assert.ok(lineCount>1,'long flowchart labels wrap to multiple lines');
+ assert.ok(Number(rect.attrs.height)>=lineCount*18+30,'node height reserves room for every rendered text line');
 }
 console.log('ok flowchart labels wrap with vertical room inside their boxes');
