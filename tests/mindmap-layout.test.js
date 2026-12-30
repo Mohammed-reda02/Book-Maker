@@ -71,3 +71,12 @@ const childY=pressureRects.slice(1).map(r=>Number(r.attrs.y));
 assert.ok(new Set(childY).size>1,'children must stack rather than squeeze labels when the natural row does not fit');
 assert.ok(pressureRects.every(r=>Number(r.attrs.width)>=76),'node widths must not be squeezed below the readable minimum');
 console.log('ok children stack vertically instead of squeezing unreadably');
+
+
+// on a phone screen the map keeps the laptop layout and is only scaled down
+document.documentElement.clientWidth=390;
+assert.strictEqual(draw(long,360,16,false).kids[0].attrs.viewBox,draw(long,720,16,false).kids[0].attrs.viewBox);
+assert.ok(draw(long,360,16,false).kids[0].attrs.viewBox.startsWith('0 0 720 '));
+assert.strictEqual(draw(wide,360,16,false).kids[0].attrs.viewBox,draw(wide,720,16,false).kids[0].attrs.viewBox,'flowcharts too');
+document.documentElement.clientWidth=720;
+console.log('ok phone diagrams match laptop');
