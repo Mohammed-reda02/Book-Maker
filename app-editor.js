@@ -535,6 +535,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     prepared.set(n.id,{lines:linesOut,height,w});
   }
   const rankWidth=r=>order.get(r).reduce((sum,id)=>sum+prepared.get(id).w,0)+Math.max(0,order.get(r).length-1)*gx;
+  const rankStackHeight=r=>order.get(r).reduce((sum,id)=>sum+prepared.get(id).height,0)+Math.max(0,order.get(r).length-1)*gx;
   const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
   const pos=new Map();
   let width,height;
@@ -543,9 +544,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const columnX=new Map();let cursorX=pad;
     rankKeys.forEach((r,i)=>{columnX.set(r,cursorX);cursorX+=columnWidths[i]+gy});
     width=Math.max(280,cursorX-gy+pad);
-    height=Math.max(180,pad*2+Math.max(...rankKeys.map(rankWidth)));
-    for(const [i,r] of rankKeys.entries()){
-      const ids=order.get(r),columnH=rankWidth(r);
+    height=Math.max(180,pad*2+Math.max(...rankKeys.map(rankStackHeight)));
+    for(const r of rankKeys){
+      const ids=order.get(r),columnH=rankStackHeight(r);
       let y=pad+(height-pad*2-columnH)/2;
       for(const id of ids){
         const p=prepared.get(id),x=direction==='RL'?width-pad-columnX.get(r)-p.w:columnX.get(r);
