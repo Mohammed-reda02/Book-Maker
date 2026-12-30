@@ -1,6 +1,6 @@
 # Data Flow and Persistence
 
-> Runtime behavior verified against `V3-Development` at commit `70ae74b42e817ae479802a35d0041150b7c24bc7`. This file documents the current implementation, not every planned product capability.
+> Runtime behavior verified against the active `V2` branch after the import-ID uniqueness fix. This file documents the current implementation, not every planned product capability.
 
 ## 1. Startup and library loading
 
