@@ -31,8 +31,11 @@ color:var(--ink);margin-bottom:8px;box-shadow:0 4px 12px -10px var(--c);text-ali
 /* block content, shared by editor, reader and paper pages */
 .block{position:relative;margin-bottom:5px;padding:4px 6px;border-radius:8px;border:1px solid transparent;overflow-wrap:anywhere}
 .block p,.block blockquote{margin:0;white-space:pre-wrap}
-.block :is(p,li,td,blockquote,.card,.ct,h3,figcaption,[dir=auto]){unicode-bidi:plaintext}
-.block :is(p,li,td,blockquote,.card,.ct,h3,figcaption)[dir=auto]{text-align:start}
+.block :is(p,li,blockquote,figcaption,.card,.ct){unicode-bidi:isolate}
+.block :is(p,li,blockquote,figcaption,.card,.ct)[dir=rtl]{direction:rtl;text-align:right}
+.block :is(p,li,blockquote,figcaption,.card,.ct)[dir=ltr]{direction:ltr;text-align:left}
+.block :is(h3,td,[dir=auto]){unicode-bidi:plaintext}
+.block :is(h3,td,figcaption,.card,.ct)[dir=auto]{text-align:start}
 .block bdi{unicode-bidi:isolate}
 .block h3{margin:0}
 .block .card{background:var(--blue-soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;white-space:pre-wrap}
@@ -44,7 +47,8 @@ color:var(--ink);margin-bottom:8px;box-shadow:0 4px 12px -10px var(--c);text-ali
 .block ul{border:1px solid var(--line);border-radius:10px;margin:0;padding-inline:20px;padding-block:6px}
 /* Arabic list items keep marker and text on the same RTL edge. */
 .block ul[dir="rtl"]{direction:rtl;text-align:right;list-style-position:outside}
-.block ul[dir="rtl"]>li{direction:rtl;text-align:right;unicode-bidi:plaintext}
+.block ul[dir="rtl"]>li{direction:rtl;text-align:right;unicode-bidi:isolate}
+.block ul[dir="ltr"]>li{direction:ltr;text-align:left;unicode-bidi:isolate}
 .block ul[dir="rtl"]>li::marker{direction:rtl}
 .block blockquote{border-inline-start:4px solid var(--blue);padding-inline-start:16px;font-style:italic}
 .block table{width:max-content;max-width:100%;table-layout:auto;border-collapse:collapse;font-size:clamp(9px,.78em,13px)}
@@ -55,10 +59,16 @@ color:var(--ink);margin-bottom:8px;box-shadow:0 4px 12px -10px var(--c);text-ali
 .block figure{margin:0;text-align:center}
 .block figcaption{font-size:.9em;color:var(--muted);margin-top:8px}
 .tbl{overflow-x:auto}
-.term{display:inline-block;background:var(--blue-soft);border:1px solid color-mix(in srgb,var(--blue) 30%,var(--card));border-radius:6px;
-padding:0 8px;color:var(--blue);font-weight:650;line-height:1.5}
+.term{display:inline;unicode-bidi:isolate;background:var(--blue-soft);border:1px solid color-mix(in srgb,var(--blue) 30%,var(--card));border-radius:6px;
+padding:0 .22em;color:var(--blue);font-weight:650;line-height:1.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .term-en{font-family:"ADLaM","Inter",sans-serif;direction:ltr;unicode-bidi:isolate;
 background:#fff0ad;border-color:#e5c45a;color:#493711;font-weight:700}
+/* Quoted phrases use ADLaM for Latin text and a distinct highlight in both themes. */
+.term-quote{font-family:"ADLaM","Inter",sans-serif;font-weight:400;unicode-bidi:isolate;
+background:var(--hl-q);border-color:var(--hl-q-line);color:var(--hl-q-ink)}
+:root{--hl-q:#bfe8cf;--hl-q-line:#7fc79b;--hl-q-ink:#12402a}
+:root[data-mode=dark]{--hl-q:#24563b;--hl-q-line:#3f7f5c;--hl-q-ink:#d7f5e2}
+.sheet{--hl-q:#cdeed8;--hl-q-line:#86c9a1;--hl-q-ink:#12402a}
 .formula{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
 .formula span{background:var(--t);border:1px solid var(--c);color:var(--c);border-radius:8px;padding:0 8px;font-weight:700}
 .formula span+span::before{content:"+ ";opacity:.6}
@@ -119,6 +129,8 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 /* columns: the same text, set in two or three */
 /* the count is a maximum, the width a floor: a phone drops to one readable column instead of three slivers */
 .blocks.cols{column-count:var(--cols,2);column-width:230px;column-gap:28px;column-rule:1px dashed var(--line)}
+/* A chapter containing illustrations uses one flow so drawings cannot sit side by side. */
+.blocks.cols:has(figure){column-count:1;column-width:auto}
 .blocks.cols .sec,.blocks.cols .block{break-inside:avoid}
 .blocks.cols .sec{break-inside:auto}
 .blocks.cols .sec-head{break-after:avoid}
@@ -148,7 +160,7 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 /* Mindmaps: compact labels, font-aware wrapping and a narrow vertical tree for dense maps. */
 .diagram-wrap.mindmap-tree,
 .diagram-wrap.mindmap-compact{font-size:inherit;overflow:hidden;overscroll-behavior:contain}
-.mindmap-svg .diagram-node text{font:600 .84em var(--sans);fill:var(--ink)}
+.mindmap-svg .diagram-node text{font:inherit;fill:var(--ink)}
 .mindmap-svg .diagram-node rect{stroke-width:1.35}
 .mindmap-svg .mindmap-tree-edge{fill:none;stroke:var(--muted);stroke-width:1.4;opacity:.9}
 .mindmap-tree .diagram-svg{max-height:none}
