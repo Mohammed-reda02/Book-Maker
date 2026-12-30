@@ -31,6 +31,9 @@ color:var(--ink);margin-bottom:8px;box-shadow:0 4px 12px -10px var(--c);text-ali
 /* block content, shared by editor, reader and paper pages */
 .block{position:relative;margin-bottom:5px;padding:4px 6px;border-radius:8px;border:1px solid transparent;overflow-wrap:anywhere}
 .block p,.block blockquote{margin:0;white-space:pre-wrap}
+.block :is(p,li,td,blockquote,.card,.ct,h3,figcaption,[dir=auto]){unicode-bidi:plaintext}
+.block :is(p,li,td,blockquote,.card,.ct,h3,figcaption)[dir=auto]{text-align:start}
+.block bdi{unicode-bidi:isolate}
 .block h3{margin:0}
 .block .card{background:var(--blue-soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;white-space:pre-wrap}
 .block .card .gap{height:.7em}
