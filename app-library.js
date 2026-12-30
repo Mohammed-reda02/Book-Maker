@@ -208,7 +208,7 @@ function toggleSet(x){
 function racks(list){
   const sets=[...allTags(),''].map(x=>[x,list.filter(b=>(b.tag||'')===x)]).filter(([,group])=>group.length);
   const main=$('#main'), css=getComputedStyle(main);
-  const width=Math.min(900,main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight))-28; // 900: widest bookcase, 28: its frame
+  const width=Math.min(1120,main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight))-28; // 1120: widest bookcase (matches .case), 28: its frame
   let i=0;
   const label=({x})=>{ // a small sign over the category; uncategorised books get none
     if(!x)return null;
