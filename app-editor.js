@@ -4,10 +4,16 @@
 
 /* In an Arabic line, keep a Latin phrase together with its own punctuation ("… : Wie alt bist du?"). */
 const LATIN=/([A-Za-zÀ-ɏ](?:[A-Za-zÀ-ɏ0-9 ,'’\-]*[A-Za-zÀ-ɏ0-9])?(?:(?<=[A-Za-zÀ-ɏ0-9] [A-Za-zÀ-ɏ0-9]+)[.?!…]+)?)/;
-const ARABIC=/[\u0600-\u06FF]/;
-const isRtl=x=>ARABIC.test(x.match(/[A-Za-zÀ-ɏ\u0590-\u08FF]/)?.[0]||'');
+const ARABIC=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/;
+const FIRST_STRONG=/[A-Za-zÀ-ɏ\u0590-\u08FF]/;
+const isRtl=x=>{
+  const first=String(x||'').match(FIRST_STRONG)?.[0]||'';
+  return ARABIC.test(first)||/[\u0590-\u05FF]/.test(first);
+};
 function rich(x,rtl=isRtl(x)){
-  return rtl?x.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):x;
+  const text=String(x??'');
+  // Isolate every Latin phrase inside RTL text so punctuation and numbers stay with it.
+  return rtl?text.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):text;
 }
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
