@@ -635,7 +635,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
    drawings as their individual dimensions allow, instead of imposing a fixed count. */
 function illustrationWidth(width,height){
   const ratio=Number(width)/Number(height);
-  return ratio<.85?240:ratio<1.6?300:360;
+  return ratio<.85?220:ratio<1.6?280:360;
 }
 function sizeIllustrationBlock(el,b){
   if(b.type==='diagram'){
