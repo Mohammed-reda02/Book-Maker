@@ -2,9 +2,9 @@
 /* Book Maker v2 - reader: one menu, four pixel sizes, bookmarks, contents and paper pages. */
 
 /* The four sizes the reader controls. Stored per device, applied the moment they change. */
-const SIZE_LIMITS={body:[7,34],sub:[8,38],head:[9,44],main:[11,60]};
+const SIZE_LIMITS={body:[7,34],sub:[8,38],head:[9,44],main:[11,60],mind:[7,34]};
 const rs=(()=>{
-  const base={body:17,sub:19,head:22,main:28};
+  const base={body:17,sub:19,head:22,main:28,mind:null};
   try{
     const saved=JSON.parse(pref(LS.reader)||'{}');
     for(const k of Object.keys(base))if(Number.isFinite(saved[k]))base[k]=Math.min(SIZE_LIMITS[k][1],Math.max(SIZE_LIMITS[k][0],Math.round(saved[k])));
@@ -17,6 +17,7 @@ function applySizes(){
   main.style.setProperty('--rs-sub',rs.sub+'px');
   main.style.setProperty('--rs-head',rs.head+'px');
   main.style.setProperty('--rs-main',rs.main+'px');
+  main.style.setProperty('--rs-mind',(rs.mind??rs.body)+'px');
 }
 function setSize(key,value){
   const [min,max]=SIZE_LIMITS[key];
@@ -74,7 +75,7 @@ function markList(){
 function readerBlock(b){
   const isSectionHead=b.type==='heading'&&(b.level||1)===1;
   const on=!!bk.marks?.includes(b.id);
-  const content=blockBody(b,rs.body);
+  const content=blockBody(b,rs.body,rs.mind??rs.body);
   const mark=isSectionHead?btn(on?'★':'☆',()=>{
     snap(t(on?'delMark':'addMark'));
     bk.marks=on?bk.marks.filter(x=>x!==b.id):[...(bk.marks||[]),b.id];touch();
@@ -111,12 +112,13 @@ function readerMenu(){
     readMode=key; dlg.close(); key==='reader'?go('reader'):go('pages');
   },{className:'srow','aria-pressed':String(readMode===key),style:readMode===key?'background:#ffffff2e':''});
   const sizeRow=(key,label)=>{
-    const [min,max]=SIZE_LIMITS[key];
+    const [min,max]=SIZE_LIMITS[key],value=key==='mind'?(rs.mind??rs.body):rs[key];
     return h('div',{className:'srow',style:'gap:8px'},
       h('span',{className:'lbl'},label),
-      btn('−',()=>setSize(key,rs[key]-1),{'aria-label':'-','disabled':rs[key]<=min}),
-      h('b',{id:'size-'+key,style:'min-width:46px;text-align:center;font-variant-numeric:tabular-nums'},rs[key]+'px'),
-      btn('+',()=>setSize(key,rs[key]+1),{'aria-label':'+','disabled':rs[key]>=max}));
+      btn('−',()=>setSize(key,value-1),{'aria-label':'-','disabled':value<=min}),
+      h('b',{id:'size-'+key,style:'min-width:46px;text-align:center;font-variant-numeric:tabular-nums'},value+'px'),
+      btn('+',()=>setSize(key,value+1),{'aria-label':'+','disabled':value>=max}),
+      key==='mind'&&btn('↺',()=>{rs.mind=null;pref(LS.reader,JSON.stringify(rs));applySizes();const out=$('#size-mind');if(out)out.textContent=rs.body+'px'},{'aria-label':t('followBodySize'),title:t('followBodySize')}));
   };
   dlg.replaceChildren(
     h('h3',{dir:'auto'},bk.cover.title||t('untitled')),
@@ -124,7 +126,7 @@ function readerMenu(){
     mode('reader',t('htmlFlow')), mode('pages',t('paperPages')),
     h('hr',{}),
     h('div',{className:'stitle',style:'padding-inline:16px'},t('textSizes')),
-    sizeRow('body',t('bodySize')), sizeRow('sub',t('subSize')), sizeRow('head',t('headSize')), sizeRow('main',t('mainSize')),
+    sizeRow('body',t('bodySize')), sizeRow('sub',t('subSize')), sizeRow('head',t('headSize')), sizeRow('main',t('mainSize')), sizeRow('mind',t('mindMapSize')),
     h('hr',{}),
     hasToc(bk)&&row('books',t('contents'),()=>{go('toc')}),
     row('page',t('print'),printBook),
