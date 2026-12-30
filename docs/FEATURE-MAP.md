@@ -44,6 +44,7 @@ for f in tests/*.test.js; do node "$f" || exit 1; done
 | `tests/mindmap-editor.test.js` | Mindmap hierarchy, add/delete subtree, root protection |
 | `tests/mindmap-layout.test.js` | Compact/tree layouts, wrapping, wide flowchart layout |
 | `tests/search-priority.test.js` | Search priority and result ordering |
+| `tests/import-ids.test.js` | Imported book ID uniqueness and bookmark remapping |
 | `tests/shelves.test.js` | Shelf grouping behavior |
 
 These are focused Node.js tests. They do not replace browser testing of IndexedDB, rendering, print output, PWA install/offline behavior, or real device layouts.
