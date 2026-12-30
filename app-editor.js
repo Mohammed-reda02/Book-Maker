@@ -449,7 +449,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
           const count=chunk.length,available=room-gap*(count-1);
           const natural=chunk.map(k=>Math.max(minCell,Math.ceil(measure(labelOf(k)))+small*2+2));
           const naturalTotal=natural.reduce((sum,w)=>sum+w,0);
-          const widths=naturalTotal<=available?natural:natural.map(w=>Math.max(minCell,Math.floor(w*available/naturalTotal)));
+          const extraRoom=Math.max(0,available-minCell*count),naturalExtra=natural.reduce((sum,w)=>sum+Math.max(0,w-minCell),0);
+          const widths=naturalTotal<=available?natural:natural.map(w=>minCell+(naturalExtra?Math.floor(Math.max(0,w-minCell)*extraRoom/naturalExtra):0));
+          let remainder=available-widths.reduce((sum,w)=>sum+w,0);
+          for(let i=0;remainder>0&&i<widths.length;i++,remainder--)widths[i]++;
           const total=widths.reduce((sum,w)=>sum+w,0)+gap*(count-1);
           let x0=(mirror?width-pad-(depth+1)*indent:pad+(depth+1)*indent)+(room-total)/2;
           const drawn=chunk.map((k,i)=>{
