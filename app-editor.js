@@ -591,7 +591,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const y1=horizontalFlow?p.y+p.h*(0.25+0.5*(oi+1)/(oc+1)):p.y+p.h-inset(a,p,x1);
     const x2=horizontalFlow?(direction==='RL'?q.x+q.w:q.x):q.x+q.w*(0.25+0.5*(ii+1)/(ic+1));
     const y2=horizontalFlow?q.y+q.h*(0.25+0.5*(ii+1)/(ic+1)):q.y+inset(b,q,x2);
-    const mid=horizontalFlow?p.x+(direction==='RL'?-1:1)*Math.max(12,Math.abs(q.x-(p.x+p.w))/2):p.y+p.h+Math.max(12,(q.y-p.y-p.h)/2);
+    const mid=horizontalFlow?(direction==='RL'?(p.x+q.x+q.w)/2:(p.x+p.w+q.x)/2):p.y+p.h+Math.max(12,(q.y-p.y-p.h)/2);
     let markerEnd='url(#diagram-arrow)';
     if(edgeStyle?.stroke){
       const markerId='diagram-arrow-'+edgeIndex,customMarker=svg('marker',{id:markerId,viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'});
