@@ -167,6 +167,19 @@ const chapterHeading=c=>(bk.chapters.length>1||!PLACEHOLDER.test(c.title))?c.tit
 
 /* Local Mermaid subset renderer. Labels are SVG text nodes, never HTML. */
 const MINDMAP_FONT_KEY='bm2-mindmap-font',MINDMAP_FONT_MIN=12,MINDMAP_FONT_MAX=26,MINDMAP_FONT_DEFAULT=16;
+const FLOWCHART_FONT_KEY='bm2-flowchart-font',FLOWCHART_FONT_MIN=10,FLOWCHART_FONT_MAX=48,FLOWCHART_FONT_DEFAULT=14;
+function getFlowchartFontSize(){
+  const raw=pref(FLOWCHART_FONT_KEY),saved=raw==null||raw===''?NaN:Number(raw);
+  return Number.isFinite(saved)?Math.min(FLOWCHART_FONT_MAX,Math.max(FLOWCHART_FONT_MIN,Math.round(saved))):FLOWCHART_FONT_DEFAULT;
+}
+function setFlowchartFontSize(value){
+  const next=Math.min(FLOWCHART_FONT_MAX,Math.max(FLOWCHART_FONT_MIN,Math.round(Number(value)||FLOWCHART_FONT_DEFAULT)));
+  pref(FLOWCHART_FONT_KEY,String(next));
+  render();
+  const output=document.getElementById('flowchart-font-value');
+  if(output)output.textContent=next+'px';
+  return next;
+}
 function getMindmapFontSize(){
   const raw=pref(MINDMAP_FONT_KEY),saved=raw==null||raw===''?NaN:Number(raw);
   return Number.isFinite(saved)?Math.min(MINDMAP_FONT_MAX,Math.max(MINDMAP_FONT_MIN,Math.round(saved))):MINDMAP_FONT_DEFAULT;
@@ -274,9 +287,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const layoutWidth=Math.max(160,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  const fontPx=mind?Math.max(MINDMAP_FONT_MIN,Math.min(MINDMAP_FONT_MAX,Number(fontSize)||getMindmapFontSize())):Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
+  const fontPx=mind?Math.max(MINDMAP_FONT_MIN,Math.min(MINDMAP_FONT_MAX,Number(fontSize)||getMindmapFontSize())):Math.max(FLOWCHART_FONT_MIN,Math.min(FLOWCHART_FONT_MAX,Number(fontSize)||getFlowchartFontSize()));
   const makeMindWrap=(root,mode)=>{
-    const wrap=h('div',{className:'diagram-wrap '+mode,style:mind?'font-size:'+fontPx+'px':'font-size:inherit'},root);
+    const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:'+fontPx+'px'},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
     let lastWidth=0,lastFont=0,ro=null,mo=null,busy=false;
     const refresh=()=>{
@@ -431,7 +444,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   // A mind map is drawn in the book's own content face at the content size, so it is measured
   // at that size; a flowchart keeps its smaller label size.
   // Flowchart labels use the exact 14px face declared by CSS; measure conservatively so late font loading cannot push text outside its box.
-  const textFont=mind?fontPx:14;
+  const textFont=fontPx;
   let canvas=null,ctx=null;
   try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font=(mind?'400 ':'600 ')+textFont+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif')}catch(_){}
   const measure=s=>{
@@ -569,15 +582,15 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
     return makeMindWrap(root,'mindmap-tree');
   }
-  const nw=mind?estimatedNodeWidth:220,pad=mind?12:20,gx=mind?12:24,gy=edges.some(e=>e[2])?72:(mind?32:48),prepared=new Map();
+  const nw=mind?estimatedNodeWidth:Math.max(180,Math.min(320,Math.round(layoutWidth*.62))),pad=mind?12:Math.max(16,Math.round(textFont*.9)),gx=mind?12:Math.max(18,Math.round(textFont*1.5)),gy=edges.some(e=>e[2])?Math.max(60,Math.round(textFont*4.2)):(mind?32:Math.max(40,Math.round(textFont*3))),prepared=new Map();
   for(const n of list){
-    const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):18;
+    const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):Math.round(textFont*1.38);
     if(!mind){
-      const linesOut=diamond?wrapLine(n.label,112):wrapLine(n.label,160);
+      const linesOut=diamond?wrapLine(n.label,Math.round(nw*.48)):wrapLine(n.label,Math.round(nw*.78));
       // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
       const height=diamond
-        ?Math.max(112,Math.ceil((linesOut.length*lineHeight+8)/(1-(Math.max(0,...linesOut.map(measure))+12)/nw)))
-        :Math.max(76,linesOut.length*lineHeight+30);
+        ?Math.max(Math.round(textFont*7.5),Math.ceil((linesOut.length*lineHeight+textFont)/(1-(Math.max(0,...linesOut.map(measure))+textFont)/nw)))
+        :Math.max(Math.round(textFont*5.2),linesOut.length*lineHeight+Math.round(textFont*2.2));
       prepared.set(n.id,{lines:linesOut,height,w:nw});
       continue;
     }
@@ -676,7 +689,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
     if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
     g.append(shape);
-    const anchor='middle',lineHeight=mind?fontPx*1.22:18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+(mind?lineHeight*.34:5);
+    const anchor='middle',lineHeight=mind?fontPx*1.22:textFont*1.38,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+(mind?lineHeight*.34:lineHeight*.36);
     const txt=svg('text',{x:p.x+p.w/2,y:startY,'text-anchor':anchor,direction:firstStrongDirection(n.label),'unicode-bidi':'plaintext'});
     data.lines.forEach((value,i)=>appendSvgMixedLine(txt,value,p.x+p.w/2,i?lineHeight:0,firstStrongDirection(value)));
     if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
