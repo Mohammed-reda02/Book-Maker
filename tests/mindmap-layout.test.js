@@ -40,3 +40,11 @@ assert.ok(rects.every(r=>Number(r.attrs.x)>=8&&Number(r.attrs.x)+Number(r.attrs.
 assert.ok(deepNodes.some(g=>g.kids.find(x=>x.tag==='text')?.kids.some(t=>t.attrs.direction==='ltr'&&t.attrs['unicode-bidi']==='isolate')),'mixed Arabic/Latin map labels isolate Latin runs');
 console.log('ok deep mindmap bounds and mixed-script labels');
 
+
+// on a phone screen the map keeps the laptop layout and is only scaled down
+document.documentElement.clientWidth=390;
+assert.strictEqual(draw(long,360,16,false).kids[0].attrs.viewBox,draw(long,720,16,false).kids[0].attrs.viewBox);
+assert.ok(draw(long,360,16,false).kids[0].attrs.viewBox.startsWith('0 0 720 '));
+assert.strictEqual(draw(wide,360,16,false).kids[0].attrs.viewBox,draw(wide,720,16,false).kids[0].attrs.viewBox,'flowcharts too');
+document.documentElement.clientWidth=720;
+console.log('ok phone diagrams match laptop');

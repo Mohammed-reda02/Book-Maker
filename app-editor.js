@@ -190,7 +190,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   };
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
-  const layoutWidth=Math.max(280,Math.min(1200,Number(availableWidth)||document.documentElement?.clientWidth||720));
+  // On a phone a diagram is laid out at the laptop width and the SVG shrinks to fit, so both show the same shape.
+  // ponytail: text gets small on a phone (pinch to zoom); if that is not enough, add a tap-to-enlarge view.
+  const screenWidth=document.documentElement?.clientWidth||720;
+  const layoutWidth=Math.max(screenWidth<=600?720:280,Math.min(1200,Number(availableWidth)||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
   const fontPx=Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
