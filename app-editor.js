@@ -16,7 +16,8 @@ function rich(x,rtl=isRtl(x)){
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
 const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
-const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|`[^`\n]+`)/g;
+/* bold, italic, inline code, and a phrase wrapped in straight or curly single quotes */
+const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|`[^`\n]+`|(?<![\p{L}\p{N}])'[^'\n]{1,120}'(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])‘[^’\n]{1,120}’(?![\p{L}\p{N}]))/gu;
 /* Use a compact, recognizable label while preserving the original destination. */
 function friendlyLinkLabel(href){
   try{
@@ -76,6 +77,9 @@ function inlineRest(x,rtl,highlighted){
 function inline(x,rtl=isRtl(x)){
   let shade=0;
   const highlighted=part=>{
+    // A quoted phrase gets its own highlight and the ADLaM display face for Latin glyphs.
+    if(part.length>2&&(/^'[^']*'$/.test(part)||/^‘[^’]*’$/.test(part)))
+      return h('bdi',{className:'term term-quote',dir:isRtl(part)?'rtl':'ltr'},part);
     const code=part.startsWith('`')&&part.endsWith('`');
     const value=code?part.slice(1,-1):part.replace(/^\*\*?|\*\*?$/g,'');
     const english=code&&/[A-Za-zÀ-ɏ]/.test(value);
@@ -310,9 +314,12 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
   }
 
+  // A mind map is drawn in the book's own content face at the content size, so it is measured
+  // at that size; a flowchart keeps its smaller label size.
+  const textFont=mind?fontPx:fontPx*.84;
   let canvas=null,ctx=null;
-  try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font='600 '+(fontPx*.84)+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif')}catch(_){}
-  const measure=s=>ctx?ctx.measureText(s).width:s.length*fontPx*.52;
+  try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font=(mind?'400 ':'600 ')+textFont+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif')}catch(_){}
+  const measure=s=>ctx?ctx.measureText(s).width:s.length*textFont*.52;
   const wrapLine=(text,max=184)=>{
     const result=[];
     for(const original of String(text).split('\n')){
@@ -334,37 +341,101 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     return result;
   };
   const maxDepth=Math.max(0,...rankKeys),maxBreadth=Math.max(1,...rankKeys.map(r=>order.get(r).length));
-  const estimatedNodeWidth=Math.max(112,Math.min(180,(layoutWidth-34-(maxBreadth-1)*12)/maxBreadth));
-  const estimatedDiagramWidth=24+maxBreadth*estimatedNodeWidth+(maxBreadth-1)*12;
+  const nodeMargin=mind?Math.max(8,Math.round(fontPx*.62)):15; // the safety margin a box keeps around its words
+  const estimatedNodeWidth=mind?Math.max(96,Math.min(200,(layoutWidth-34-(maxBreadth-1)*12)/maxBreadth)):220;
+  // what a rank would really need once every box is sized by its own words
+  const estimateRow=ids=>ids.reduce((sum,id)=>sum+Math.min(estimatedNodeWidth,Math.max(96,Math.ceil(measure(nodes.get(id).label))+nodeMargin*2)),0)+Math.max(0,ids.length-1)*12;
+  const estimatedDiagramWidth=mind?24+Math.max(...rankKeys.map(r=>estimateRow(order.get(r)))):24+maxBreadth*estimatedNodeWidth+(maxBreadth-1)*12;
   const useTree=mind&&(list.length>=13||maxBreadth>=4||maxDepth>=5||estimatedDiagramWidth>layoutWidth*1.12);
   // A flowchart that is a plain tree but far wider than the page would shrink to unreadable: list it downwards too.
   const flowTree=!mind&&edges.length>0&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2)
     &&40+maxBreadth*220+(maxBreadth-1)*24>layoutWidth*1.35;
   if(useTree||flowTree){
-    const width=layoutWidth,pad=8,nodePad=Math.max(9,fontPx*.68),lineHeight=fontPx*1.22;
-    const indent=Math.min(22,Math.max(16,(width-132)/Math.max(1,maxDepth)));
+    const width=layoutWidth,pad=8;
+    const margin=Math.max(9,Math.round(fontPx*(mind?.7:.68))); // a safety margin: the words never touch the border
+    const lineHeight=Math.max(16,Math.round(fontPx*1.42));
+    const minW=Math.max(76,Math.round(fontPx*4.4));
+    const indent=Math.min(26,Math.max(14,(width-132)/Math.max(1,maxDepth+1)));
+    const gap=Math.max(6,Math.round(fontPx*.5)), groupGap=Math.round(fontPx*.8);
     const arabic=/[\u0600-\u06FF]/, startsArabic=s=>/^[^A-Za-zÀ-ɏ\u0600-\u06FF]*[\u0600-\u06FF]/.test(s);
     const mirror=list.filter(n=>startsArabic(n.label)).length*2>list.length; // an Arabic map indents from the right
     // each parent is followed by its own branch
     const sequence=[],seen=new Set();
     const visit=n=>{if(seen.has(n.id))return;seen.add(n.id);sequence.push(n);outgoing.get(n.id).forEach(id=>visit(nodes.get(id)))};
     list.filter(n=>!incoming.get(n.id).length).forEach(visit); list.forEach(visit);
-    const pos=new Map(),prepared=new Map();let cursorY=12;
-    for(const n of sequence){
-      const depth=rank.get(n.id)||0,w=Math.max(112,width-pad*2-depth*indent),x=mirror?width-pad-depth*indent-w:pad+depth*indent;
-      const via=edges.find(e=>e[1]===n.id&&e[2]); // a "yes / no" on the arrow stays with its box
-      const linesOut=wrapLine(via?via[2]+': '+n.label:n.label,Math.max(88,w-nodePad*2));
-      const height=Math.max(fontPx*2.8,linesOut.length*lineHeight+nodePad*2);
-      pos.set(n.id,{x,y:cursorY,w,h:height});prepared.set(n.id,{lines:linesOut});
-      cursorY+=height+(outgoing.get(n.id).length?10:7);
-    }
-    const height=cursorY+8,root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mindmap',class:'diagram-svg mindmap-svg',preserveAspectRatio:'xMidYMin meet'});
+    const labelOf=n=>{const via=edges.find(e=>e[1]===n.id&&e[2]);return via?via[2]+': '+n.label:n.label}; // a "yes / no" on the arrow stays with its box
+    // A box is measured from its own words and never passes the room the page leaves it.
+    const boxOf=(n,depth)=>{
+      const room=Math.max(minW,width-pad*2-depth*indent);
+      const wanted=Math.min(room,Math.max(minW,Math.ceil(measure(labelOf(n)))+margin*2));
+      const lines=wrapLine(labelOf(n),Math.max(56,wanted-margin*2));
+      const textWidth=Math.max(0,...lines.map(measure));
+      const w=Math.min(room,Math.max(minW,Math.ceil(textWidth)+margin*2));
+      const h=Math.max(Math.round(fontPx*2.2),lines.length*lineHeight+margin*2);
+      return {w,h,lines};
+    };
+    const pos=new Map(),prepared=new Map(),rows=new Map();let cursorY=10;
+    const layout=(n,depth)=>{
+      const box=boxOf(n,depth);
+      const x=mirror?width-pad-depth*indent-box.w:pad+depth*indent;
+      pos.set(n.id,{x,y:cursorY,w:box.w,h:box.h});prepared.set(n.id,{lines:box.lines});
+      cursorY+=box.h;
+      const kids=outgoing.get(n.id).map(id=>nodes.get(id)).filter(Boolean);
+      if(!kids.length){cursorY+=gap;return}
+      // A parent whose children are all leaves keeps them on one row beside each other, the compact
+      // way of the old map, as long as the page has room for the row: short labels stay short, and
+      // the map does not grow a line per leaf.
+      const room=width-pad*2-(depth+1)*indent, small=Math.max(8,Math.round(fontPx*.5));
+      const allLeaves=mind&&kids.length>1&&kids.every(k=>!outgoing.get(k.id).length);
+      const fitsRow=list=>list.reduce((sum,w)=>sum+w,0)+gap*(list.length-1)<=room;
+      let widths=allLeaves?kids.map(k=>Math.min(room,Math.max(minW,Math.ceil(measure(labelOf(k)))+small*2+2))):null;
+      if(widths&&!fitsRow(widths)){
+        const sum=widths.reduce((a,b)=>a+b,0), scale=(room-gap*(widths.length-1))/sum;
+        const squeezed=widths.map(w=>Math.max(minW,Math.floor(w*scale)));
+        widths=scale>=.72&&fitsRow(squeezed)?squeezed:null;
+      }
+      if(widths){
+        const busY=cursorY+Math.round(groupGap*.7),top=busY+Math.round(groupGap*.6);
+        const drawn=kids.map((k,i)=>{
+          const w=widths[i], lines=wrapLine(labelOf(k),Math.max(48,w-small*2+2));
+          return {k,w,lines,h:Math.max(Math.round(fontPx*2.2),lines.length*lineHeight+small*2)};
+        });
+        const rowH=Math.max(...drawn.map(d=>d.h));
+        let x0=mirror?width-pad-(depth+1)*indent:pad+(depth+1)*indent;
+        for(const d of drawn){
+          const cx=mirror?x0-d.w:x0;
+          pos.set(d.k.id,{x:cx,y:top+(rowH-d.h)/2,w:d.w,h:d.h});prepared.set(d.k.id,{lines:d.lines});
+          x0=mirror?cx-gap:cx+d.w+gap;
+        }
+        rows.set(n.id,{busY,kids:kids.map(k=>k.id)});
+        cursorY=top+rowH+gap;
+        return;
+      }
+      cursorY+=Math.round(groupGap*.5);
+      kids.forEach(k=>layout(k,depth+1));
+    };
+    list.filter(n=>!incoming.get(n.id).length).forEach(n=>layout(n,0));
+    list.forEach(n=>{if(!pos.has(n.id))layout(n,rank.get(n.id)||0)});
+    const height=cursorY+6,root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mindmap',class:'diagram-svg mindmap-svg',preserveAspectRatio:'xMidYMin meet'});
     const defs=svg('defs');root.append(defs);
     for(const [a,b] of edges){
       const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
+      const row=rows.get(a);
+      if(row){ // a child on the shared row hangs from the bus above it
+        root.append(svg('path',{d:'M '+(q.x+q.w/2)+' '+row.busY+' V '+q.y,class:'diagram-edge mindmap-tree-edge'}));
+        continue;
+      }
       // down a rail beside the parent, then across into the child
-      const rail=mirror?p.x+p.w-8:p.x+8, side=mirror?q.x+q.w:q.x;
+      const rail=mirror?p.x+p.w-6:p.x+6, side=mirror?q.x+q.w:q.x;
       root.append(svg('path',{d:'M '+rail+' '+(p.y+p.h)+' V '+(q.y+q.h/2)+' H '+side,class:'diagram-edge mindmap-tree-edge'}));
+    }
+    for(const [id,row] of rows){ // the bus that joins a parent to its row of children
+      const p=pos.get(id),xs=row.kids.map(k=>pos.get(k)).filter(Boolean).map(c=>c.x+c.w/2);
+      if(!p||xs.length<2)continue;
+      // the bus runs from the parent's own line across to the outermost children
+      const from=Math.min(...xs,p.x+p.w/2),to=Math.max(...xs,p.x+p.w/2);
+      root.append(svg('path',{d:'M '+(p.x+p.w/2)+' '+(p.y+p.h)+' V '+row.busY+' M '+from+' '+row.busY+' H '+to,
+        class:'diagram-edge mindmap-tree-bus'}));
     }
     for(const n of sequence){
       const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id});
@@ -373,13 +444,14 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
       if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
       g.append(shape);
-      const rtl=startsArabic(n.label),tx=rtl?p.x+p.w-nodePad:p.x+nodePad;
+      // the words sit in the middle of the box, across and down
+      const rtl=startsArabic(n.label),tx=p.x+p.w/2;
       const total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+lineHeight*.34;
-      const txt=svg('text',{x:tx,y:startY,'text-anchor':'start',direction:rtl?'rtl':'ltr'});
+      const txt=svg('text',{x:tx,y:startY,'text-anchor':'middle',direction:rtl?'rtl':'ltr'});
       data.lines.forEach((value,i)=>{
         const t=svg('tspan',{x:tx,dy:i?lineHeight:0});
         t.textContent=value;
-        if(measure(value)>p.w-nodePad*2){t.setAttribute('textLength',String(p.w-nodePad*2));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
+        if(measure(value)>p.w-margin*2){t.setAttribute('textLength',String(p.w-margin*2));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
         txt.append(t);
       });
       if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
@@ -388,25 +460,39 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     return makeMindWrap(root,'mindmap-tree');
   }
   const nw=mind?estimatedNodeWidth:220,pad=mind?12:20,gx=mind?12:24,gy=edges.some(e=>e[2])?72:(mind?32:48),prepared=new Map();
-  const maxTextWidth=mind?Math.max(84,nw-28):184;
   for(const n of list){
-    const diamond=n.shape==='diamond',lineHeight=mind?fontPx*1.22:18;
-    const linesOut=diamond?wrapLine(n.label,130):wrapLine(n.label,maxTextWidth);
-    // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
-    const height=diamond
-      ?Math.max(112,Math.ceil((linesOut.length*lineHeight+8)/(1-(Math.max(...linesOut.map(measure))+12)/nw)))
-      :Math.max(mind?fontPx*2.8:76,linesOut.length*lineHeight+(mind?fontPx*1.5:30));
-    prepared.set(n.id,{lines:linesOut,height});
+    const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):18;
+    if(!mind){
+      const linesOut=diamond?wrapLine(n.label,130):wrapLine(n.label,184);
+      // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
+      const height=diamond
+        ?Math.max(112,Math.ceil((linesOut.length*lineHeight+8)/(1-(Math.max(0,...linesOut.map(measure))+12)/nw)))
+        :Math.max(76,linesOut.length*lineHeight+30);
+      prepared.set(n.id,{lines:linesOut,height,w:nw});
+      continue;
+    }
+    // A mind map box is sized by its own words: short label, short box, and a margin around the text.
+    const room=Math.min(nw,Math.max(96,Math.ceil(measure(n.label))+nodeMargin*2));
+    const linesOut=wrapLine(n.label,Math.max(56,room-nodeMargin*2));
+    const textWidth=Math.max(0,...linesOut.map(measure));
+    const w=Math.min(nw,Math.max(96,Math.ceil(textWidth)+nodeMargin*2));
+    const height=Math.max(Math.round(fontPx*2.2),linesOut.length*lineHeight+nodeMargin*2);
+    prepared.set(n.id,{lines:linesOut,height,w});
   }
+  const rankWidth=r=>order.get(r).reduce((sum,id)=>sum+prepared.get(id).w,0)+Math.max(0,order.get(r).length-1)*gx;
   const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
   const rankY=new Map();let cursorY=pad;
   rankKeys.forEach((r,i)=>{rankY.set(r,cursorY);cursorY+=rankHeights[i]+gy});
-  const widest=Math.max(1,...rankKeys.map(r=>order.get(r).length));
-  const width=Math.max(280,pad*2+widest*nw+(widest-1)*gx),height=cursorY-gy+pad;
+  const width=Math.max(280,pad*2+Math.max(...rankKeys.map(rankWidth))),height=cursorY-gy+pad;
   const pos=new Map();
   for(const r of rankKeys){
-    const ids=order.get(r),rowWidth=ids.length*nw+(ids.length-1)*gx,start=(width-rowWidth)/2;
-    ids.forEach((id,i)=>pos.set(id,{x:start+i*(nw+gx),y:rankY.get(r)+(rankHeights[rankKeys.indexOf(r)]-prepared.get(id).height)/2,h:prepared.get(id).height}));
+    const ids=order.get(r);let x=(width-rankWidth(r))/2;
+    const rowH=rankHeights[rankKeys.indexOf(r)],y0=rankY.get(r);
+    for(const id of ids){
+      const p=prepared.get(id);
+      pos.set(id,{x,y:y0+(rowH-p.height)/2,w:p.w,h:p.height});
+      x+=p.w+gx;
+    }
   }
 
   const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid flowchart',class:'diagram-svg'+(mind?' mindmap-svg mindmap-compact':''),preserveAspectRatio:'xMidYMin meet'});
@@ -420,15 +506,15 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     outIndex.set(a+'\\u0000'+b,oi);inIndex.set(a+'\\u0000'+b,ii);
   }
   // Distance from a node's top or bottom to its outline at x: zero for boxes, sloped for diamonds.
-  const inset=(id,p,x)=>nodes.get(id).shape==='diamond'?Math.abs(x-p.x-nw/2)/(nw/2)*p.h/2:0;
+  const inset=(id,p,x)=>nodes.get(id).shape==='diamond'?Math.abs(x-p.x-p.w/2)/(p.w/2)*p.h/2:0;
   const edgeLabels=[];
   for(let edgeIndex=0;edgeIndex<edges.length;edgeIndex++){
     const [a,b,label,edgeStyle]=edges[edgeIndex];
     const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
     const oi=outIndex.get(a+'\\u0000'+b)||0,ii=inIndex.get(a+'\\u0000'+b)||0;
     const oc=Math.max(1,outgoing.get(a).length),ic=Math.max(1,incoming.get(b).length);
-    const x1=p.x+nw*(0.25+0.5*(oi+1)/(oc+1)),y1=p.y+p.h-inset(a,p,x1);
-    const x2=q.x+nw*(0.25+0.5*(ii+1)/(ic+1)),y2=q.y+inset(b,q,x2);
+    const x1=p.x+p.w*(0.25+0.5*(oi+1)/(oc+1)),y1=p.y+p.h-inset(a,p,x1);
+    const x2=q.x+q.w*(0.25+0.5*(ii+1)/(ic+1)),y2=q.y+inset(b,q,x2);
     const mid=p.y+p.h+Math.max(12,(q.y-p.y-p.h)/2);
     let markerEnd='url(#diagram-arrow)';
     if(edgeStyle?.stroke){
@@ -452,19 +538,19 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   for(const n of list){
     const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id,'data-duplicate-label':labelCounts.get(n.label.trim().toLocaleLowerCase())>1?'true':'false'});
     const shape=n.shape==='diamond'
-      ?svg('path',{d:'M '+(p.x+nw/2)+' '+p.y+' L '+(p.x+nw)+' '+(p.y+p.h/2)+' L '+(p.x+nw/2)+' '+(p.y+p.h)+' L '+p.x+' '+(p.y+p.h/2)+' Z'})
-      :svg('rect',{x:p.x,y:p.y,width:nw,height:p.h,rx:n.shape==='round'?24:12});
+      ?svg('path',{d:'M '+(p.x+p.w/2)+' '+p.y+' L '+(p.x+p.w)+' '+(p.y+p.h/2)+' L '+(p.x+p.w/2)+' '+(p.y+p.h)+' L '+p.x+' '+(p.y+p.h/2)+' Z'})
+      :svg('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:n.shape==='round'?24:12});
     const nodeStyle=styleForNode(n);
     if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
     if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
     g.append(shape);
     const anchor='middle',lineHeight=mind?fontPx*1.22:18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+(mind?lineHeight*.34:5);
-    const txt=svg('text',{x:p.x+nw/2,y:startY,'text-anchor':anchor});
+    const txt=svg('text',{x:p.x+p.w/2,y:startY,'text-anchor':anchor});
     data.lines.forEach((value,i)=>{
       const firstStrong=value.match(/[\u0600-\u06FF]|[A-Za-zÀ-ɏ]/),rtl=firstStrong?/[\u0600-\u06FF]/.test(firstStrong[0]):false;
-      const t=svg('tspan',{x:p.x+nw/2,dy:i?lineHeight:0,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
+      const t=svg('tspan',{x:p.x+p.w/2,dy:i?lineHeight:0,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
       t.textContent=value;
-      if(mind&&measure(value)>maxTextWidth){t.setAttribute('textLength',String(maxTextWidth));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
+      if(mind&&measure(value)>p.w-nodeMargin*2){t.setAttribute('textLength',String(p.w-nodeMargin*2));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
       txt.append(t);
     });
     if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
