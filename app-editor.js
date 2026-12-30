@@ -166,6 +166,26 @@ const PLACEHOLDER=/^(?:الفصل|Chapter)\s*[\d٠-٩]*$/;
 const chapterHeading=c=>(bk.chapters.length>1||!PLACEHOLDER.test(c.title))?c.title:'';
 
 /* Local Mermaid subset renderer. Labels are SVG text nodes, never HTML. */
+const MINDMAP_FONT_KEY='bm2-mindmap-font',MINDMAP_FONT_MIN=12,MINDMAP_FONT_MAX=26,MINDMAP_FONT_DEFAULT=16;
+function getMindmapFontSize(){
+  const raw=pref(MINDMAP_FONT_KEY),saved=raw==null||raw===''?NaN:Number(raw);
+  return Number.isFinite(saved)?Math.min(MINDMAP_FONT_MAX,Math.max(MINDMAP_FONT_MIN,Math.round(saved))):MINDMAP_FONT_DEFAULT;
+}
+function setMindmapFontSize(value){
+  const next=Math.min(MINDMAP_FONT_MAX,Math.max(MINDMAP_FONT_MIN,Math.round(Number(value)||MINDMAP_FONT_DEFAULT)));
+  pref(MINDMAP_FONT_KEY,String(next));
+  const y=window.scrollY||0;
+  render();
+  requestAnimationFrame(()=>scrollTo(0,y));
+  return next;
+}
+function mindmapFontTools(){
+  return h('div',{className:'mindmap-font-tools'},
+    h('span',{className:'mindmap-font-label'},t('textSizes')),
+    btn('−',()=>setMindmapFontSize(getMindmapFontSize()-1),{'aria-label':'Decrease mind map font',disabled:getMindmapFontSize()<=MINDMAP_FONT_MIN}),
+    h('b',{id:'mindmap-font-value'},getMindmapFontSize()+'px'),
+    btn('+',()=>setMindmapFontSize(getMindmapFontSize()+1),{'aria-label':'Increase mind map font',disabled:getMindmapFontSize()>=MINDMAP_FONT_MAX}));
+}
 function diagramSvg(source,availableWidth,fontSize,observe=true){
   // A raw SVG drawing is shown as an image: the browser then runs no script and loads nothing from outside.
   let raw=String(source||'').trim().replace(/^```svg\s*|\s*```$/gi,'').replace(/^(?:\s*<(?:\?xml|!)[^>]*>)*\s*/i,'').replace(/\p{Surrogate}/gu,'');
@@ -189,19 +209,21 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     });
   };
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-  const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
-  const layoutWidth=Math.max(280,Math.min(1200,Number(availableWidth)||document.documentElement?.clientWidth||720));
+  const lines=String(source||'').split(/\r?\n/),mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x)),nodes=new Map(),edges=[],edgeKeys=new Set();
+  let initialWidth=Number(availableWidth);
+  if(!initialWidth){try{const host=document.querySelector('.reader .page')||document.querySelector('.page')||document.querySelector('#main');initialWidth=host?.clientWidth||document.documentElement?.clientWidth||720}catch(_){initialWidth=document.documentElement?.clientWidth||720}}
+  const layoutWidth=Math.max(160,Math.min(1200,initialWidth||720));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  const fontPx=Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
+  const fontPx=mind?Math.max(MINDMAP_FONT_MIN,Math.min(MINDMAP_FONT_MAX,Number(fontSize)||getMindmapFontSize())):Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
   const makeMindWrap=(root,mode)=>{
-    const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:inherit'},root);
+    const wrap=h('div',{className:'diagram-wrap '+mode,style:mind?'font-size:'+fontPx+'px':'font-size:inherit'},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
     let lastWidth=0,lastFont=0,ro=null,mo=null,busy=false;
     const refresh=()=>{
       if(busy)return;
       if(!wrap.isConnected){ro?.disconnect();mo?.disconnect();return}
-      const w=Math.max(280,Math.min(1200,wrap.clientWidth||layoutWidth));
+      const w=Math.max(160,Math.min(1200,wrap.clientWidth||layoutWidth));
       let fs=fontPx;try{fs=parseFloat(getComputedStyle(wrap).fontSize)||fontPx}catch(_){}
       if(Math.abs(w-lastWidth)<3&&Math.abs(fs-lastFont)<.5)return;
       lastWidth=w;lastFont=fs;busy=true;
@@ -224,7 +246,6 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
   };
   const link=(a,b,label='')=>{const key=a+'\u0000'+b;if(!edgeKeys.has(key)){edgeKeys.add(key);edges.push([a,b,clean(label),{}])}};
-  const mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x));
   const classDefs=new Map(),nodeStyles=new Map(),nodeClasses=new Map(),edgeStyles=new Map();
   const safeColor=value=>{
     const color=String(value||'').trim().toLowerCase();
@@ -384,11 +405,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   // what a rank would really need once every box is sized by its own words
   const estimateRow=ids=>ids.reduce((sum,id)=>sum+Math.min(estimatedNodeWidth,Math.max(96,Math.ceil(measure(nodes.get(id).label))+nodeMargin*2)),0)+Math.max(0,ids.length-1)*12;
   const estimatedDiagramWidth=mind?24+Math.max(...rankKeys.map(r=>estimateRow(order.get(r)))):24+maxBreadth*estimatedNodeWidth+(maxBreadth-1)*12;
-  const useTree=mind&&(list.length>=13||maxBreadth>=4||maxDepth>=5||estimatedDiagramWidth>layoutWidth*1.12);
   // A flowchart that is a plain tree but far wider than the page would shrink to unreadable: list it downwards too.
   const flowTree=!mind&&edges.length>0&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2)
     &&40+maxBreadth*220+(maxBreadth-1)*24>layoutWidth*1.35;
-  if(useTree||flowTree){
+  if(mind||flowTree){
     const width=layoutWidth,pad=8;
     const minW=Math.min(width-pad*2,Math.max(76,Math.round(fontPx*4.4)));
     const margin=Math.min(Math.max(8,Math.round(fontPx*.72)),Math.max(5,(minW-40)/2));
@@ -719,7 +739,7 @@ function mindmapEditorTools(b){
   },{className:'danger'});
   parent.addEventListener('change',()=>{const selected=entries.find(e=>e.index===Number(parent.value));remove.disabled=!selected||selected.depth===0});
   remove.disabled=true;
-  return h('div',{className:'mindmap-tools'},parent,name,add,remove);
+  return h('div',{className:'mindmap-tools'},parent,name,add,remove,mindmapFontTools());
 }
 function blockEl(b,i){
   const on=sel===b.id;
