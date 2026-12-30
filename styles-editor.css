@@ -127,13 +127,23 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .seg button[aria-pressed=true]{background:var(--blue);color:var(--on);font-weight:700}
 
 /* columns: the same text, set in two or three */
-/* the count is a maximum, the width a floor: a phone drops to one readable column instead of three slivers */
+/* Text keeps its normal columns. Chapters with illustrations switch to per-drawing flex sizing:
+   every drawing has its own max width, and the row count emerges from the available space. */
 .blocks.cols{column-count:var(--cols,2);column-width:230px;column-gap:28px;column-rule:1px dashed var(--line)}
-/* A chapter containing illustrations uses one flow so drawings cannot sit side by side. */
-.blocks.cols:has(figure){column-count:1;column-width:auto}
+.blocks.cols:has(.illustration){column-count:1;column-width:auto;column-rule:0}
 .blocks.cols .sec,.blocks.cols .block{break-inside:avoid}
 .blocks.cols .sec{break-inside:auto}
 .blocks.cols .sec-head{break-after:avoid}
+.blocks.cols:has(.illustration) .sec-body:has(> .block .illustration){display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:8px 12px}
+.blocks.cols:has(.illustration) .sec-body > .block:has(.illustration){flex:0 1 var(--drawing-max-width,360px);width:var(--drawing-max-width,360px);max-width:100%;min-width:0;margin:0 0 5px}
+.blocks.cols:has(.illustration) .sec-body > .block:not(:has(.illustration)){flex:1 0 100%;min-width:0}
+.block .illustration{display:block;width:100%;max-width:100%;margin:0;text-align:center}
+.block .illustration img{display:block;width:100%;max-width:var(--drawing-max-width,360px);max-height:55vh;height:auto;object-fit:contain;margin-inline:auto}
+.block .illustration.diagram-wrap{padding:0;overflow:hidden}
+.block .illustration .svg-drawing{width:100%;max-width:100%;max-height:55vh;height:auto;object-fit:contain}
+@media(max-width:620px){
+  .blocks.cols:has(.illustration) .sec-body > .block:has(.illustration){flex-basis:100%;width:100%}
+}
 @media(max-width:760px){.blocks.cols{column-gap:16px;column-width:auto;column-count:1}.chapbar input{font-size:19px;flex-basis:140px}.chapbar .ic{width:34px;height:34px;min-height:34px}}
 
 /* Mermaid subset diagrams: responsive, local SVG, safe for print and offline use. */
