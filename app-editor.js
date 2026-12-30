@@ -473,7 +473,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const parentX=p.x+p.w/2,parentY=p.y+p.h;
       const busY=Math.max(parentY+8,band.y-10);
       const centers=targets.map(x=>x.p.x+x.p.w/2).sort((a,b)=>a-b);
-      let d='M '+parentX+' '+parentY+' V '+busY+' H '+centers[0];
+      let d='M '+parentX+' '+parentY+' V '+busY+' H '+centers[0]+' H '+centers[centers.length-1];
       for(const target of targets){
         const childX=target.p.x+target.p.w/2;
         d+=' M '+childX+' '+busY+' V '+target.p.y;
