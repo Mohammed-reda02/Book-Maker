@@ -3,9 +3,9 @@
 /* Four sizes set in pixels by the reader's own menu. They are stored per device and applied at once. */
 .reader{--rs-body:17px;--rs-sub:19px;--rs-head:22px;--rs-main:28px}
 /* Reading canvas grows with the device instead of keeping the narrow editor-paper width. */
-main.reader{width:100%;max-width:1440px;padding-inline:clamp(16px,3vw,48px)}
+main.reader{width:100%;max-width:1680px;padding-inline:clamp(16px,3vw,48px)}
 .reader .readWork{width:100%;min-width:0}
-.reader .page{width:100%;max-width:1200px;margin-inline:auto;font-size:var(--rs-body);line-height:1.68}
+.reader .page{width:100%;max-width:1600px;margin-inline:auto;font-size:var(--rs-body);line-height:1.68}
 @media(min-width:761px) and (max-width:1100px){
   main.reader{padding-inline:20px}
   .reader .page{max-width:100%;padding-inline:clamp(22px,4vw,40px)}
@@ -13,6 +13,8 @@ main.reader{width:100%;max-width:1440px;padding-inline:clamp(16px,3vw,48px)}
 @media(min-width:1101px){
   .reader .page{padding-inline:clamp(40px,5vw,76px)}
 }
+/* Mind maps use the wider reading canvas instead of the regular text measure. */
+.reader .page:has(.mindmap-adaptive){max-width:1600px;padding-inline:clamp(12px,2vw,32px)}
 .reader .page>h2{font-size:var(--rs-main);line-height:1.3;margin:0 0 16px}
 .reader .block h3.lv1{font-size:var(--rs-head);line-height:1.35}
 .reader .block h3.lv2{font-size:var(--rs-sub);line-height:1.38;font-weight:750}
@@ -140,6 +142,7 @@ padding:.1em .45em;font-size:.78em;line-height:1.5;max-width:100%}
 .sheet .tocPrint .pchip .pg{color:#8a7f72;font-size:.85em}
 
 .reader .diagram-wrap{margin:8px 0}
+.reader .diagram-wrap.mindmap-adaptive{font-size:var(--rs-mind,var(--rs-body))}
 .reader .diagram-svg{max-height:70vh}
 .sheet .diagram-wrap{margin:4px 0}
 
@@ -169,3 +172,10 @@ padding:.1em .45em;font-size:.78em;line-height:1.5;max-width:100%}
 .reader .mindmap-svg .diagram-node text{font:inherit}
 .sheet .diagram-wrap.mindmap-tree{break-inside:auto}
 .sheet .mindmap-tree .diagram-svg{max-height:none}
+
+
+/* Print galleries keep images uncropped and allow the layout to use the paper's available width. */
+.sheet .image-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:start;margin:6px 0}
+.sheet .image-gallery>.block{min-width:0;margin:0;padding:3px;border:1px solid #ddd;border-radius:5px;break-inside:avoid}
+.sheet .image-gallery figure img{width:100%;max-height:76mm;object-fit:contain}
+.sheet .image-gallery figcaption{font-size:.82em;line-height:1.3}

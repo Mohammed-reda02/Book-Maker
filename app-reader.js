@@ -2,9 +2,9 @@
 /* Book Maker v2 - reader: one menu, four pixel sizes, bookmarks, contents and paper pages. */
 
 /* The four sizes the reader controls. Stored per device, applied the moment they change. */
-const SIZE_LIMITS={body:[7,34],sub:[8,38],head:[9,44],main:[11,60]};
+const SIZE_LIMITS={body:[7,27],sub:[9,29],head:[12,32],main:[18,38],mind:[7,27]};
 const rs=(()=>{
-  const base={body:17,sub:19,head:22,main:28};
+  const base={body:17,sub:19,head:22,main:28,mind:null};
   try{
     const saved=JSON.parse(pref(LS.reader)||'{}');
     for(const k of Object.keys(base))if(Number.isFinite(saved[k]))base[k]=Math.min(SIZE_LIMITS[k][1],Math.max(SIZE_LIMITS[k][0],Math.round(saved[k])));
@@ -17,6 +17,7 @@ function applySizes(){
   main.style.setProperty('--rs-sub',rs.sub+'px');
   main.style.setProperty('--rs-head',rs.head+'px');
   main.style.setProperty('--rs-main',rs.main+'px');
+  main.style.setProperty('--rs-mind',(rs.mind??rs.body)+'px');
 }
 function setSize(key,value){
   const [min,max]=SIZE_LIMITS[key];
@@ -74,7 +75,7 @@ function markList(){
 function readerBlock(b){
   const isSectionHead=b.type==='heading'&&(b.level||1)===1;
   const on=!!bk.marks?.includes(b.id);
-  const content=blockBody(b);
+  const content=blockBody(b,rs.body,rs.mind??rs.body);
   const mark=isSectionHead?btn(on?'★':'☆',()=>{
     snap(t(on?'delMark':'addMark'));
     bk.marks=on?bk.marks.filter(x=>x!==b.id):[...(bk.marks||[]),b.id];touch();
@@ -111,12 +112,13 @@ function readerMenu(){
     readMode=key; dlg.close(); key==='reader'?go('reader'):go('pages');
   },{className:'srow','aria-pressed':String(readMode===key),style:readMode===key?'background:#ffffff2e':''});
   const sizeRow=(key,label)=>{
-    const [min,max]=SIZE_LIMITS[key];
+    const [min,max]=SIZE_LIMITS[key],value=key==='mind'?(rs.mind??rs.body):rs[key];
     return h('div',{className:'srow',style:'gap:8px'},
       h('span',{className:'lbl'},label),
-      btn('−',()=>setSize(key,rs[key]-1),{'aria-label':'-','disabled':rs[key]<=min}),
-      h('b',{id:'size-'+key,style:'min-width:46px;text-align:center;font-variant-numeric:tabular-nums'},rs[key]+'px'),
-      btn('+',()=>setSize(key,rs[key]+1),{'aria-label':'+','disabled':rs[key]>=max}));
+      btn('−',()=>setSize(key,value-1),{'aria-label':'-','disabled':value<=min}),
+      h('b',{id:'size-'+key,style:'min-width:46px;text-align:center;font-variant-numeric:tabular-nums'},value+'px'),
+      btn('+',()=>setSize(key,value+1),{'aria-label':'+','disabled':value>=max}),
+    );
   };
   dlg.replaceChildren(
     h('h3',{dir:'auto'},bk.cover.title||t('untitled')),
@@ -124,7 +126,7 @@ function readerMenu(){
     mode('reader',t('htmlFlow')), mode('pages',t('paperPages')),
     h('hr',{}),
     h('div',{className:'stitle',style:'padding-inline:16px'},t('textSizes')),
-    sizeRow('body',t('bodySize')), sizeRow('sub',t('subSize')), sizeRow('head',t('headSize')), sizeRow('main',t('mainSize')),
+    sizeRow('body',t('bodySize')), sizeRow('sub',t('subSize')), sizeRow('head',t('headSize')), sizeRow('main',t('mainSize')), sizeRow('mind',t('mindMapSize')),
     h('hr',{}),
     hasToc(bk)&&row('books',t('contents'),()=>{go('toc')}),
     row('page',t('print'),printBook),
@@ -300,6 +302,7 @@ async function paginate(box){
   let sheetCols=setup.cols; // per chapter: a chapter that carries a drawing always gets one column
   const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet(sheetCols)};
   const fits=()=>body.scrollHeight<=body.clientHeight+1;
+  const paperBlock=k=>plainBlock(k,setup.body*96/72);
   box.classList.add('busy'); box.setAttribute('aria-busy','true');
   await Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))); // measure with the real fonts
   if(!box.isConnected)return;
@@ -321,15 +324,35 @@ async function paginate(box){
   }
   for(const c of bk.chapters){
     const heading=chapterHeading(c);
-    // an illustration takes the full page width: two drawings never sit side by side
-    sheetCols=c.blocks.some(k=>k.type==='image')?1:setup.cols;
+    const chapterSections=sections(c);
+    // Chapters containing illustrations use the full paper width for readable image galleries.
+    sheetCols=chapterSections.some(section=>section.items.some(item=>item.b.type==='image'))?1:setup.cols;
     newSheet(sheetCols,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
-    const queue=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
+    const flat=chapterSections.flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
+    const queue=[];
+    for(const item of flat){
+      if(item.k.type==='image'&&queue.at(-1)?.images&&queue.at(-1).x.owner===item.x.owner)queue.at(-1).images.push(item.k);
+      else if(item.k.type==='image')queue.push({k:{type:'image-gallery'},images:[item.k],x:item.x});
+      else queue.push(item);
+    }
     let sec=null, owner=null;
     while(queue.length){
       const q=queue.shift(), {k,x}=q, isHead=k===x.head;
-      const el=plainBlock(k);
       const fresh=!sec||!body.contains(sec)||owner!==x.owner;
+      if(q.images){
+        const gallery=h('div',{className:'image-gallery print-gallery'},q.images.map(paperBlock));
+        if(fresh){sec=sectionEl({...x,head:null,index:0,items:[]},()=>null,false);owner=x.owner;body.append(sec)}
+        sec.lastChild.append(gallery);
+        await Promise.all([...gallery.querySelectorAll('img')].map(img=>img.decode?.().catch(()=>{})));
+        if(!box.isConnected)return;
+        if(fits()){placed.push({q,node:gallery});continue}
+        gallery.remove();if(fresh)sec.remove();
+        if(body.children.length){queue.unshift(q);nextColumn();sec=null;continue}
+        if(fresh){sec=sectionEl({...x,head:null,index:0,items:[]},()=>null,false);owner=x.owner;body.append(sec)}
+        sec.lastChild.append(gallery);
+        body.closest('.sheet').classList.add('tall');placed.push({q,node:gallery});continue;
+      }
+      const el=paperBlock(k);
       if(fresh){sec=sectionEl({...x,head:isHead?k:null,index:0,items:[]},()=>el,false);owner=x.owner;body.append(sec)}
       if(!isHead)sec.lastChild.append(el);
       await el.querySelector('img')?.decode().catch(()=>{});

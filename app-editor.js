@@ -13,29 +13,10 @@ const firstStrongDirection=value=>{
 };
 const isRtl=value=>firstStrongDirection(value)==='rtl';
 const textDir=value=>firstStrongDirection(value);
-function directionalRuns(value,baseDir=firstStrongDirection(value)){
-  const runs=[];let direction=null,text='',neutral='';
-  const flush=()=>{if(direction&&text)runs.push({direction,text});direction=null;text=''};
-  const opening=/[([{«‹“‘„「『【〔〈《]/u,closing=/[)\]}»›”’」』】〕〉》]/u,quotes=/["'“”‘’«»‹›„]/u;
-  for(const ch of String(value??'')){
-    const next=strongDirection(ch);
-    if(!next){if(direction)neutral+=ch;else text+=ch;continue}
-    if(!direction){direction=next;text+=ch;continue}
-    if(next===direction){text+=neutral+ch;neutral='';continue}
-    const startsGroup=opening.test(neutral),endsGroup=closing.test(neutral),hasQuote=quotes.test(neutral);
-    if((startsGroup&&!endsGroup)||(hasQuote&&direction==='rtl')){flush();direction=next;text=neutral+ch}
-    else{text+=neutral;neutral='';flush();direction=next;text=ch}
-    neutral='';
-  }
-  text+=neutral;flush();
-  if(!runs.length&&String(value??''))return [{direction:baseDir,text:String(value)}];
-  return runs;
-}
-function rich(x,rtl=isRtl(x)){
-  const baseDir=rtl?'rtl':'ltr';
-  return directionalRuns(x,baseDir).map(run=>run.direction===baseDir
-    ?run.text
-    :h('bdi',{dir:run.direction,className:run.direction==='rtl'?'mixed-rtl':'mixed-ltr'},run.text));
+/* Let the browser's Unicode Bidirectional Algorithm resolve mixed scripts, brackets,
+   punctuation, numbers and leading symbols as one isolated text fragment. */
+function rich(x){
+  return [h('bdi',{dir:'auto',className:'mixed-text'},String(x??''))];
 }
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
@@ -181,27 +162,28 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const ns='http://www.w3.org/2000/svg';
   const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
   const appendSvgMixedLine=(parent,value,x,dy,baseDir=firstStrongDirection(value))=>{
-    const runs=directionalRuns(value,baseDir);
-    runs.forEach((run,i)=>{
-      const attrs={direction:run.direction,'unicode-bidi':run.direction===baseDir?'normal':'isolate'};
-      if(i===0){attrs.x=x;attrs.dy=dy}
-      const span=svg('tspan',attrs);span.textContent=run.text;parent.append(span);
-    });
+    const span=svg('tspan',{x,dy,direction:baseDir,'unicode-bidi':'plaintext'});
+    span.textContent=String(value??'');parent.append(span);
   };
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
-  const layoutWidth=Math.max(280,Math.min(1200,Number(availableWidth)||document.documentElement?.clientWidth||720));
+  const layoutWidth=Math.max(280,Math.min(1800,Number(availableWidth)||document.documentElement?.clientWidth||720));
   let inheritedFont=14;
-  try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  const fontPx=Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
+  try{
+    const fontHost=document.querySelector('.reader .page')||document.querySelector('.page')||
+      document.querySelector('.sheet')||document.querySelector('.reader')||document.body;
+    inheritedFont=parseFloat(getComputedStyle(fontHost).fontSize)||14;
+  }catch(_){}
+  // Follow the active writing-size control exactly; do not impose a separate minimum for diagrams.
+  const fontPx=Math.max(2,Math.min(60,Number(fontSize)||inheritedFont));
   const makeMindWrap=(root,mode)=>{
-    const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:inherit'},root);
+    const wrap=h('div',{className:'diagram-wrap '+mode},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
     let lastWidth=0,lastFont=0,ro=null,mo=null,busy=false;
     const refresh=()=>{
       if(busy)return;
       if(!wrap.isConnected){ro?.disconnect();mo?.disconnect();return}
-      const w=Math.max(280,Math.min(1200,wrap.clientWidth||layoutWidth));
+      const w=Math.max(280,Math.min(1800,wrap.clientWidth||layoutWidth));
       let fs=fontPx;try{fs=parseFloat(getComputedStyle(wrap).fontSize)||fontPx}catch(_){}
       if(Math.abs(w-lastWidth)<3&&Math.abs(fs-lastFont)<.5)return;
       lastWidth=w;lastFont=fs;busy=true;
@@ -211,7 +193,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     ro=new ResizeObserver(refresh);ro.observe(wrap);
     // boxes are sized by measuring the text, so measure again once the web fonts have arrived
     document.fonts?.ready.then(()=>{if(wrap.isConnected){lastWidth=0;refresh()}});
-    const target=wrap.closest('.reader')||wrap.closest('.page')||wrap.parentElement;
+    const target=document.querySelector('#main')||document.body;
     if(typeof MutationObserver!=='undefined'&&target){mo=new MutationObserver(refresh);mo.observe(target,{attributes:true,attributeFilter:['style','class']})}
     return wrap;
   };
@@ -388,6 +370,145 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   // A flowchart that is a plain tree but far wider than the page would shrink to unreadable: list it downwards too.
   const flowTree=!mind&&edges.length>0&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2)
     &&40+maxBreadth*220+(maxBreadth-1)*24>layoutWidth*1.35;
+  // Mind maps use a responsive, row-packed tree at every size. Siblings keep their
+  // parent/child relationships; only their visual rows adapt to the available width.
+  if(mind){
+    const width=layoutWidth,pad=12,available=Math.max(1,width-pad*2);
+    const gap=Math.max(10,Math.round(fontPx*.62)),rowGap=Math.max(16,Math.round(fontPx*.9)),rankGap=Math.max(34,Math.round(fontPx*2.2));
+    const minW=Math.min(104,Math.max(76,Math.floor((available-gap)/2)));
+    const maxNodeWidth=Math.max(minW,Math.min(360,available));
+    const margin=Math.max(9,Math.round(fontPx*.65));
+    const measureAt=(value,size=textFont)=>{
+      if(!ctx)return String(value).length*size*.52;
+      try{ctx.font=(mind?'400 ':'600 ')+size+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif');ctx.direction=firstStrongDirection(value);return ctx.measureText(value).width}
+      catch(_){return String(value).length*size*.52}
+    };
+    const wrapAt=(value,max,size)=>{
+      const result=[];
+      for(const original of String(value).split('\n')){
+        const words=original.split(/\s+/).filter(Boolean);
+        if(!words.length){result.push('');continue}
+        let line='';
+        for(const word of words){
+          if(measureAt(word,size)>max){
+            if(line){result.push(line);line=''}
+            let part='';
+            for(const ch of word){if(part&&measureAt(part+ch,size)>max){result.push(part);part=ch}else part+=ch}
+            line=part;continue;
+          }
+          const next=line?line+' '+word:word;
+          if(line&&measureAt(next,size)>max){result.push(line);line=word}else line=next;
+        }
+        if(line)result.push(line);
+      }
+      return result;
+    };
+    const labelOf=n=>{const via=edges.find(e=>e[1]===n.id&&e[2]);return via?via[2]+': '+n.label:n.label};
+    const prepared=new Map();
+    for(const n of list){
+      let size=fontPx,linesOut=wrapAt(labelOf(n),Math.max(40,maxNodeWidth-margin*2),size);
+      // A long label may use the full available row before its font is reduced slightly.
+      if(linesOut.length>4)linesOut=wrapAt(labelOf(n),Math.max(40,available-margin*2),size);
+      // Never shrink below the book's selected writing size. If a very long label still
+      // needs more than four lines at full row width, let its box grow vertically instead.
+      const lineHeight=Math.max(1,Math.round(size*1.32));
+      const textWidth=Math.max(0,...linesOut.map(line=>measureAt(line,size)));
+      const w=Math.min(available,Math.max(minW,Math.min(maxNodeWidth,Math.ceil(textWidth)+margin*2)));
+      prepared.set(n.id,{lines:linesOut,w,h:Math.max(Math.round(size*2.2),linesOut.length*lineHeight+margin*2),fontSize:size,lineHeight});
+    }
+    const rankRows=new Map();
+    for(const r of rankKeys){
+      const rowList=[];let row=[],used=0;
+      for(const id of order.get(r)){
+        const w=prepared.get(id).w,needed=row.length?gap+w:w;
+        if(row.length&&used+needed>available){rowList.push(row);row=[];used=0}
+        row.push(id);used+=row.length>1?gap+w:w;
+      }
+      if(row.length)rowList.push(row);
+      // Avoid an orphan singleton when two nodes can share a row without making another row sparse.
+      if(rowList.length>1&&rowList.at(-1).length===1&&rowList.at(-2).length>2){
+        const previous=rowList.at(-2),candidate=previous.at(-1),orphan=rowList.at(-1)[0];
+        if(prepared.get(candidate).w+gap+prepared.get(orphan).w<=available){
+          previous.pop();rowList[rowList.length-1]=[candidate,orphan];
+        }
+      }
+      rankRows.set(r,rowList);
+    }
+    const pos=new Map(),rowBands=[];let cursorY=pad;
+    for(let ri=0;ri<rankKeys.length;ri++){
+      const r=rankKeys[ri],rows=rankRows.get(r);
+      for(let rowIndex=0;rowIndex<rows.length;rowIndex++){
+        const ids=rows[rowIndex],rowWidth=ids.reduce((sum,id)=>sum+prepared.get(id).w,0)+Math.max(0,ids.length-1)*gap;
+        const rowHeight=Math.max(...ids.map(id=>prepared.get(id).h));
+        let x=(width-rowWidth)/2;
+        for(const id of ids){
+          const p=prepared.get(id);
+          pos.set(id,{x,y:cursorY+(rowHeight-p.h)/2,w:p.w,h:p.h});
+          x+=p.w+gap;
+        }
+        rowBands.push({rank:r,y:cursorY,height:rowHeight,ids});
+        cursorY+=rowHeight+(rowIndex===rows.length-1?rankGap:rowGap);
+      }
+    }
+    const height=Math.max(120,cursorY-rankGap+pad);
+    const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mindmap',class:'diagram-svg mindmap-svg',preserveAspectRatio:'xMidYMin meet'});
+    root.append(svg('defs'));
+    // Route siblings through one shared bus when they occupy the same visual row.
+    // This preserves every parent-child relation while avoiding a stack of overlapping elbows.
+    const bandByNode=new Map();
+    for(const band of rowBands)for(const id of band.ids)bandByNode.set(id,band);
+    const childrenByParent=new Map();
+    for(const [a,b] of edges){
+      if(!childrenByParent.has(a))childrenByParent.set(a,[]);
+      childrenByParent.get(a).push(b);
+    }
+    const routed=new Set();
+    for(const [parent,children] of childrenByParent){
+      const bandKeys=new Set(children.map(id=>bandByNode.get(id)).filter(Boolean));
+      if(children.length<2||bandKeys.size!==1)continue;
+      const p=pos.get(parent),band=[...bandKeys][0];
+      if(!p||!band)continue;
+      const targets=children.map(id=>({id,p:pos.get(id)})).filter(x=>x.p);
+      if(targets.length<2)continue;
+      const parentX=p.x+p.w/2,parentY=p.y+p.h;
+      const busY=Math.max(parentY+8,band.y-10);
+      const centers=targets.map(x=>x.p.x+x.p.w/2).sort((a,b)=>a-b);
+      let d='M '+parentX+' '+parentY+' V '+busY+' H '+centers[0]+' H '+centers[centers.length-1];
+      for(const target of targets){
+        const childX=target.p.x+target.p.w/2;
+        d+=' M '+childX+' '+busY+' V '+target.p.y;
+        routed.add(parent+'>'+target.id);
+      }
+      root.append(svg('path',{d,class:'diagram-edge mindmap-tree-edge'}));
+    }
+    // Children wrapped onto different rows retain individual orthogonal connectors.
+    for(const [a,b] of edges){
+      if(routed.has(a+'>'+b))continue;
+      const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
+      const x1=p.x+p.w/2,y1=p.y+p.h,x2=q.x+q.w/2,y2=q.y;
+      const mid=y1+Math.max(8,(y2-y1)/2);
+      root.append(svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge mindmap-tree-edge'}));
+    }
+    const arabic=/[\u0600-\u06FF]/;
+    const sequence=[],seen=new Set();
+    const visit=n=>{if(!n||seen.has(n.id))return;seen.add(n.id);sequence.push(n);outgoing.get(n.id).forEach(id=>visit(nodes.get(id)))};
+    list.filter(n=>!incoming.get(n.id).length).forEach(visit);list.forEach(visit);
+    for(const n of sequence){
+      const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id});
+      const shape=svg('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:9}),nodeStyle=styleForNode(n);
+      if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
+      if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
+      g.append(shape);
+      const tx=p.x+p.w/2,total=data.lines.length*data.lineHeight;
+      const startY=p.y+p.h/2-(total-data.lineHeight)/2+data.lineHeight*.34;
+      const txt=svg('text',{x:tx,y:startY,'text-anchor':'middle',direction:firstStrongDirection(n.label),'unicode-bidi':'plaintext'});
+      data.lines.forEach((value,i)=>appendSvgMixedLine(txt,value,tx,i?data.lineHeight:0,firstStrongDirection(value)));
+      txt.style.setProperty('font-size',data.fontSize+'px');
+      if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
+      g.append(txt);root.append(g);
+    }
+    return makeMindWrap(root,'mindmap-adaptive');
+  }
   if(useTree||flowTree){
     const width=layoutWidth,pad=8;
     const minW=Math.min(width-pad*2,Math.max(76,Math.round(fontPx*4.4)));
@@ -594,7 +715,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   return makeMindWrap(root,mind?'mindmap-compact':'');
 }
 /* One content model, used by the editor page, the reader and paper pages. */
-function blockBody(b){
+function blockBody(b,diagramFontSize,mindMapFontSize=diagramFontSize){
   const lines=b.text.split('\n').filter(x=>x.trim());
   if(b.kind)return callout(b.text,b.kind);
   switch(b.type){
@@ -605,18 +726,29 @@ function blockBody(b){
     case 'quote':return h('blockquote',{dir:textDir(b.text)},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:textDir(b.text)},rich(b.text)));
-    case 'diagram':return diagramSvg(b.text);
+    case 'diagram':return diagramSvg(b.text,undefined,mindMapFontSize);
     default:return paragraph(b.text||t('paragraph'));
   }
 }
-const plainBlock=b=>h('div',{className:'block','data-id':b.id},blockBody(b));
+const plainBlock=(b,diagramFontSize)=>h('div',{className:'block','data-id':b.id},blockBody(b,diagramFontSize));
 
+function sectionItems(items,wrap){
+  const out=[];
+  for(let i=0;i<items.length;){
+    const item=items[i];
+    if(item.b.type!=='image'){out.push(wrap(item.b,item.i));i++;continue}
+    const run=[];
+    while(i<items.length&&items[i].b.type==='image'){run.push(items[i]);i++}
+    out.push(h('div',{className:'image-gallery'},run.map(({b,i})=>wrap(b,i))));
+  }
+  return out;
+}
 function sectionEl(x,wrap,paint=true){
   return h('section',{className:'sec c'+x.color},
     h('div',{className:'sec-head'+(x.head?'':' slim')},
       h('div',{className:'sec-title'},x.head&&wrap(x.head,x.index)),
       paint&&btn(icon('palette'),()=>pickColor(x.owner),{className:'paint','aria-label':t('sectionColour')})),
-    h('div',{className:'sec-body'},x.items.map(({b,i})=>wrap(b,i))));
+    h('div',{className:'sec-body'},sectionItems(x.items,wrap)));
 }
 function pickColor(owner){
   sheet(t('sectionColour'),h('div',{className:'row'},Array.from({length:COLORS},(_,i)=>btn('',()=>{
