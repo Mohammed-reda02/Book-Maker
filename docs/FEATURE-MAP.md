@@ -42,6 +42,7 @@ for f in tests/*.test.js; do node "$f" || exit 1; done
 | `tests/categories.test.js` | Category behavior |
 | `tests/diagram-parser.test.js` | Diagram parsing |
 | `tests/mindmap-editor.test.js` | Mindmap hierarchy, add/delete subtree, root protection |
+| `tests/text-rendering.test.js` | Mixed Arabic/Latin runs, quoted text, and formula detection |
 | `tests/mindmap-layout.test.js` | Compact/tree layouts, wrapping, wide flowchart layout |
 | `tests/search-priority.test.js` | Search priority and result ordering |
 | `tests/shelves.test.js` | Shelf grouping behavior |
