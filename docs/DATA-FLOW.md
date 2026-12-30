@@ -1,6 +1,6 @@
 # Data Flow and Persistence
 
-> Runtime behavior verified against `V3-Development` at commit `70ae74b42e817ae479802a35d0041150b7c24bc7`. This file documents the current implementation, not every planned product capability.
+> Runtime behavior verified against the active `V2` branch after the import-ID uniqueness fix. This file documents the current implementation, not every planned product capability.
 
 ## 1. Startup and library loading
 
@@ -35,7 +35,7 @@ Undo snapshots are held in memory and are separate from durable IndexedDB persis
 2. The file-size limit is checked (`MAX_PROJECT`, currently 50 MB).
 3. `parseProject()` parses and rebuilds accepted objects from known fields; invalid structure, unsupported types, malformed values, or invalid image data are rejected.
 4. A queued backup snapshot of the current library is requested before import.
-5. The import flow adds the imported books to the existing in-memory library; it does not replace the library.
+5. The import flow adds the imported books to the existing in-memory library; it does not replace the library. Before insertion, book/chapter/block IDs are checked against the existing library; if any ID collides, the imported copy receives new IDs and its bookmark references are remapped, while non-colliding IDs are preserved.
 6. Undo is snapshotted, the library is marked dirty, and the library view is shown.
 
 Ordinary project import must remain additive.

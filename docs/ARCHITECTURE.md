@@ -1,6 +1,6 @@
 # Active Application Architecture
 
-> Verified against `V3-Development` at commit `70ae74b42e817ae479802a35d0041150b7c24bc7`. This describes the code that is loaded by the current root entry point, not the full future architecture described in planning documents.
+> Verified against the active `V2` branch after the import-ID uniqueness fix. This describes the code loaded by the current root entry point, not the full future architecture described in planning documents.
 
 ## 1. Runtime entry point and loading order
 
