@@ -213,7 +213,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   let initialWidth=Number(availableWidth);
   if(!initialWidth){try{const host=document.querySelector('.reader .page')||document.querySelector('.page')||document.querySelector('#main');initialWidth=host?.clientWidth||document.documentElement?.clientWidth||720}catch(_){initialWidth=document.documentElement?.clientWidth||720}}
   const screenWidth=document.documentElement?.clientWidth||720;
-  const layoutWidth=Math.max(screenWidth<=600?720:160,Math.min(1200,initialWidth||screenWidth));
+  // Use the real content width. Wide drawings scroll instead of being scaled down to fit.
+  const layoutWidth=Math.max(160,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
   const fontPx=mind?Math.max(MINDMAP_FONT_MIN,Math.min(MINDMAP_FONT_MAX,Number(fontSize)||getMindmapFontSize())):Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
@@ -472,7 +473,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     };
     list.filter(n=>!incoming.get(n.id).length).forEach(n=>layout(n,0));
     list.forEach(n=>{if(!pos.has(n.id))layout(n,rank.get(n.id)||0)});
-    const height=cursorY+6,root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mindmap',class:'diagram-svg mindmap-svg',preserveAspectRatio:'xMidYMin meet'});
+    const height=cursorY+6,root=svg('svg',{width,height,viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mindmap',class:'diagram-svg mindmap-svg',preserveAspectRatio:'xMidYMin meet'});
     const defs=svg('defs');root.append(defs);
     for(const [a,b] of edges){
       const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
@@ -565,7 +566,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
   }
 
-  const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid flowchart',class:'diagram-svg'+(mind?' mindmap-svg mindmap-compact':''),preserveAspectRatio:'xMidYMin meet'});
+  const root=svg('svg',{width,height,viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid flowchart',class:'diagram-svg'+(mind?' mindmap-svg mindmap-compact':''),preserveAspectRatio:'xMidYMin meet'});
   const defs=svg('defs'),marker=svg('marker',{id:'diagram-arrow',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'});
   marker.append(svg('path',{d:'M 0 0 L 10 5 L 0 10 z',class:'diagram-arrowhead'}));defs.append(marker);root.append(defs);
 

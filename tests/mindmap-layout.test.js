@@ -90,13 +90,18 @@ assert.ok(pressureRects.every(r=>Number(r.attrs.width)>=76),'node widths must no
 console.log('ok children stack vertically instead of squeezing unreadably');
 
 
-// on a phone screen the map keeps the laptop layout and is only scaled down
+// Narrow screens use their real content width. SVGs retain their calculated physical size;
+// overflow is handled by the wrapper, never by shrinking the complete drawing.
 document.documentElement.clientWidth=390;
-assert.strictEqual(draw(long,360,16,false).kids[0].attrs.viewBox,draw(long,720,16,false).kids[0].attrs.viewBox);
-assert.ok(draw(long,360,16,false).kids[0].attrs.viewBox.startsWith('0 0 720 '));
-assert.strictEqual(draw(wide,360,16,false).kids[0].attrs.viewBox,draw(wide,720,16,false).kids[0].attrs.viewBox,'flowcharts too');
+const phoneMap=draw(long,360,16,false).kids[0],laptopMap=draw(long,720,16,false).kids[0];
+assert.ok(phoneMap.attrs.viewBox.startsWith('0 0 360 '),'phone mindmap uses the actual available width');
+assert.ok(laptopMap.attrs.viewBox.startsWith('0 0 720 '),'laptop mindmap uses the actual available width');
+assert.strictEqual(Number(phoneMap.attrs.width),360,'phone mindmap keeps its calculated physical width');
+const phoneFlow=draw(wide,360,16,false).kids[0],laptopFlow=draw(wide,720,16,false).kids[0];
+assert.strictEqual(phoneFlow.attrs.viewBox,laptopFlow.attrs.viewBox,'flowchart rank geometry remains stable across widths');
+assert.strictEqual(Number(phoneFlow.attrs.width),Number(phoneFlow.attrs.viewBox.split(' ')[2]),'flowchart keeps its natural canvas width');
 document.documentElement.clientWidth=720;
-console.log('ok phone diagrams match laptop');
+console.log('ok actual viewport layout and natural SVG sizing');
 
 // LR/RL flowcharts use horizontal ranks, not a vertical list, at every viewport size.
 const lr=['flowchart LR','R["Root"]',...['S1','S2','A1','A2','W1'].map(x=>'R --> '+x+'["Branch '+x+'"]'),'S1 --> C1["Detail"]'].join('\n');
@@ -105,6 +110,7 @@ const phoneLr=draw(lr,360,16,false).kids[0];
 document.documentElement.clientWidth=1440;
 const laptopLr=draw(lr,1200,16,false).kids[0];
 assert.strictEqual(phoneLr.attrs.viewBox,laptopLr.attrs.viewBox,'LR flowchart geometry is independent of phone vs laptop width');
+assert.strictEqual(Number(phoneLr.attrs.width),Number(phoneLr.attrs.viewBox.split(' ')[2]),'LR drawing is not scaled to the viewport width');
 const lrNodes=phoneLr.kids.filter(x=>x.attrs?.class==='diagram-node');
 const lrRoot=lrNodes.find(x=>x.attrs['data-node-id']==='R');
 const lrChild=lrNodes.find(x=>x.attrs['data-node-id']==='S1');
