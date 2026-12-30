@@ -6,7 +6,7 @@
 const LATIN=/([A-Za-zÀ-ɏ](?:[A-Za-zÀ-ɏ0-9 ,'’\-]*[A-Za-zÀ-ɏ0-9])?(?:(?<=[A-Za-zÀ-ɏ0-9] [A-Za-zÀ-ɏ0-9]+)[.?!…]+)?)/;
 const ARABIC=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/;
 // Match the script-run isolation strategy used by Spektrum A2.
-const strongDirection=ch=>ARABIC.test(ch)||/[\\u0590-\\u05FF]/.test(ch)?'rtl':/\\p{Script=Latin}/u.test(ch)?'ltr':null;
+const strongDirection=ch=>ARABIC.test(ch)||/[\u0590-\u05FF]/.test(ch)?'rtl':/\p{Script=Latin}/u.test(ch)?'ltr':null;
 const firstStrongDirection=value=>{
   for(const ch of String(value??'')){const dir=strongDirection(ch);if(dir)return dir}
   return 'ltr';
@@ -16,7 +16,7 @@ const textDir=value=>firstStrongDirection(value);
 function directionalRuns(value,baseDir=firstStrongDirection(value)){
   const runs=[];let direction=null,text='',neutral='';
   const flush=()=>{if(direction&&text)runs.push({direction,text});direction=null;text=''};
-  const opening=/[([{«‹“‘„「『【〔〈《]/u,closing=/[)\\]}»›”’」』】〕〉》]/u,quotes=/["'“”‘’«»‹›„]/u;
+  const opening=/[([{«‹“‘„「『【〔〈《]/u,closing=/[)\]}»›”’」』】〕〉》]/u,quotes=/["'“”‘’«»‹›„]/u;
   for(const ch of String(value??'')){
     const next=strongDirection(ch);
     if(!next){if(direction)neutral+=ch;else text+=ch;continue}
@@ -39,7 +39,7 @@ function rich(x,rtl=isRtl(x)){
 }
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
-const FORMULA=new RegExp('^\\\\s*('+W+'(?:\\\\s*\\\\+\\\\s*'+W+')+)\\\\s*$');
+const FORMULA=new RegExp('^\\s*('+W+'(?:\\s*\\+\\s*'+W+')+)\\s*$');
 /* bold, italic, inline code, and a phrase wrapped in straight or curly single quotes */
 const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|`[^`\n]+`|(?<![\p{L}\p{N}])'[^'\n]{1,120}'(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])‘[^’\n]{1,120}’(?![\p{L}\p{N}]))/gu;
 /* Use a compact, recognizable label while preserving the original destination. */
@@ -95,7 +95,7 @@ function linkedText(text,rtl){
 }
 function inlineRest(x,rtl,highlighted){
   const formula=String(x).match(FORMULA);
-  if(formula)return [h('bdi',{dir:'ltr',className:'formula'},formula[1].split(/\\s*\\+\\s*/).map((word,n)=>h('span',{className:'c'+n%6},word)))];
+  if(formula)return [h('bdi',{dir:'ltr',className:'formula'},formula[1].split(/\s*\+\s*/).map((word,n)=>h('span',{className:'c'+n%6},word)))];
   return x.split(TERM).flatMap((part,j)=>j%2?[highlighted(part)]:linkedText(part,rtl));
 }
 function inline(x,rtl=isRtl(x)){
