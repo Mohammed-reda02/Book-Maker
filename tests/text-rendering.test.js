@@ -1,0 +1,26 @@
+// Run: node tests/text-rendering.test.js
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const src=fs.readFileSync(path.join(__dirname,'..','app-editor.js'),'utf8');
+const start=src.indexOf('const strongDirection'),end=src.indexOf('/* labelled boxes',start);
+assert.ok(start>=0&&end>start,'shared text renderer helpers must exist');
+const h=(tag,attrs={},...children)=>({tag,attrs,children});
+const api=new Function('ARABIC','h',src.slice(start,end)+';return {inline,directionalRuns,firstStrongDirection}')(/[\u0600-\u06FF]/,h);
+const textOf=node=>Array.isArray(node)?node.map(textOf).join(''):node&&typeof node==='object'?(node.children||[]).map(textOf).join(''):String(node??'');
+const find=(nodes,predicate)=>{const found=[];const visit=node=>{if(Array.isArray(node))return node.forEach(visit);if(!node||typeof node!=='object')return;if(predicate(node))found.push(node);(node.children||[]).forEach(visit)};visit(nodes);return found};
+const mixed='الـ PSA بيتقسم على 2 لو العيان على finasteride أو dutasteride من 6 شهور أو أكتر.';
+const runs=api.directionalRuns(mixed,'rtl');
+assert.ok(runs.some(x=>x.direction==='ltr'&&x.text.includes('PSA')),'Latin acronym is isolated');
+assert.ok(runs.some(x=>x.direction==='ltr'&&x.text.includes('finasteride')),'Latin medicine name is isolated');
+assert.ok(runs.some(x=>x.direction==='rtl'&&x.text.includes('بيتقسم')),'Arabic remains in RTL runs');
+const quote=api.inline("الدواء 'finasteride' يقلل الـ PSA");
+assert.ok(!textOf(quote).includes("'"),'straight quote delimiters are removed');
+assert.ok(find(quote,n=>String(n.attrs?.className||'').includes('term-quote')).length===1,'quoted phrase gets quote styling');
+assert.ok(find(quote,n=>n.tag==='bdi'&&n.attrs?.dir==='ltr').length>=1,'quoted Latin text remains LTR');
+const curly=api.inline('استخدم ‘PSA doubling’ هنا');
+assert.ok(!textOf(curly).includes('‘')&&!textOf(curly).includes('’'),'curly quote delimiters are removed');
+const sourceLine=api.inline('**الأصل:** Bailey & Love 27th + NICE NG97 -');
+assert.ok(textOf(sourceLine).includes('NICE NG97'),'source text is preserved');
+assert.strictEqual(find(sourceLine,n=>n.attrs?.className==='formula').length,0,'ordinary prose with plus is not a formula card');
+const formula=api.inline('A + B');
+assert.strictEqual(find(formula,n=>n.attrs?.className==='formula').length,1,'standalone plus expression retains formula styling');
+console.log('ok mixed Arabic/Latin runs, quote cleanup, ADLaM class, prose plus handling');

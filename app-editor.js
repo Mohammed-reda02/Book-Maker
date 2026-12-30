@@ -5,17 +5,41 @@
 /* In an Arabic line, keep a Latin phrase together with its own punctuation ("… : Wie alt bist du?"). */
 const LATIN=/([A-Za-zÀ-ɏ](?:[A-Za-zÀ-ɏ0-9 ,'’\-]*[A-Za-zÀ-ɏ0-9])?(?:(?<=[A-Za-zÀ-ɏ0-9] [A-Za-zÀ-ɏ0-9]+)[.?!…]+)?)/;
 const ARABIC=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/;
-// Arabic anywhere in a text unit sets its base flow to RTL; Latin runs are isolated with BDI.
-const isRtl=x=>ARABIC.test(String(x??''))||/[\u0590-\u05FF]/.test(String(x??''));
-const textDir=x=>isRtl(x)?'rtl':'ltr';
+// Match the script-run isolation strategy used by Spektrum A2.
+const strongDirection=ch=>ARABIC.test(ch)||/[\u0590-\u05FF]/.test(ch)?'rtl':/\p{Script=Latin}/u.test(ch)?'ltr':null;
+const firstStrongDirection=value=>{
+  for(const ch of String(value??'')){const dir=strongDirection(ch);if(dir)return dir}
+  return 'ltr';
+};
+const isRtl=value=>firstStrongDirection(value)==='rtl';
+const textDir=value=>firstStrongDirection(value);
+function directionalRuns(value,baseDir=firstStrongDirection(value)){
+  const runs=[];let direction=null,text='',neutral='';
+  const flush=()=>{if(direction&&text)runs.push({direction,text});direction=null;text=''};
+  const opening=/[([{«‹“‘„「『【〔〈《]/u,closing=/[)\]}»›”’」』】〕〉》]/u,quotes=/["'“”‘’«»‹›„]/u;
+  for(const ch of String(value??'')){
+    const next=strongDirection(ch);
+    if(!next){if(direction)neutral+=ch;else text+=ch;continue}
+    if(!direction){direction=next;text+=ch;continue}
+    if(next===direction){text+=neutral+ch;neutral='';continue}
+    const startsGroup=opening.test(neutral),endsGroup=closing.test(neutral),hasQuote=quotes.test(neutral);
+    if((startsGroup&&!endsGroup)||(hasQuote&&direction==='rtl')){flush();direction=next;text=neutral+ch}
+    else{text+=neutral;neutral='';flush();direction=next;text=ch}
+    neutral='';
+  }
+  text+=neutral;flush();
+  if(!runs.length&&String(value??''))return [{direction:baseDir,text:String(value)}];
+  return runs;
+}
 function rich(x,rtl=isRtl(x)){
-  const text=String(x??'');
-  // Isolate every Latin phrase inside RTL text so punctuation and numbers stay with it.
-  return rtl?text.split(LATIN).map((part,i)=>i%2?h('bdi',{dir:'ltr'},part):part):text;
+  const baseDir=rtl?'rtl':'ltr';
+  return directionalRuns(x,baseDir).map(run=>run.direction===baseDir
+    ?run.text
+    :h('bdi',{dir:run.direction,className:run.direction==='rtl'?'mixed-rtl':'mixed-ltr'},run.text));
 }
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
-const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
+const FORMULA=new RegExp('^\\s*('+W+'(?:\\s*\\+\\s*'+W+')+)\\s*$');
 /* bold, italic, inline code, and a phrase wrapped in straight or curly single quotes */
 const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|`[^`\n]+`|(?<![\p{L}\p{N}])'[^'\n]{1,120}'(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])‘[^’\n]{1,120}’(?![\p{L}\p{N}]))/gu;
 /* Use a compact, recognizable label while preserving the original destination. */
@@ -70,16 +94,18 @@ function linkedText(text,rtl){
   return out.length?out:rich(text,rtl);
 }
 function inlineRest(x,rtl,highlighted){
-  return (x.includes(' + ')?x.split(FORMULA):[x]).flatMap((f,i)=>i%2
-    ?[h('bdi',{dir:'ltr',className:'formula'},f.split('+').map((w,n)=>h('span',{className:'c'+n%6},w.trim())))]
-    :f.split(TERM).flatMap((part,j)=>j%2?[highlighted(part)]:linkedText(part,rtl)));
+  const formula=String(x).match(FORMULA);
+  if(formula)return [h('bdi',{dir:'ltr',className:'formula'},formula[1].split(/\s*\+\s*/).map((word,n)=>h('span',{className:'c'+n%6},word)))];
+  return x.split(TERM).flatMap((part,j)=>j%2?[highlighted(part)]:linkedText(part,rtl));
 }
 function inline(x,rtl=isRtl(x)){
   let shade=0;
   const highlighted=part=>{
     // A quoted phrase gets its own highlight and the ADLaM display face for Latin glyphs.
-    if(part.length>2&&(/^'[^']*'$/.test(part)||/^‘[^’]*’$/.test(part)))
-      return h('bdi',{className:'term term-quote',dir:isRtl(part)?'rtl':'ltr'},part);
+    if(part.length>2&&(/^'[^']*'$/.test(part)||/^‘[^’]*’$/.test(part))){
+      const value=part.slice(1,-1),rtl=isRtl(value);
+      return h('bdi',{className:'term term-quote',dir:rtl?'rtl':'ltr'},rich(value,rtl));
+    }
     const code=part.startsWith('`')&&part.endsWith('`');
     const value=code?part.slice(1,-1):part.replace(/^\*\*?|\*\*?$/g,'');
     const english=code&&/[A-Za-zÀ-ɏ]/.test(value);
@@ -154,6 +180,14 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   }
   const ns='http://www.w3.org/2000/svg';
   const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
+  const appendSvgMixedLine=(parent,value,x,dy,baseDir=firstStrongDirection(value))=>{
+    const runs=directionalRuns(value,baseDir);
+    runs.forEach((run,i)=>{
+      const attrs={direction:run.direction,'unicode-bidi':run.direction===baseDir?'normal':'isolate'};
+      if(i===0){attrs.x=x;attrs.dy=dy}
+      const span=svg('tspan',attrs);span.textContent=run.text;parent.append(span);
+    });
+  };
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
   const layoutWidth=Math.max(280,Math.min(1200,Number(availableWidth)||document.documentElement?.clientWidth||720));
@@ -319,7 +353,11 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const textFont=mind?fontPx:fontPx*.84;
   let canvas=null,ctx=null;
   try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font=(mind?'400 ':'600 ')+textFont+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif')}catch(_){}
-  const measure=s=>ctx?ctx.measureText(s).width:s.length*textFont*.52;
+  const measure=s=>{
+    if(!ctx)return String(s).length*textFont*.52;
+    try{ctx.direction=firstStrongDirection(s);return ctx.measureText(s).width}
+    catch(_){return String(s).length*textFont*.52}
+  };
   const wrapLine=(text,max=184)=>{
     const result=[];
     for(const original of String(text).split('\n')){
@@ -352,10 +390,11 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     &&40+maxBreadth*220+(maxBreadth-1)*24>layoutWidth*1.35;
   if(useTree||flowTree){
     const width=layoutWidth,pad=8;
-    const margin=Math.max(9,Math.round(fontPx*(mind?.7:.68))); // a safety margin: the words never touch the border
-    const lineHeight=Math.max(16,Math.round(fontPx*1.42));
-    const minW=Math.max(76,Math.round(fontPx*4.4));
-    const indent=Math.min(26,Math.max(14,(width-132)/Math.max(1,maxDepth+1)));
+    const minW=Math.min(width-pad*2,Math.max(76,Math.round(fontPx*4.4)));
+    const margin=Math.min(Math.max(8,Math.round(fontPx*.72)),Math.max(5,(minW-40)/2));
+    const lineHeight=Math.max(16,Math.round(fontPx*1.46));
+    // Reserve enough width for the deepest node so indentation cannot push it outside the SVG.
+    const indent=maxDepth?Math.max(0,Math.min(26,(width-pad*2-minW)/maxDepth)):0;
     const gap=Math.max(6,Math.round(fontPx*.5)), groupGap=Math.round(fontPx*.8);
     const arabic=/[\u0600-\u06FF]/, startsArabic=s=>/^[^A-Za-zÀ-ɏ\u0600-\u06FF]*[\u0600-\u06FF]/.test(s);
     const mirror=list.filter(n=>startsArabic(n.label)).length*2>list.length; // an Arabic map indents from the right
@@ -366,18 +405,20 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const labelOf=n=>{const via=edges.find(e=>e[1]===n.id&&e[2]);return via?via[2]+': '+n.label:n.label}; // a "yes / no" on the arrow stays with its box
     // A box is measured from its own words and never passes the room the page leaves it.
     const boxOf=(n,depth)=>{
-      const room=Math.max(minW,width-pad*2-depth*indent);
-      const wanted=Math.min(room,Math.max(minW,Math.ceil(measure(labelOf(n)))+margin*2));
-      const lines=wrapLine(labelOf(n),Math.max(56,wanted-margin*2));
+      const room=Math.max(48,width-pad*2-depth*indent);
+      const nodeMinW=Math.min(minW,room);
+      const wanted=Math.min(room,Math.max(nodeMinW,Math.ceil(measure(labelOf(n)))+margin*2));
+      const lines=wrapLine(labelOf(n),Math.max(32,wanted-margin*2));
       const textWidth=Math.max(0,...lines.map(measure));
-      const w=Math.min(room,Math.max(minW,Math.ceil(textWidth)+margin*2));
+      const w=Math.min(room,Math.max(nodeMinW,Math.ceil(textWidth)+margin*2));
       const h=Math.max(Math.round(fontPx*2.2),lines.length*lineHeight+margin*2);
       return {w,h,lines};
     };
     const pos=new Map(),prepared=new Map(),rows=new Map();let cursorY=10;
     const layout=(n,depth)=>{
       const box=boxOf(n,depth);
-      const x=mirror?width-pad-depth*indent-box.w:pad+depth*indent;
+      const rawX=mirror?width-pad-depth*indent-box.w:pad+depth*indent;
+      const x=Math.max(pad,Math.min(width-pad-box.w,rawX));
       pos.set(n.id,{x,y:cursorY,w:box.w,h:box.h});prepared.set(n.id,{lines:box.lines});
       cursorY+=box.h;
       const kids=outgoing.get(n.id).map(id=>nodes.get(id)).filter(Boolean);
@@ -445,15 +486,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
       g.append(shape);
       // the words sit in the middle of the box, across and down
-      const rtl=startsArabic(n.label),tx=p.x+p.w/2;
+      const tx=p.x+p.w/2,baseDir=firstStrongDirection(n.label);
       const total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+lineHeight*.34;
-      const txt=svg('text',{x:tx,y:startY,'text-anchor':'middle',direction:rtl?'rtl':'ltr'});
-      data.lines.forEach((value,i)=>{
-        const t=svg('tspan',{x:tx,dy:i?lineHeight:0});
-        t.textContent=value;
-        if(measure(value)>p.w-margin*2){t.setAttribute('textLength',String(p.w-margin*2));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
-        txt.append(t);
-      });
+      const txt=svg('text',{x:tx,y:startY,'text-anchor':'middle',direction:baseDir,'unicode-bidi':'plaintext'});
+      data.lines.forEach((value,i)=>appendSvgMixedLine(txt,value,tx,i?lineHeight:0,firstStrongDirection(value)));
       if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
       g.append(txt);root.append(g);
     }
@@ -526,9 +562,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     if(edgeStyle?.stroke)path.style.setProperty('stroke',edgeStyle.stroke);
     root.append(path);
     if(label){
-      const t=svg('text',{x:x2,y:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction:/^[^A-Za-zÀ-ɏ]*[\u0600-\u06FF]/.test(label)?'rtl':'ltr'});
+      const direction=firstStrongDirection(label);
+      const t=svg('text',{x:x2,y:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction,'unicode-bidi':'plaintext'});
       if(edgeStyle?.color)t.style.setProperty('fill',edgeStyle.color);
-      t.textContent=label;edgeLabels.push(t);
+      appendSvgMixedLine(t,label,x2,0,direction);edgeLabels.push(t);
     }
   }
   root.append(...edgeLabels); // after all paths, so no line crosses a label
@@ -545,14 +582,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
     g.append(shape);
     const anchor='middle',lineHeight=mind?fontPx*1.22:18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+(mind?lineHeight*.34:5);
-    const txt=svg('text',{x:p.x+p.w/2,y:startY,'text-anchor':anchor});
-    data.lines.forEach((value,i)=>{
-      const firstStrong=value.match(/[\u0600-\u06FF]|[A-Za-zÀ-ɏ]/),rtl=firstStrong?/[\u0600-\u06FF]/.test(firstStrong[0]):false;
-      const t=svg('tspan',{x:p.x+p.w/2,dy:i?lineHeight:0,dir:rtl?'rtl':'ltr','unicode-bidi':'plaintext'});
-      t.textContent=value;
-      if(mind&&measure(value)>p.w-nodeMargin*2){t.setAttribute('textLength',String(p.w-nodeMargin*2));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
-      txt.append(t);
-    });
+    const txt=svg('text',{x:p.x+p.w/2,y:startY,'text-anchor':anchor,direction:firstStrongDirection(n.label),'unicode-bidi':'plaintext'});
+    data.lines.forEach((value,i)=>appendSvgMixedLine(txt,value,p.x+p.w/2,i?lineHeight:0,firstStrongDirection(value)));
     if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
     g.append(txt);
     if(labelCounts.get(n.label.trim().toLocaleLowerCase())>1){
