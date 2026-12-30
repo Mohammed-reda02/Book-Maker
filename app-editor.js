@@ -177,7 +177,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   // Follow the active writing-size control exactly; do not impose a separate minimum for diagrams.
   const fontPx=Math.max(2,Math.min(60,Number(fontSize)||inheritedFont));
   const makeMindWrap=(root,mode)=>{
-    const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:inherit'},root);
+    const wrap=h('div',{className:'diagram-wrap '+mode},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
     let lastWidth=0,lastFont=0,ro=null,mo=null,busy=false;
     const refresh=()=>{
@@ -193,7 +193,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     ro=new ResizeObserver(refresh);ro.observe(wrap);
     // boxes are sized by measuring the text, so measure again once the web fonts have arrived
     document.fonts?.ready.then(()=>{if(wrap.isConnected){lastWidth=0;refresh()}});
-    const target=wrap.closest('.reader')||wrap.closest('.page')||wrap.parentElement;
+    const target=document.querySelector('#main')||document.body;
     if(typeof MutationObserver!=='undefined'&&target){mo=new MutationObserver(refresh);mo.observe(target,{attributes:true,attributeFilter:['style','class']})}
     return wrap;
   };
@@ -715,7 +715,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   return makeMindWrap(root,mind?'mindmap-compact':'');
 }
 /* One content model, used by the editor page, the reader and paper pages. */
-function blockBody(b,diagramFontSize){
+function blockBody(b,diagramFontSize,mindMapFontSize=diagramFontSize){
   const lines=b.text.split('\n').filter(x=>x.trim());
   if(b.kind)return callout(b.text,b.kind);
   switch(b.type){
@@ -726,7 +726,7 @@ function blockBody(b,diagramFontSize){
     case 'quote':return h('blockquote',{dir:textDir(b.text)},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:textDir(b.text)},rich(b.text)));
-    case 'diagram':return diagramSvg(b.text,undefined,diagramFontSize);
+    case 'diagram':return diagramSvg(b.text,undefined,mindMapFontSize);
     default:return paragraph(b.text||t('paragraph'));
   }
 }
