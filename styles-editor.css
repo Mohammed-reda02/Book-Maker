@@ -157,6 +157,10 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .block td{min-width:0;padding:clamp(2px,.25em,4px) clamp(3px,.35em,6px);font-size:inherit;line-height:1.25;white-space:normal;word-break:normal;overflow-wrap:anywhere;hyphens:none;vertical-align:top}
 
 
+/* Adaptive mind maps use the full usable viewport width without changing book content. */
+.page:has(.mindmap-adaptive){max-width:min(1600px,calc(100vw - 32px))}
+.diagram-wrap.mindmap-adaptive{width:100%;max-width:100%;overflow:hidden;padding-inline:0}
+.mindmap-adaptive .diagram-svg{width:100%;height:auto;max-width:100%}
 /* Mindmaps: compact labels, font-aware wrapping and a narrow vertical tree for dense maps. */
 .diagram-wrap.mindmap-tree,
 .diagram-wrap.mindmap-compact{font-size:inherit;overflow:hidden;overscroll-behavior:contain}

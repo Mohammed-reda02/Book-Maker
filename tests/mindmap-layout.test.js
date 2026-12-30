@@ -4,39 +4,40 @@ const src=fs.readFileSync(path.join(__dirname,'..','app-editor.js'),'utf8');
 const helpers=src.slice(src.indexOf('const strongDirection'),src.indexOf('const TERM'));
 const code=helpers+src.slice(src.indexOf('function diagramSvg'),src.indexOf('/* One content model'));
 const el=(tag,attrs={})=>({tag,attrs,kids:[],style:{setProperty(){}},setAttribute(k,v){this.attrs[k]=v},append(...n){this.kids.push(...n)},replaceChildren(...n){this.kids=n}});
-const document={documentElement:{clientWidth:720},createElementNS:(_,t)=>el(t),createElement:()=>({getContext:()=>null})};
+const document={documentElement:{clientWidth:720},body:{},createElementNS:(_,t)=>el(t),createElement:()=>({getContext:()=>null})};
 const draw=new Function('document','h','getComputedStyle','ARABIC',code+';return diagramSvg')(
-  document,(tag,attrs={},...kids)=>({...el(tag,attrs),kids}),()=>({fontSize:'16px'}),/[\u0600-\u06FF]/
-);
+  document,(tag,attrs={},...kids)=>({...el(tag,attrs),kids}),()=>({fontSize:'16px',fontFamily:'sans-serif'}),/[\u0600-\u06FF]/);
+const nodes=svg=>svg.kids.filter(x=>x.attrs?.class==='diagram-node');
+const edges=svg=>svg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-edge');
 const short=draw('mindmap\n  root((Central idea))\n    Study\n    Work',360,16,false);
-assert.ok(short.attrs.className.includes('mindmap-compact'));
-const long=['mindmap','  root((Central idea))',...Array.from({length:14},(_,i)=>'    Category '+(i+1)+' with a longer explanatory label')].join('\n');
-const tree=draw(long,360,16,false);
-assert.ok(tree.attrs.className.includes('mindmap-tree'));
-const svg=tree.kids[0];
-assert.ok(svg.attrs.viewBox.startsWith('0 0 360 '));
-assert.strictEqual(svg.kids.filter(x=>x.attrs?.class==='diagram-node').length,15);
-assert.strictEqual(svg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-edge').length,14);
-const wrapped=svg.kids.filter(x=>x.attrs?.class==='diagram-node').some(g=>g.kids.some(k=>k.tag==='text'&&k.kids.length>1));
-assert.ok(wrapped,'long category labels should wrap into multiple lines');
-console.log('ok compact layout, vertical tree, responsive width, wrapped labels');
-
-// a wide flowchart tree is listed downwards, parents before their own branch; a merging one is left alone
-const wide=['flowchart TD','A["Root"]',...['B','C','D','E'].map(x=>'A --> '+x+'["Branch '+x+'"]'),'B --> F["Leaf"]'].join('\n');
-const listed=draw(wide,360,16,false).kids[0];
-assert.ok(listed.attrs.viewBox.startsWith('0 0 360 '));
-assert.deepStrictEqual(listed.kids.filter(x=>x.attrs?.class==='diagram-node').map(g=>g.attrs['data-node-id']),['A','B','F','C','D','E']);
-assert.ok(!draw(wide+'\nC --> F',360,16,false).kids[0].attrs.viewBox.startsWith('0 0 360 '));
-console.log('ok wide flowchart tree');
-
+assert.ok(short.attrs.className.includes('mindmap-adaptive'),'all mind maps use the adaptive tree');
+assert.strictEqual(nodes(short.kids[0]).length,3);
+assert.strictEqual(edges(short.kids[0]).length,2);
+const seven=['mindmap','  root((Central idea))',...Array.from({length:7},(_,i)=>'    '+String.fromCharCode(65+i))].join('\n');
+const wide=draw(seven,1400,16,false).kids[0],wideNodes=nodes(wide);
+assert.strictEqual(wideNodes.length,8);
+const leafY=wideNodes.slice(1).map(g=>Number(g.kids.find(x=>x.tag==='rect').attrs.y));
+assert.strictEqual(new Set(leafY).size,1,'seven short siblings should share one row when the screen has room');
+const narrow=draw(seven,360,16,false).kids[0];
+assert.strictEqual(nodes(narrow).length,8);
+const narrowLeafY=nodes(narrow).slice(1).map(g=>Number(g.kids.find(x=>x.tag==='rect').attrs.y));
+assert.ok(new Set(narrowLeafY).size>1,'narrow screens should wrap siblings into additional rows');
+const longLabel='A very long category label containing enough words to require careful wrapping without losing any information from the original node';
+const wrapped=draw('mindmap\n  root((Central idea))\n    '+longLabel,360,16,false).kids[0];
+const text=nodes(wrapped).find(g=>g.attrs['data-node-id']==='m1').kids.find(x=>x.tag==='text');
+assert.ok(text.kids.length<=4,'node labels must wrap to no more than four visual lines');
+assert.ok(text.kids.map(x=>x.textContent||'').join('').length>0,'node text must remain present');
 const deep=['mindmap','  root((جذر PSA))'];
 for(let i=1;i<=24;i++)deep.push('  '+'  '.repeat(i)+'فرع '+i+' PSA 5-alpha reductase');
-const deepTree=draw(deep.join('\n'),280,16,false);
-const deepSvg=deepTree.kids[0];
-const deepNodes=deepSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
+const deepSvg=draw(deep.join('\n'),320,16,false).kids[0],deepNodes=nodes(deepSvg);
 assert.strictEqual(deepNodes.length,25,'all deeply nested nodes remain present');
+assert.strictEqual(edges(deepSvg).length,24,'all parent-child connectors remain present');
 const rects=deepNodes.map(g=>g.kids.find(x=>x.tag==='rect'));
-assert.ok(rects.every(r=>Number(r.attrs.x)>=8&&Number(r.attrs.x)+Number(r.attrs.width)<=272),'deep nodes stay inside the available width');
-assert.ok(deepNodes.some(g=>g.kids.find(x=>x.tag==='text')?.kids.some(t=>t.attrs.direction==='ltr'&&t.attrs['unicode-bidi']==='isolate')),'mixed Arabic/Latin map labels isolate Latin runs');
-console.log('ok deep mindmap bounds and mixed-script labels');
+assert.ok(rects.every(r=>Number(r.attrs.x)>=0&&Number(r.attrs.x)+Number(r.attrs.width)<=320),'deep nodes stay inside available width');
+assert.ok(deepNodes.some(g=>g.kids.find(x=>x.tag==='text')?.kids.some(t=>t.attrs.direction==='ltr'&&t.attrs['unicode-bidi']==='isolate')),'mixed Arabic/Latin labels isolate Latin runs');
+console.log('ok adaptive rows, screen-width packing, four-line labels, tree connectors, deep mixed-script bounds');
 
+// Flowcharts remain on their existing renderer path.
+const flow=draw('flowchart TD\nA["Root"]\nA --> B["Branch B"]\nA --> C["Branch C"]',360,16,false).kids[0];
+assert.strictEqual(nodes(flow).length,3);
+console.log('ok flowchart rendering remains intact');

@@ -190,7 +190,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   };
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
-  const layoutWidth=Math.max(280,Math.min(1200,Number(availableWidth)||document.documentElement?.clientWidth||720));
+  const layoutWidth=Math.max(280,Math.min(1800,Number(availableWidth)||document.documentElement?.clientWidth||720));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
   const fontPx=Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
@@ -201,7 +201,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const refresh=()=>{
       if(busy)return;
       if(!wrap.isConnected){ro?.disconnect();mo?.disconnect();return}
-      const w=Math.max(280,Math.min(1200,wrap.clientWidth||layoutWidth));
+      const w=Math.max(280,Math.min(1800,wrap.clientWidth||layoutWidth));
       let fs=fontPx;try{fs=parseFloat(getComputedStyle(wrap).fontSize)||fontPx}catch(_){}
       if(Math.abs(w-lastWidth)<3&&Math.abs(fs-lastFont)<.5)return;
       lastWidth=w;lastFont=fs;busy=true;
@@ -388,6 +388,118 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   // A flowchart that is a plain tree but far wider than the page would shrink to unreadable: list it downwards too.
   const flowTree=!mind&&edges.length>0&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2)
     &&40+maxBreadth*220+(maxBreadth-1)*24>layoutWidth*1.35;
+  // Mind maps use a responsive, row-packed tree at every size. Siblings keep their
+  // parent/child relationships; only their visual rows adapt to the available width.
+  if(mind){
+    const width=layoutWidth,pad=12,available=Math.max(1,width-pad*2);
+    const gap=Math.max(10,Math.round(fontPx*.62)),rowGap=Math.max(16,Math.round(fontPx*.9)),rankGap=Math.max(34,Math.round(fontPx*2.2));
+    const minW=Math.min(104,Math.max(76,Math.floor((available-gap)/2)));
+    const maxNodeWidth=Math.max(minW,Math.min(360,available));
+    const margin=Math.max(9,Math.round(fontPx*.65));
+    const measureAt=(value,size=textFont)=>{
+      if(!ctx)return String(value).length*size*.52;
+      try{ctx.font=(mind?'400 ':'600 ')+size+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif');ctx.direction=firstStrongDirection(value);return ctx.measureText(value).width}
+      catch(_){return String(value).length*size*.52}
+    };
+    const wrapAt=(value,max,size)=>{
+      const result=[];
+      for(const original of String(value).split('\n')){
+        const words=original.split(/\s+/).filter(Boolean);
+        if(!words.length){result.push('');continue}
+        let line='';
+        for(const word of words){
+          if(measureAt(word,size)>max){
+            if(line){result.push(line);line=''}
+            let part='';
+            for(const ch of word){if(part&&measureAt(part+ch,size)>max){result.push(part);part=ch}else part+=ch}
+            line=part;continue;
+          }
+          const next=line?line+' '+word:word;
+          if(line&&measureAt(next,size)>max){result.push(line);line=word}else line=next;
+        }
+        if(line)result.push(line);
+      }
+      return result;
+    };
+    const labelOf=n=>{const via=edges.find(e=>e[1]===n.id&&e[2]);return via?via[2]+': '+n.label:n.label};
+    const prepared=new Map();
+    for(const n of list){
+      let size=fontPx,linesOut=wrapAt(labelOf(n),Math.max(40,maxNodeWidth-margin*2),size);
+      // A long label may use the full available row before its font is reduced slightly.
+      if(linesOut.length>4)linesOut=wrapAt(labelOf(n),Math.max(40,available-margin*2),size);
+      while(linesOut.length>4&&size>10.5){
+        size=Math.max(10.5,size-.5);
+        linesOut=wrapAt(labelOf(n),Math.max(40,available-margin*2),size);
+      }
+      const lineHeight=Math.max(14,Math.round(size*1.32));
+      const textWidth=Math.max(0,...linesOut.map(line=>measureAt(line,size)));
+      const w=Math.min(available,Math.max(minW,Math.min(maxNodeWidth,Math.ceil(textWidth)+margin*2)));
+      prepared.set(n.id,{lines:linesOut,w,h:Math.max(Math.round(size*2.2),linesOut.length*lineHeight+margin*2),fontSize:size,lineHeight});
+    }
+    const rankRows=new Map();
+    for(const r of rankKeys){
+      const rowList=[];let row=[],used=0;
+      for(const id of order.get(r)){
+        const w=prepared.get(id).w,needed=row.length?gap+w:w;
+        if(row.length&&used+needed>available){rowList.push(row);row=[];used=0}
+        row.push(id);used+=row.length>1?gap+w:w;
+      }
+      if(row.length)rowList.push(row);
+      // Avoid an orphan singleton when two nodes can share a row without making another row sparse.
+      if(rowList.length>1&&rowList.at(-1).length===1&&rowList.at(-2).length>2){
+        const previous=rowList.at(-2),candidate=previous.at(-1),orphan=rowList.at(-1)[0];
+        if(prepared.get(candidate).w+gap+prepared.get(orphan).w<=available){
+          previous.pop();rowList[rowList.length-1]=[candidate,orphan];
+        }
+      }
+      rankRows.set(r,rowList);
+    }
+    const pos=new Map(),rowBands=[];let cursorY=pad;
+    for(let ri=0;ri<rankKeys.length;ri++){
+      const r=rankKeys[ri],rows=rankRows.get(r);
+      for(let rowIndex=0;rowIndex<rows.length;rowIndex++){
+        const ids=rows[rowIndex],rowWidth=ids.reduce((sum,id)=>sum+prepared.get(id).w,0)+Math.max(0,ids.length-1)*gap;
+        const rowHeight=Math.max(...ids.map(id=>prepared.get(id).h));
+        let x=(width-rowWidth)/2;
+        for(const id of ids){
+          const p=prepared.get(id);
+          pos.set(id,{x,y:cursorY+(rowHeight-p.h)/2,w:p.w,h:p.h});
+          x+=p.w+gap;
+        }
+        rowBands.push({rank:r,y:cursorY,height:rowHeight,ids});
+        cursorY+=rowHeight+(rowIndex===rows.length-1?rankGap:rowGap);
+      }
+    }
+    const height=Math.max(120,cursorY-rankGap+pad);
+    const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mindmap',class:'diagram-svg mindmap-svg',preserveAspectRatio:'xMidYMin meet'});
+    root.append(svg('defs'));
+    // Every connector still runs from its actual parent to its child, even across wrapped rows.
+    for(const [a,b] of edges){
+      const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
+      const x1=p.x+p.w/2,y1=p.y+p.h,x2=q.x+q.w/2,y2=q.y;
+      const mid=y1+Math.max(8,(y2-y1)/2);
+      root.append(svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge mindmap-tree-edge'}));
+    }
+    const arabic=/[\u0600-\u06FF]/;
+    const sequence=[],seen=new Set();
+    const visit=n=>{if(!n||seen.has(n.id))return;seen.add(n.id);sequence.push(n);outgoing.get(n.id).forEach(id=>visit(nodes.get(id)))};
+    list.filter(n=>!incoming.get(n.id).length).forEach(visit);list.forEach(visit);
+    for(const n of sequence){
+      const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id});
+      const shape=svg('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:9}),nodeStyle=styleForNode(n);
+      if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
+      if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
+      g.append(shape);
+      const tx=p.x+p.w/2,total=data.lines.length*data.lineHeight;
+      const startY=p.y+p.h/2-(total-data.lineHeight)/2+data.lineHeight*.34;
+      const txt=svg('text',{x:tx,y:startY,'text-anchor':'middle',direction:firstStrongDirection(n.label),'unicode-bidi':'plaintext'});
+      data.lines.forEach((value,i)=>appendSvgMixedLine(txt,value,tx,i?data.lineHeight:0,firstStrongDirection(value)));
+      txt.style.setProperty('font-size',data.fontSize+'px');
+      if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
+      g.append(txt);root.append(g);
+    }
+    return makeMindWrap(root,'mindmap-adaptive');
+  }
   if(useTree||flowTree){
     const width=layoutWidth,pad=8;
     const minW=Math.min(width-pad*2,Math.max(76,Math.round(fontPx*4.4)));
