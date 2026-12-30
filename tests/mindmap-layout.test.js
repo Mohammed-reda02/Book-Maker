@@ -14,7 +14,7 @@ const edges=svg=>svg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-
 assert.ok(readerCss.includes('main.reader{width:100%;max-width:1680px'), 'reader canvas should use the wider responsive shell');
 assert.ok(readerCss.includes('.reader .page:has(.mindmap-adaptive){max-width:1600px;padding-inline:clamp(12px,2vw,32px)}'), 'mind maps should use the expanded reading page width');
 assert.ok(readerCss.includes('.reader .diagram-wrap.mindmap-adaptive{font-size:var(--rs-mind,var(--rs-body))}'), 'mind maps should use their own reader font size');
-assert.ok(readerJs.includes("mind:[7,34]"), 'mind map control should use the same 7–34px range as body text');
+assert.ok(readerJs.includes("mind:[7,27]"), 'mind map control should use the same 7–27px range as body text');
 assert.ok(readerJs.includes("sizeRow('mind',t('mindMapSize'))"), 'reader menu should expose the dedicated mind map font control');
 assert.ok(src.includes("document.querySelector('#main')||document.body"), 'font-size observer must attach to a stable ancestor, not a detached wrapper');
 const short=draw('mindmap\n  root((Central idea))\n    Study\n    Work',360,16,false);
@@ -61,6 +61,14 @@ const symbolText=nodes(symbolSvg).find(g=>g.attrs['data-node-id']==='m1').kids.f
 assert.strictEqual(symbolText.kids[0].textContent,symbolLabel,'leading symbols and mixed-script text stay in one SVG text run');
 assert.strictEqual(symbolText.kids[0].attrs.direction,'ltr','direction follows the first strong character, not the leading symbol');
 assert.strictEqual(symbolText.kids[0].attrs['unicode-bidi'],'plaintext','SVG delegates mixed-script ordering to the Unicode bidi algorithm');
+
+// Each reading control has exactly ten 1px steps below and above its default.
+for (const [key,min,max] of Object.entries({body:[7,27],sub:[9,29],head:[12,32],main:[18,38],mind:[7,27]})) {
+  assert.ok(readerJs.includes(key+':['+min+','+max+']'), key+' control must expose ten steps in each direction');
+}
+assert.ok(!readerJs.includes("btn('↺'"),'mind map reset/follow-size button must be removed');
+assert.ok(!readerJs.includes('followBodySize'),'no reset action remains in the reader controls');
+
 console.log('ok adaptive rows, screen-width packing, four-line labels, tree connectors, deep mixed-script bounds');
 
 // Flowcharts remain on their existing renderer path.
