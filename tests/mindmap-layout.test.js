@@ -82,7 +82,7 @@ document.documentElement.clientWidth=720;
 console.log('ok phone diagrams match laptop');
 
 // LR/RL flowcharts use horizontal ranks, not a vertical list, at every viewport size.
-const lr=['flowchart LR','R["Root"]',...['S1','S2','A1','A2','W1'].map(x=>'R --> '+x+'["Branch '+x+'"]'),'S1 --> C1["Detail"]'].join('\\n');
+const lr=['flowchart LR','R["Root"]',...['S1','S2','A1','A2','W1'].map(x=>'R --> '+x+'["Branch '+x+'"]'),'S1 --> C1["Detail"]'].join('\n');
 document.documentElement.clientWidth=390;
 const phoneLr=draw(lr,360,16,false).kids[0];
 document.documentElement.clientWidth=1440;
@@ -93,7 +93,7 @@ const lrRoot=lrNodes.find(x=>x.attrs['data-node-id']==='R');
 const lrChild=lrNodes.find(x=>x.attrs['data-node-id']==='S1');
 assert.ok(Number(lrRoot.kids[0].attrs.x)<Number(lrChild.kids[0].attrs.x),'LR root is left of its child');
 assert.ok(Number(phoneLr.attrs.viewBox.split(' ')[2])>Number(phoneLr.attrs.viewBox.split(' ')[3]),'LR diagram uses a landscape canvas');
-const rl=['flowchart RL','R["Root"]','R --> A["First"]','R --> B["Second"]','A --> C["Detail"]'].join('\\n');
+const rl=['flowchart RL','R["Root"]','R --> A["First"]','R --> B["Second"]','A --> C["Detail"]'].join('\n');
 const rlSvg=draw(rl,360,16,false).kids[0];
 const rlNodes=rlSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
 const rlRoot=rlNodes.find(x=>x.attrs['data-node-id']==='R');
