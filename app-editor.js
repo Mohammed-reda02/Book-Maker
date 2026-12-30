@@ -167,7 +167,7 @@ const chapterHeading=c=>(bk.chapters.length>1||!PLACEHOLDER.test(c.title))?c.tit
 
 /* Local Mermaid subset renderer. Labels are SVG text nodes, never HTML. */
 const MINDMAP_FONT_KEY='bm2-mindmap-font',MINDMAP_FONT_MIN=12,MINDMAP_FONT_MAX=26,MINDMAP_FONT_DEFAULT=16;
-const FLOWCHART_FONT_KEY='bm2-flowchart-font',FLOWCHART_FONT_MIN=10,FLOWCHART_FONT_MAX=48,FLOWCHART_FONT_DEFAULT=14;
+const FLOWCHART_FONT_KEY='bm2-flowchart-font',FLOWCHART_FONT_MIN=5,FLOWCHART_FONT_MAX=48,FLOWCHART_FONT_DEFAULT=14;
 function getFlowchartFontSize(){
   const raw=pref(FLOWCHART_FONT_KEY),saved=raw==null||raw===''?NaN:Number(raw);
   return Number.isFinite(saved)?Math.min(FLOWCHART_FONT_MAX,Math.max(FLOWCHART_FONT_MIN,Math.round(saved))):FLOWCHART_FONT_DEFAULT;
