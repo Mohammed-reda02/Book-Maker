@@ -37,7 +37,7 @@ const text=nodes(wrapped).find(g=>g.attrs['data-node-id']==='m1').kids.find(x=>x
 assert.ok(text.kids.length<=4,'node labels must wrap to no more than four visual lines');
 assert.ok(text.kids.map(x=>x.textContent||'').join('').length>0,'node text must remain present');
 assert.strictEqual(text.style.values['font-size'],'16px','mind map font must match the selected writing size');
-const larger=draw('mindmap\\n  root((Central idea))\\n    Study\\n    Work',360,24,false).kids[0];
+const larger=draw('mindmap\n  root((Central idea))\n    Study\n    Work',360,24,false).kids[0];
 const largerText=nodes(larger)[1].kids.find(x=>x.tag==='text');
 assert.strictEqual(largerText.style.values['font-size'],'24px','changing mind map font must update SVG text');
 const smallRect=nodes(short)[1].kids.find(x=>x.tag==='rect'),largeRect=nodes(larger)[1].kids.find(x=>x.tag==='rect');
