@@ -181,7 +181,7 @@ function setMindmapFontSize(value){
 }
 function mindmapFontTools(){
   return h('div',{className:'mindmap-font-tools'},
-    h('span',{className:'mindmap-font-label'},t('textSizes')),
+    h('span',{className:'mindmap-font-label'},lang==='ar'?'حجم خط الخريطة':'Mind map font size'),
     btn('−',()=>setMindmapFontSize(getMindmapFontSize()-1),{'aria-label':'Decrease mind map font',disabled:getMindmapFontSize()<=MINDMAP_FONT_MIN}),
     h('b',{id:'mindmap-font-value'},getMindmapFontSize()+'px'),
     btn('+',()=>setMindmapFontSize(getMindmapFontSize()+1),{'aria-label':'Increase mind map font',disabled:getMindmapFontSize()>=MINDMAP_FONT_MAX}));
@@ -450,11 +450,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const allLeaves=mind&&kids.length>1&&kids.every(k=>!outgoing.get(k.id).length);
       const fitsRow=list=>list.reduce((sum,w)=>sum+w,0)+gap*(list.length-1)<=room;
       let widths=allLeaves?kids.map(k=>Math.min(room,Math.max(minW,Math.ceil(measure(labelOf(k)))+small*2+2))):null;
-      if(widths&&!fitsRow(widths)){
-        const sum=widths.reduce((a,b)=>a+b,0), scale=(room-gap*(widths.length-1))/sum;
-        const squeezed=widths.map(w=>Math.max(minW,Math.floor(w*scale)));
-        widths=scale>=.72&&fitsRow(squeezed)?squeezed:null;
-      }
+      // Keep the chosen font readable: if the natural boxes do not fit, stack the
+      // children vertically instead of squeezing every label into narrow columns.
+      if(widths&&!fitsRow(widths))widths=null;
       if(widths){
         const busY=cursorY+Math.round(groupGap*.7),top=busY+Math.round(groupGap*.6);
         const drawn=kids.map((k,i)=>{
