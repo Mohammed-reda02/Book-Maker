@@ -127,28 +127,37 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .seg button[aria-pressed=true]{background:var(--blue);color:var(--on);font-weight:700}
 
 /* columns: the same text, set in two or three */
-/* Text keeps its normal columns. Chapters with illustrations switch to per-drawing flex sizing:
-   every drawing has its own max width, and the row count emerges from the available space. */
+/* Text keeps its normal columns. Illustration blocks opt out of text columns. */
 .blocks.cols{column-count:var(--cols,2);column-width:230px;column-gap:28px;column-rule:1px dashed var(--line)}
 .blocks.cols:has(.illustration){column-count:1;column-width:auto;column-rule:0}
 .blocks.cols .sec,.blocks.cols .block{break-inside:avoid}
 .blocks.cols .sec{break-inside:auto}
 .blocks.cols .sec-head{break-after:avoid}
-.blocks:has(.illustration) .sec-body:has(> .block .illustration){display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:8px 12px}
-.blocks:has(.illustration) .sec-body > .block:has(.illustration){flex:0 1 var(--drawing-max-width,360px);width:var(--drawing-max-width,360px);max-width:100%;min-width:0;margin:0 0 5px}
-.blocks:has(.illustration) .sec-body > .block:has(.illustration-panels){display:contents;flex:none;width:auto;max-width:none}
-.block .illustration.illustration-panels{display:contents}
-.illustration-panel{flex:0 1 var(--drawing-max-width,360px);width:var(--drawing-max-width,360px);max-width:100%;min-width:0;margin:0 0 5px;text-align:center}
-.illustration-panel .svg-drawing{display:block;width:100%;max-width:100%;height:auto;max-height:55vh;object-fit:contain;margin-inline:auto}
-.blocks:has(.illustration) .sec-body > .block:not(:has(.illustration)){flex:1 0 100%;min-width:0}
+
+/* The panel wrapper owns its layout. This works in editor, reader and paper pages,
+   without relying on display:contents or a particular .blocks ancestor. */
+.block .illustration.illustration-panels{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;
+  gap:16px;width:100%;max-width:none;margin:0;text-align:center
+}
+.illustration-panel{
+  flex:0 1 var(--drawing-max-width,360px);width:var(--drawing-max-width,360px);
+  max-width:100%;min-width:0;margin:0;text-align:center
+}
+.illustration-panel .svg-drawing{
+  display:block;width:100%;max-width:100%;height:auto;max-height:55vh;
+  object-fit:contain;margin-inline:auto
+}
 .block .illustration{display:block;width:100%;max-width:100%;margin:0;text-align:center}
 .block .illustration img{display:block;width:100%;max-width:var(--drawing-max-width,360px);max-height:55vh;height:auto;object-fit:contain;margin-inline:auto}
 .block .illustration.diagram-wrap{padding:0;overflow:hidden}
 .block .illustration .svg-drawing{width:100%;max-width:100%;max-height:55vh;height:auto;object-fit:contain}
-@media(max-width:760px){
-  .blocks:has(.illustration) .sec-body > .block:has(.illustration){flex-basis:100%;width:100%}
-  .block .illustration.illustration-panels{display:contents}
-  .illustration-panel{flex:0 0 100%;width:100%;max-width:100%}
+
+/* Through phone and narrow-tablet widths, force one panel per row.
+   Wider tablets and desktops fit as many capped panels as the available width allows. */
+@media(max-width:900px){
+  .block .illustration.illustration-panels{flex-direction:column;align-items:center}
+  .illustration-panel{flex:0 1 auto;width:var(--drawing-max-width,360px);max-width:100%}
 }
 @media(max-width:760px){.blocks.cols{column-gap:16px;column-width:auto;column-count:1}.chapbar input{font-size:19px;flex-basis:140px}.chapbar .ic{width:34px;height:34px;min-height:34px}}
 
