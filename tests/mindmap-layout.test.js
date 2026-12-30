@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
 const src=fs.readFileSync(path.join(__dirname,'..','app-editor.js'),'utf8');
 const helpers=src.slice(src.indexOf('const strongDirection'),src.indexOf('const TERM'));
 const code=helpers+src.slice(src.indexOf('function diagramSvg'),src.indexOf('/* One content model'));
-const el=(tag,attrs={})=>({tag,attrs,kids:[],style:{setProperty(){}},setAttribute(k,v){this.attrs[k]=v},append(...n){this.kids.push(...n)},replaceChildren(...n){this.kids=n}});
+const el=(tag,attrs={})=>({tag,attrs,kids:[],style:{values:{},setProperty(k,v){this.values[k]=v}},setAttribute(k,v){this.attrs[k]=v},append(...n){this.kids.push(...n)},replaceChildren(...n){this.kids=n}});
 const document={documentElement:{clientWidth:720},body:{},createElementNS:(_,t)=>el(t),createElement:()=>({getContext:()=>null})};
 const draw=new Function('document','h','getComputedStyle','ARABIC',code+';return diagramSvg')(
   document,(tag,attrs={},...kids)=>({...el(tag,attrs),kids}),()=>({fontSize:'16px',fontFamily:'sans-serif'}),/[\u0600-\u06FF]/);
@@ -27,6 +27,12 @@ const wrapped=draw('mindmap\n  root((Central idea))\n    '+longLabel,360,16,fals
 const text=nodes(wrapped).find(g=>g.attrs['data-node-id']==='m1').kids.find(x=>x.tag==='text');
 assert.ok(text.kids.length<=4,'node labels must wrap to no more than four visual lines');
 assert.ok(text.kids.map(x=>x.textContent||'').join('').length>0,'node text must remain present');
+assert.strictEqual(text.style.values['font-size'],'16px','mind map font must match the selected writing size');
+const extraLong='Supercalifragilisticexpialidocious'.repeat(5);
+const longSvg=draw(['mindmap','  root((Root))','    '+extraLong].join('\n'),360,18,false).kids[0];
+const longText=nodes(longSvg).find(g=>g.attrs['data-node-id']==='m1').kids.find(x=>x.tag==='text');
+assert.strictEqual(longText.style.values['font-size'],'18px','very long labels must not silently shrink the font');
+assert.ok(longText.kids.length>=4,'long labels expand vertically rather than losing text or shrinking');
 const deep=['mindmap','  root((جذر PSA))'];
 for(let i=1;i<=24;i++)deep.push('  '+'  '.repeat(i)+'فرع '+i+' PSA 5-alpha reductase');
 const deepSvg=draw(deep.join('\n'),320,16,false).kids[0],deepNodes=nodes(deepSvg);
@@ -34,7 +40,7 @@ assert.strictEqual(deepNodes.length,25,'all deeply nested nodes remain present')
 assert.strictEqual(edges(deepSvg).length,24,'all parent-child connectors remain present');
 const rects=deepNodes.map(g=>g.kids.find(x=>x.tag==='rect'));
 assert.ok(rects.every(r=>Number(r.attrs.x)>=0&&Number(r.attrs.x)+Number(r.attrs.width)<=320),'deep nodes stay inside available width');
-assert.ok(deepNodes.some(g=>g.kids.find(x=>x.tag==='text')?.kids.some(t=>t.attrs.direction==='ltr'&&t.attrs['unicode-bidi']==='isolate')),'mixed Arabic/Latin labels isolate Latin runs');
+assert.ok(deepNodes.some(g=>g.kids.find(x=>x.tag==='text')?.kids.some(t=>t.attrs.direction==='rtl'&&t.attrs['unicode-bidi']==='plaintext'&&t.textContent?.includes('PSA'))),'mixed Arabic/Latin labels are kept whole for Unicode bidi resolution');
 console.log('ok adaptive rows, screen-width packing, four-line labels, tree connectors, deep mixed-script bounds');
 
 // Flowcharts remain on their existing renderer path.
