@@ -194,19 +194,50 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const box=tag.match(/\sviewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i)
       ||[null,tag.match(/\swidth\s*=\s*["']([\d.]+)/i)?.[1],tag.match(/\sheight\s*=\s*["']([\d.]+)/i)?.[1]];
     if(!/\sxmlns\s*=/i.test(tag))raw=raw.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
-    // Split one SVG canvas into independent panels when it contains large rounded panel backgrounds.
+    // Split a multi-panel SVG into independent, content-cropped SVGs.
+    // The whitespace separator must be a real \s regex escape; a double-escaped
+    // version silently made viewBox parsing fail for the common "0 0 W H" form.
     try{
       const parsed=new DOMParser().parseFromString(raw,'image/svg+xml'),root=parsed.documentElement;
-      const vb=(root.getAttribute('viewBox')||'0 0 '+(parseFloat(root.getAttribute('width'))||0)+' '+(parseFloat(root.getAttribute('height'))||0)).trim().split(/[\\s,]+/).map(Number);
+      const vb=(root.getAttribute('viewBox')||'0 0 '+(parseFloat(root.getAttribute('width'))||0)+' '+(parseFloat(root.getAttribute('height'))||0)).trim().split(/[\s,]+/).map(Number);
       const [vx,vy,vw,vh]=vb;
-      const panels=[...root.querySelectorAll(':scope > rect')].map(r=>({
-        x:parseFloat(r.getAttribute('x')||0),y:parseFloat(r.getAttribute('y')||0),
-        w:parseFloat(r.getAttribute('width')||0),h:parseFloat(r.getAttribute('height')||0),
-        rx:parseFloat(r.getAttribute('rx')||0)
-      })).filter(p=>p.rx>0&&p.w>0&&p.h>0&&p.w*p.h<vw*vh*.75&&p.w*p.h>vw*vh*.04);
+      const panels=[...root.children].map((r,index)=>({
+        index,element:r,x:parseFloat(r.getAttribute('x')||0),y:parseFloat(r.getAttribute('y')||0),
+        w:parseFloat(r.getAttribute('width')||0),h:parseFloat(r.getAttribute('height')||0)
+      })).filter(p=>p.element.localName.toLowerCase()==='rect'&&p.w>0&&p.h>0&&
+        Number.isFinite(vw)&&Number.isFinite(vh)&&vw>0&&vh>0&&
+        p.w*p.h<vw*vh*.75&&p.w*p.h>vw*vh*.04);
       if(!parsed.querySelector('parsererror')&&panels.length>1){
+        // Measure top-level SVG elements in the browser so each output keeps
+        // only artwork intersecting its panel. Keep defs/styles even without a bbox.
+        let childBounds=[];
+        let measureHost=null;
+        try{
+          measureHost=document.createElement('div');
+          measureHost.style.cssText='position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;overflow:hidden';
+          const measureRoot=root.cloneNode(true);
+          measureRoot.setAttribute('width',String(vw));measureRoot.setAttribute('height',String(vh));
+          measureHost.append(measureRoot);document.body.append(measureHost);
+          childBounds=[...measureRoot.children].map(child=>{
+            try{
+              const b=child.getBBox();
+              return {x:b.x,y:b.y,w:b.width,h:b.height};
+            }catch(_){return null}
+          });
+        }catch(_){childBounds=[]}
+        finally{measureHost?.remove()}
+        const keepAlways=new Set(['defs','style','title','desc','metadata']);
         const items=panels.map((p,i)=>{
           const clone=root.cloneNode(true);
+          const children=[...clone.children];
+          const kept=children.filter((child,index)=>{
+            if(keepAlways.has(child.localName.toLowerCase()))return true;
+            const b=childBounds[index];
+            if(!b)return true;
+            if(!b.w&&!b.h)return true;
+            return b.x<=p.x+p.w&&b.x+b.w>=p.x&&b.y<=p.y+p.h&&b.y+b.h>=p.y;
+          });
+          clone.replaceChildren(...kept);
           clone.setAttribute('viewBox',[p.x,p.y,p.w,p.h].join(' '));
           clone.setAttribute('width',p.w);clone.setAttribute('height',p.h);
           const serialized=new XMLSerializer().serializeToString(clone);
@@ -215,7 +246,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
               src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(serialized),
               style:'aspect-ratio:'+p.w+'/'+p.h}));
         });
-        return h('div',{className:'illustration illustration-panels'},items);
+        return h('div',{className:'illustration illustration-panels',
+          style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),360px));justify-content:center;align-items:start;gap:16px;width:100%;max-width:100%;'},
+          items);
       }
     }catch(_){}
     // No panel structure found: keep the original SVG as one illustration.

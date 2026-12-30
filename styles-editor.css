@@ -134,30 +134,16 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .blocks.cols .sec{break-inside:auto}
 .blocks.cols .sec-head{break-after:avoid}
 
-/* The panel wrapper owns its layout. This works in editor, reader and paper pages,
-   without relying on display:contents or a particular .blocks ancestor. */
+/* Each detected SVG panel is its own item. The grid uses the available page
+   width, so phones get one per row and wider screens fit as many as possible. */
 .block .illustration.illustration-panels{
-  display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;
-  gap:16px;width:100%;max-width:none;margin:0;text-align:center
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),360px));
+  justify-content:center;align-items:start;gap:16px;width:100%;max-width:100%;margin:0;text-align:center
 }
-.illustration-panel{
-  flex:0 1 var(--drawing-max-width,360px);width:var(--drawing-max-width,360px);
-  max-width:100%;min-width:0;margin:0;text-align:center
-}
+.illustration-panel{width:100%;max-width:var(--drawing-max-width,360px);min-width:0;margin:0;text-align:center}
 .illustration-panel .svg-drawing{
   display:block;width:100%;max-width:100%;height:auto;max-height:55vh;
   object-fit:contain;margin-inline:auto
-}
-.block .illustration{display:block;width:100%;max-width:100%;margin:0;text-align:center}
-.block .illustration img{display:block;width:100%;max-width:var(--drawing-max-width,360px);max-height:55vh;height:auto;object-fit:contain;margin-inline:auto}
-.block .illustration.diagram-wrap{padding:0;overflow:hidden}
-.block .illustration .svg-drawing{width:100%;max-width:100%;max-height:55vh;height:auto;object-fit:contain}
-
-/* Through phone and narrow-tablet widths, force one panel per row.
-   Wider tablets and desktops fit as many capped panels as the available width allows. */
-@media(max-width:900px){
-  .block .illustration.illustration-panels{flex-direction:column;align-items:center}
-  .illustration-panel{flex:0 1 auto;width:var(--drawing-max-width,360px);max-width:100%}
 }
 @media(max-width:760px){.blocks.cols{column-gap:16px;column-width:auto;column-count:1}.chapbar input{font-size:19px;flex-basis:140px}.chapbar .ic{width:34px;height:34px;min-height:34px}}
 
