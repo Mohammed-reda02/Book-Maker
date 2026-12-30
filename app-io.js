@@ -35,12 +35,44 @@ function exportDialog(){
   update();
 }
 function pickProject(){$('#projectFile').click()}
+/* Imported copies must not reuse IDs already present in this library.
+   Book, chapter and block IDs anchor reading positions, bookmarks and backup history. */
+function uniqueImportedBooks(incoming,existing){
+  const used=new Set();
+  const collect=book=>[book.id,...book.chapters.flatMap(c=>[c.id,...c.blocks.map(b=>b.id)])];
+  existing.forEach(book=>collect(book).forEach(id=>used.add(id)));
+  for(const book of incoming){
+    const ids=collect(book);
+    if(ids.some(id=>used.has(id))){
+      const remap=new Map();
+      const fresh=()=>{
+        let id;
+        do{id=uid()}while(used.has(id));
+        used.add(id);
+        return id;
+      };
+      let old=book.id;
+      book.id=fresh(); remap.set(old,book.id);
+      for(const chapter of book.chapters){
+        old=chapter.id; chapter.id=fresh(); remap.set(old,chapter.id);
+        for(const block of chapter.blocks){
+          old=block.id; block.id=fresh(); remap.set(old,block.id);
+        }
+      }
+      book.marks=(book.marks||[]).map(id=>remap.get(id)||id);
+    }else{
+      ids.forEach(id=>used.add(id));
+    }
+  }
+  return incoming;
+}
+
 /* Import only ever adds books; it never replaces the ones already there. */
 function importProject(input){
   const f=input.files[0]; input.value=''; if(!f)return;
   if(f.size>MAX_PROJECT)return toast(t('tooBig50'));
   f.text().then(async raw=>{
-    const added=parseProject(raw);
+    const added=uniqueImportedBooks(parseProject(raw),books);
     if(typeof bmBackupCaptureQueued==='function')await bmBackupCaptureQueued(books);
     snap(t('importFile'));
     books.unshift(...added); touch(); view='library'; render(); toast(t('imported')+num(added.length));
