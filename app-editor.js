@@ -195,7 +195,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       ||[null,tag.match(/\swidth\s*=\s*["']([\d.]+)/i)?.[1],tag.match(/\sheight\s*=\s*["']([\d.]+)/i)?.[1]];
     if(!/\sxmlns\s*=/i.test(tag))raw=raw.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
     // the ratio is set up front so paper pages measure the right height before the image loads
-    return h('div',{className:'diagram-wrap'},h('img',{className:'svg-drawing',alt:'SVG',
+    return h('div',{className:'diagram-wrap illustration'},h('img',{className:'svg-drawing',alt:'SVG',
       src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw),style:box[1]&&box[2]?'aspect-ratio:'+box[1]+'/'+box[2]:''}));
   }
   const ns='http://www.w3.org/2000/svg';
@@ -631,6 +631,34 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   }
   return makeMindWrap(root,mind?'mindmap-compact':'');
 }
+/* Keep each illustration's own maximum width. The row layout then fits as many
+   drawings as their individual dimensions allow, instead of imposing a fixed count. */
+function illustrationWidth(width,height){
+  const ratio=Number(width)/Number(height);
+  return ratio<.85?240:ratio<1.6?300:360;
+}
+function sizeIllustrationBlock(el,b){
+  if(b.type==='diagram'){
+    const raw=String(b.text||'').trim().replace(/^\x60{3}svg\s*|\s*\x60{3}$/gi,'');
+    if(!/^<svg[\s>]/i.test(raw))return;
+    const tag=raw.match(/^<svg[^>]*>/i)?.[0]||'';
+    const vb=tag.match(/\sviewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+    const width=vb?.[1]||tag.match(/\swidth\s*=\s*["']([\d.]+)/i)?.[1];
+    const height=vb?.[2]||tag.match(/\sheight\s*=\s*["']([\d.]+)/i)?.[1];
+    if(width&&height)el.style.setProperty('--drawing-max-width',illustrationWidth(width,height)+'px');
+    return;
+  }
+  if(b.type==='image'){
+    const img=el.querySelector('.illustration img');
+    if(!img)return;
+    const apply=()=>{
+      if(!img.naturalWidth||!img.naturalHeight)return;
+      const cap=illustrationWidth(img.naturalWidth,img.naturalHeight);
+      el.style.setProperty('--drawing-max-width',Math.min(cap,img.naturalWidth)+'px');
+    };
+    if(img.complete)apply();else img.addEventListener('load',apply,{once:true});
+  }
+}
 /* One content model, used by the editor page, the reader and paper pages. */
 function blockBody(b){
   const lines=b.text.split('\n').filter(x=>x.trim());
@@ -642,12 +670,16 @@ function blockBody(b){
     case 'table':return h('div',{className:'tbl'},h('table',{dir:textDir(b.text)},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:textDir(c.trim())},inline(c.trim()))))))));
     case 'quote':return h('blockquote',{dir:textDir(b.text)},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
-    case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:textDir(b.text)},rich(b.text)));
+    case 'image':return h('figure',{className:'illustration'},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:textDir(b.text)},rich(b.text)));
     case 'diagram':return diagramSvg(b.text);
     default:return paragraph(b.text||t('paragraph'));
   }
 }
-const plainBlock=b=>h('div',{className:'block','data-id':b.id},blockBody(b));
+const plainBlock=b=>{
+  const el=h('div',{className:'block','data-id':b.id},blockBody(b));
+  sizeIllustrationBlock(el,b);
+  return el;
+};
 
 function sectionEl(x,wrap,paint=true){
   return h('section',{className:'sec c'+x.color},
@@ -762,6 +794,7 @@ function mindmapEditorTools(b){
 function blockEl(b,i){
   const on=sel===b.id;
   const el=h('div',{className:'block'+(on?' on':''),tabIndex:0,'data-id':b.id},blockBody(b));
+  sizeIllustrationBlock(el,b);
   el.addEventListener('click',()=>{if(!on){snap(t('edit'));sel=b.id;render()}});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===el){snap(t('edit'));sel=b.id;render();$('.block.on textarea')?.focus()}});
   el.addEventListener('dragover',e=>e.preventDefault());
@@ -771,7 +804,7 @@ function blockEl(b,i){
     let mindTools=null;
     const area=h('textarea',{value:b.text,dir:'auto','aria-label':hint,placeholder:hint,
       oninput:e=>{b.text=e.target.value;touch();el.replaceChild(blockBody(b),el.firstChild);
-        if(mindTools){const fresh=mindmapEditorTools(b);if(fresh){mindTools.replaceWith(fresh);mindTools=fresh}else{mindTools.remove();mindTools=null}}}});
+        sizeIllustrationBlock(el,b);if(mindTools){const fresh=mindmapEditorTools(b);if(fresh){mindTools.replaceWith(fresh);mindTools=fresh}else{mindTools.remove();mindTools=null}}}});
     mindTools=b.type==='diagram'&&/^\s*mindmap\s*$/im.test(b.text)?mindmapEditorTools(b):null;
     el.append(h('div',{className:'tools'},area,mindTools,b.type==='image'&&fileField(src=>{b.src=src;touch();render()}),
       h('div',{className:'row'},
