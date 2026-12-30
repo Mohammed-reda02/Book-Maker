@@ -209,14 +209,11 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     });
   };
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-  const lines=String(source||'').split(/\r?\n/),mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x)),nodes=new Map(),edges=[],edgeKeys=new Set();
+  const lines=String(source||'').split(/\r?\n/),mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x)),direction=(lines.map(x=>x.match(/^\s*(?:flowchart|graph)\s+(TD|TB|BT|LR|RL)\b/i)?.[1]?.toUpperCase()).find(Boolean)||'TD'),horizontalFlow=!mind&&(direction==='LR'||direction==='RL'),nodes=new Map(),edges=[],edgeKeys=new Set();
   let initialWidth=Number(availableWidth);
   if(!initialWidth){try{const host=document.querySelector('.reader .page')||document.querySelector('.page')||document.querySelector('#main');initialWidth=host?.clientWidth||document.documentElement?.clientWidth||720}catch(_){initialWidth=document.documentElement?.clientWidth||720}}
-  // Keep horizontal flowcharts on their desktop-sized canvas on phones; the SVG scales down to fit without changing the tree layout.
   const screenWidth=document.documentElement?.clientWidth||720;
-  const horizontalFlow=!mind&&lines.some(x=>/^\s*(?:flowchart|graph)\s+(?:LR|RL)\b/i.test(x));
-  const minLayoutWidth=screenWidth<=600&&horizontalFlow?1200:screenWidth<=600?720:160;
-  const layoutWidth=Math.max(minLayoutWidth,Math.min(1200,initialWidth||screenWidth));
+  const layoutWidth=Math.max(screenWidth<=600?720:160,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
   const fontPx=mind?Math.max(MINDMAP_FONT_MIN,Math.min(MINDMAP_FONT_MAX,Number(fontSize)||getMindmapFontSize())):Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
@@ -410,7 +407,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const estimateRow=ids=>ids.reduce((sum,id)=>sum+Math.min(estimatedNodeWidth,Math.max(96,Math.ceil(measure(nodes.get(id).label))+nodeMargin*2)),0)+Math.max(0,ids.length-1)*12;
   const estimatedDiagramWidth=mind?24+Math.max(...rankKeys.map(r=>estimateRow(order.get(r)))):24+maxBreadth*estimatedNodeWidth+(maxBreadth-1)*12;
   // A flowchart that is a plain tree but far wider than the page would shrink to unreadable: list it downwards too.
-  const flowTree=!mind&&edges.length>0&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2)
+  const flowTree=!mind&&!horizontalFlow&&edges.length>0&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2)
     &&40+maxBreadth*220+(maxBreadth-1)*24>layoutWidth*1.35;
   if(mind||flowTree){
     const width=layoutWidth,pad=8;
@@ -539,17 +536,35 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   }
   const rankWidth=r=>order.get(r).reduce((sum,id)=>sum+prepared.get(id).w,0)+Math.max(0,order.get(r).length-1)*gx;
   const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
-  const rankY=new Map();let cursorY=pad;
-  rankKeys.forEach((r,i)=>{rankY.set(r,cursorY);cursorY+=rankHeights[i]+gy});
-  const width=Math.max(280,pad*2+Math.max(...rankKeys.map(rankWidth))),height=cursorY-gy+pad;
   const pos=new Map();
-  for(const r of rankKeys){
-    const ids=order.get(r);let x=(width-rankWidth(r))/2;
-    const rowH=rankHeights[rankKeys.indexOf(r)],y0=rankY.get(r);
-    for(const id of ids){
-      const p=prepared.get(id);
-      pos.set(id,{x,y:y0+(rowH-p.height)/2,w:p.w,h:p.height});
-      x+=p.w+gx;
+  let width,height;
+  if(horizontalFlow){
+    const columnWidths=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).w)));
+    const columnX=new Map();let cursorX=pad;
+    rankKeys.forEach((r,i)=>{columnX.set(r,cursorX);cursorX+=columnWidths[i]+gy});
+    width=Math.max(280,cursorX-gy+pad);
+    height=Math.max(180,pad*2+Math.max(...rankKeys.map(rankWidth)));
+    for(const [i,r] of rankKeys.entries()){
+      const ids=order.get(r),columnH=rankWidth(r);
+      let y=pad+(height-pad*2-columnH)/2;
+      for(const id of ids){
+        const p=prepared.get(id),x=direction==='RL'?width-pad-columnX.get(r)-p.w:columnX.get(r);
+        pos.set(id,{x,y,w:p.w,h:p.height});
+        y+=p.height+gx;
+      }
+    }
+  }else{
+    const rankY=new Map();let cursorY=pad;
+    rankKeys.forEach((r,i)=>{rankY.set(r,cursorY);cursorY+=rankHeights[i]+gy});
+    width=Math.max(280,pad*2+Math.max(...rankKeys.map(rankWidth)));height=cursorY-gy+pad;
+    for(const r of rankKeys){
+      const ids=order.get(r);let x=(width-rankWidth(r))/2;
+      const rowH=rankHeights[rankKeys.indexOf(r)],y0=rankY.get(r);
+      for(const id of ids){
+        const p=prepared.get(id);
+        pos.set(id,{x,y:y0+(rowH-p.height)/2,w:p.w,h:p.height});
+        x+=p.w+gx;
+      }
     }
   }
 
@@ -571,21 +586,23 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
     const oi=outIndex.get(a+'\\u0000'+b)||0,ii=inIndex.get(a+'\\u0000'+b)||0;
     const oc=Math.max(1,outgoing.get(a).length),ic=Math.max(1,incoming.get(b).length);
-    const x1=p.x+p.w*(0.25+0.5*(oi+1)/(oc+1)),y1=p.y+p.h-inset(a,p,x1);
-    const x2=q.x+q.w*(0.25+0.5*(ii+1)/(ic+1)),y2=q.y+inset(b,q,x2);
-    const mid=p.y+p.h+Math.max(12,(q.y-p.y-p.h)/2);
+    const x1=horizontalFlow?(direction==='RL'?p.x:p.x+p.w):p.x+p.w*(0.25+0.5*(oi+1)/(oc+1));
+    const y1=horizontalFlow?p.y+p.h*(0.25+0.5*(oi+1)/(oc+1)):p.y+p.h-inset(a,p,x1);
+    const x2=horizontalFlow?(direction==='RL'?q.x+q.w:q.x):q.x+q.w*(0.25+0.5*(ii+1)/(ic+1));
+    const y2=horizontalFlow?q.y+q.h*(0.25+0.5*(ii+1)/(ic+1)):q.y+inset(b,q,x2);
+    const mid=horizontalFlow?p.x+(direction==='RL'?-1:1)*Math.max(12,Math.abs(q.x-(p.x+p.w))/2):p.y+p.h+Math.max(12,(q.y-p.y-p.h)/2);
     let markerEnd='url(#diagram-arrow)';
     if(edgeStyle?.stroke){
       const markerId='diagram-arrow-'+edgeIndex,customMarker=svg('marker',{id:markerId,viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'});
       const arrow=svg('path',{d:'M 0 0 L 10 5 L 0 10 z'});arrow.style.setProperty('fill',edgeStyle.stroke);
       customMarker.append(arrow);defs.append(customMarker);markerEnd='url(#'+markerId+')';
     }
-    const path=svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':markerEnd});
+    const path=svg('path',{d:horizontalFlow?'M '+x1+' '+y1+' H '+mid+' V '+y2+' H '+x2:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':markerEnd});
     if(edgeStyle?.stroke)path.style.setProperty('stroke',edgeStyle.stroke);
     root.append(path);
     if(label){
       const direction=firstStrongDirection(label);
-      const t=svg('text',{x:x2,y:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction,'unicode-bidi':'plaintext'});
+      const t=svg('text',{x:horizontalFlow?mid:x2,y:horizontalFlow?Math.min(y1,y2)-8:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction,'unicode-bidi':'plaintext'});
       if(edgeStyle?.color)t.style.setProperty('fill',edgeStyle.color);
       appendSvgMixedLine(t,label,x2,0,direction);edgeLabels.push(t);
     }
