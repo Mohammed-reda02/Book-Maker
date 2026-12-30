@@ -152,7 +152,7 @@ padding:.1em .45em;font-size:.78em;line-height:1.5;max-width:100%}
 
 /* Reader and print inherit the active book typography; long mindmaps become a vertical tree. */
 .reader .diagram-wrap.mindmap-tree,
-.reader .diagram-wrap.mindmap-compact{font-size:inherit;overflow:hidden}
+.reader .diagram-wrap.mindmap-compact{font-size:inherit;overflow:hidden;overscroll-behavior-y:auto;touch-action:pan-y pinch-zoom}
 .reader .mindmap-tree .diagram-svg{max-height:none}
 .reader .mindmap-svg .diagram-node text{font:600 .84em var(--sans)}
 .sheet .diagram-wrap.mindmap-tree{break-inside:auto}
