@@ -28,3 +28,15 @@ assert.ok(listed.attrs.viewBox.startsWith('0 0 360 '));
 assert.deepStrictEqual(listed.kids.filter(x=>x.attrs?.class==='diagram-node').map(g=>g.attrs['data-node-id']),['A','B','F','C','D','E']);
 assert.ok(!draw(wide+'\nC --> F',360,16,false).kids[0].attrs.viewBox.startsWith('0 0 360 '));
 console.log('ok wide flowchart tree');
+
+const deep=['mindmap','  root((جذر PSA))'];
+for(let i=1;i<=24;i++)deep.push('  '+'  '.repeat(i)+'فرع '+i+' PSA 5-alpha reductase');
+const deepTree=draw(deep.join('\n'),280,16,false);
+const deepSvg=deepTree.kids[0];
+const deepNodes=deepSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
+assert.strictEqual(deepNodes.length,25,'all deeply nested nodes remain present');
+const rects=deepNodes.map(g=>g.kids.find(x=>x.tag==='rect'));
+assert.ok(rects.every(r=>Number(r.attrs.x)>=8&&Number(r.attrs.x)+Number(r.attrs.width)<=272),'deep nodes stay inside the available width');
+assert.ok(deepNodes.some(g=>g.kids.find(x=>x.tag==='text')?.kids.some(t=>t.attrs.direction==='ltr'&&t.attrs['unicode-bidi']==='isolate')),'mixed Arabic/Latin map labels isolate Latin runs');
+console.log('ok deep mindmap bounds and mixed-script labels');
+
