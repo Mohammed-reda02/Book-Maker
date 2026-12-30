@@ -5,7 +5,6 @@
 /* In an Arabic line, keep a Latin phrase together with its own punctuation ("… : Wie alt bist du?"). */
 const LATIN=/([A-Za-zÀ-ɏ](?:[A-Za-zÀ-ɏ0-9 ,'’\-]*[A-Za-zÀ-ɏ0-9])?(?:(?<=[A-Za-zÀ-ɏ0-9] [A-Za-zÀ-ɏ0-9]+)[.?!…]+)?)/;
 const ARABIC=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/;
-const FIRST_STRONG=/[A-Za-zÀ-ɏ\u0590-\u08FF]/;
 // Arabic anywhere in a text unit sets its base flow to RTL; Latin runs are isolated with BDI.
 const isRtl=x=>ARABIC.test(String(x??''))||/[\u0590-\u05FF]/.test(String(x??''));
 const textDir=x=>isRtl(x)?'rtl':'ltr';
