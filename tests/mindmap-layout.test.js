@@ -125,3 +125,17 @@ assert.ok(Number(rlRoot.kids[0].attrs.x)>Number(rlChild.kids[0].attrs.x),'RL roo
 assert.ok(Number(rlSvg.attrs.viewBox.split(' ')[2])>Number(rlSvg.attrs.viewBox.split(' ')[3]),'RL diagram uses a landscape canvas');
 document.documentElement.clientWidth=720;
 console.log('ok LR and RL flowcharts keep horizontal branching on phones and laptops');
+
+
+// Flowchart labels must wrap with a safety margin inside the fixed node width.
+const longLabel='Foreign body removal requires careful assessment and appropriate instrumentation';
+const labelFlow=draw(['flowchart TD','A["'+longLabel+'"]','A --> B["نوع الجسم الغريب؟ Foreign body type and management"]'].join('\n'),360,16,false);
+const labelNodes=labelFlow.kids[0].kids.filter(x=>x.attrs?.class==='diagram-node');
+for(const node of labelNodes){
+ const rect=node.kids.find(x=>x.tag==='rect');
+ const text=node.kids.find(x=>x.tag==='text');
+ const tspans=text.kids;
+ assert.ok(tspans.length>1,'long flowchart labels wrap to multiple lines');
+ assert.ok(Number(rect.attrs.height)>=tspans.length*18+30,'node height reserves room for every rendered text line');
+}
+console.log('ok flowchart labels wrap with vertical room inside their boxes');
