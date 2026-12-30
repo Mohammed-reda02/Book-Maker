@@ -315,20 +315,29 @@ h1{font-size:var(--f3)}
 /* Final toolbar sizing overrides */
 .searchTools #q{padding-block:10px}
 
-/* spine view: books standing on wooden shelves, as tall as the covers in the grid */
-.racks{--spine-h:clamp(132px,calc((100vw - 92px) / 2),186px);display:grid;gap:22px 10px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;align-items:end}
-.rackName{margin:0 0 6px;font-size:var(--f2);color:var(--blue)}
-.racks>.open,.racks>.loose{grid-column:1/-1}
-@media(min-width:700px){.racks{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
-.rackName button{display:inline-flex;gap:8px;align-items:center;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit}
-.bundle{position:relative;flex:1;min-width:0;height:var(--spine-h);margin:14px 0;padding:0;border:0;background:none;display:flex;justify-content:center;gap:1px}
-.bundle i{flex:1;max-width:22px;border-radius:4px 4px 2px 2px;box-shadow:inset 0 9px #e8c98a55,inset 0 -9px #e8c98a55,inset -3px 0 4px #0004}
-.bundleName{position:absolute;inset-inline:4px;top:50%;transform:translateY(-50%);display:grid;padding:6px 4px;border-radius:8px;background:var(--paper);color:var(--ink);font-weight:700;text-align:center;overflow-wrap:anywhere;box-shadow:0 4px 10px #0006}
+/* spine view: one wooden bookcase, centred on the screen */
+.racks{--spine-h:clamp(132px,calc((100vw - 92px) / 2),186px);display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 290px)}
+.case{display:grid;gap:4px;padding:14px;border-radius:24px;overflow:clip;box-shadow:inset 0 0 0 2px #4a2c1788,inset 0 2px 0 3px #e8c98a44,0 14px 26px -12px #000a;
+background:repeating-linear-gradient(0deg,#0000 0 3px,#00000014 3px 4px,#0000 4px 9px),linear-gradient(110deg,#8a6038,#a87747 22%,#8a5f3a 55%,#5f432c)}
+.rack{display:flex;align-items:stretch;border-radius:8px;position:relative;padding-bottom:22px;
+background:radial-gradient(120% 90% at 50% 100%,#66442a,#452b19 60%,#2a1a0f);box-shadow:inset 0 14px 18px -8px #000c}
+/* the plank: a lit top edge and a darker front face, a little wider than the hollow */
+.rack::after{content:"";position:absolute;inset-inline:-7px;bottom:0;height:22px;border-radius:5px;
+background:linear-gradient(#d3a372 0,#b98552 9px,#7d4f27 10px,#5a3718);box-shadow:0 7px 9px -3px #0009}
+.bay{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;padding:8px 4px 0}
+.bay+.bay{border-inline-start:10px solid #9a6b41;box-shadow:inset 3px 0 5px -2px #000a;border-image:linear-gradient(90deg,#6b4526,#c4945f 45%,#5a3718) 1 / 0 10px}
+[dir=rtl] .bay+.bay{border-image-width:0 10px 0 0}
+[dir=ltr] .bay+.bay{border-image-width:0 0 0 10px}
+.rackName{margin:0 0 6px;min-height:34px;display:flex;justify-content:center;align-items:center;gap:6px;font-size:var(--f1);color:#f6e3c5;text-align:center}
+.rackName button,h2.rackName:not(:has(button)){max-width:100%}
+.rackName button{display:inline-flex;gap:8px;align-items:center;min-height:34px;padding:2px 14px;border:1px solid #e8c98a99;border-radius:999px;background:#0005;color:inherit;font:inherit}
+.rackName button[aria-expanded=true]{background:#e8c98a;color:#3a220f}
+.rackName bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rackName small{opacity:.75}
+.row-books{display:flex;justify-content:center;align-items:flex-end;gap:2px}
 .tagAdd,.tagRow{display:flex;gap:8px;align-items:center}
 .tagAdd input,.tagRow bdi{flex:1;min-width:0;overflow-wrap:anywhere}
-.rack{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:2px;padding:0 10px;border-radius:8px;box-shadow:0 8px 14px -8px #0006;
-background:repeating-linear-gradient(#4a2c17 0 calc(var(--spine-h) + 14px),#b98552 0 calc(var(--spine-h) + 17px),#8a5a30 0 calc(var(--spine-h) + 28px))}
-.spine{flex:none;height:var(--spine-h);min-height:0;margin:14px 0;padding:14px 0;border:0;border-radius:4px 4px 2px 2px;display:grid;place-items:center;overflow:hidden;
+.spine{flex:0 1 auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;height:var(--spine-h);min-height:0;min-width:0;margin:0;padding:14px 0;border:0;border-radius:4px 4px 2px 2px;display:grid;place-items:center;overflow:hidden;
 background-size:cover;background-position:center;position:relative;box-shadow:inset 4px 0 6px -3px #fff5,inset -6px 0 8px -4px #0008,2px 0 4px #0005}
 .spine::before,.spine::after{content:"";position:absolute;inset-inline:0;height:5px;border-block:1px solid #e8c98acc}
 .spine::before{top:8px}.spine::after{bottom:8px}
@@ -338,12 +347,6 @@ font-size:min(14px,calc((var(--spine-h) - 32px) / (var(--len) * .58)))}
 .spine.adlam{font-family:"ADLaM","Cairo",sans-serif;font-weight:400}
 /* Empty books are a little slimmer and quieter; filled books keep the original spine width. */
 .spine.spine-empty{opacity:.68;filter:saturate(.58)}
-/* a tapped book is pulled off the shelf and turns to show its cover */
-dialog.peek{width:min(320px,88vw);text-align:center;perspective:900px}
-dialog.peek .peekCover{display:block;width:min(200px,60vw);margin:0 auto 18px;padding:0;border:0;background:none;transform-origin:right center}
-dialog.peek[open] .peekCover{animation:pull .55s var(--ease-out) both}
-dialog.peek .row{justify-content:center}
-@keyframes pull{from{opacity:0;transform:translateY(30px) rotateY(75deg) scale(.6)}}
 /* switching views: spines drop into the shelf one after another, covers turn back to face out */
 .shelving .spine{animation:shelve .5s var(--ease-out) both;animation-delay:calc(var(--i) * 55ms)}
 @keyframes shelve{from{opacity:0;transform:translateY(-40px) rotate(-9deg)}60%{opacity:1;transform:translateY(3px)}}

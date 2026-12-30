@@ -128,45 +128,89 @@ function spine(b,i){
   const c=b.cover, name=c.title||t('untitled'), img=c.mode==='image'&&c.src;
   const hasContent=b.chapters.some(ch=>ch.blocks.some(block=>String(block.text||'').trim()||block.src));
   const thick=hasContent?34:28;
-  const el=btn(h('span',{dir:'auto'},name),()=>peek(b),{className:'spine'+(c.font==='classic'?' classic':c.font==='adlam'?' adlam':'')+(!hasContent?' spine-empty':''),'aria-label':name,title:name});
+  const el=btn(h('span',{dir:'auto'},name),null,{'data-id':b.id,className:'spine'+(c.font==='classic'?' classic':c.font==='adlam'?' adlam':'')+(!hasContent?' spine-empty':''),'aria-label':name,title:name});
   el.style.cssText=`--len:${name.length};--i:${Math.min(i,20)};width:${thick}px;background-color:${c.color};color:${c.ink}`;
   if(img)el.style.backgroundImage=`linear-gradient(#0006,#0006),url("${c.src}")`;
+  holdable(el,()=>openBook(b),()=>bookMenu(b));
   return el;
 }
-/* Tapping a spine pulls the book out: its cover, then read it or open its menu. */
-function peek(b){
-  const dlg=$('#dlg'); dlg.className='peek';
-  const read=()=>{dlg.close();openBook(b)};
-  dlg.replaceChildren(btn(coverEl(b.cover),read,{className:'peekCover','aria-label':t('read')+': '+(b.cover.title||t('untitled'))}),
-    h('div',{className:'row'},btn(t('read'),read,{className:'primary'}),btn(t('options'),()=>{dlg.close();bookMenu(b)}),btn(t('close'),()=>dlg.close())));
-  dlg.showModal();
+/* One button, two gestures. The browser's own contextmenu covers Android, right click and the menu key;
+   the timer is for iOS, which never sends it. */
+function holdable(el,tap,hold){
+  let timer, down=false, x=0, y=0;
+  const stop=()=>clearTimeout(timer);
+  // lifting the finger after a long press must not click whatever the menu just put under it
+  const swallow=e=>{e.preventDefault();e.stopPropagation()};
+  const fire=()=>{
+    stop(); if($('#dlg').open)return;
+    if(down){
+      addEventListener('click',swallow,{capture:true,once:true});
+      addEventListener('pointerdown',()=>removeEventListener('click',swallow,true),{capture:true,once:true});
+    }
+    hold();
+  };
+  el.addEventListener('pointerdown',e=>{if(e.button)return; down=true; x=e.clientX; y=e.clientY; stop(); timer=setTimeout(fire,550)});
+  el.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop()});
+  for(const type of ['pointerup','pointercancel','pointerleave'])el.addEventListener(type,()=>{stop();down=false});
+  el.addEventListener('contextmenu',e=>{e.preventDefault(); fire()});
+  el.addEventListener('click',tap);
 }
-/* A category stands as one pressed-together set; tapping it fans its spines out across the shelf. */
-let openSet='', unfold=false;
+
+/* One bookcase. Categories share a shelf, parted by a wooden divider; shelves appear only as books need them. */
+let openSet='';
+/* sets: [[category, books]]. Returns shelves, each a list of compartments. A compartment shares its shelf
+   only if its books fit pressed together; the open one (and uncategorised books) get full width. */
+function packShelves(sets,width,open){
+  const share=Math.max(2,Math.floor(width/170)), part=(width-10*(share-1))/share, shelves=[];
+  let joinable=null;
+  for(const [x,group] of sets){
+    const spread=!x||x===open;
+    if(!spread&&group.length*24+8<=part){
+      if(!joinable||joinable.length>=share)shelves.push(joinable=[]);
+      joinable.push({x,books:group,first:true,spread});
+    }else{
+      const per=Math.max(1,Math.floor((width-8)/(spread?36:24)));
+      for(let i=0;i<group.length;i+=per)shelves.push([{x,books:group.slice(i,i+per),first:!i,spread}]);
+      joinable=null;
+    }
+  }
+  return shelves;
+}
+/* Books slide from where they stood to their new place, and the bookcase grows or shrinks with them. */
 function toggleSet(x){
-  openSet=openSet===x?'':x; unfold=!!openSet;
-  render(); $(`[data-set="${CSS.escape(x)}"]`)?.focus({preventScroll:true});
-}
-function bundle(x,group){
-  return btn([
-    ...group.slice(0,8).map(b=>h('i',{style:'background-color:'+b.cover.color})),
-    h('span',{className:'bundleName'},h('bdi',{},tagName(x)),h('small',{},num(group.length)))
-  ],()=>toggleSet(x),{className:'bundle','data-set':x,'aria-expanded':'false','aria-label':tagName(x)+' ('+num(group.length)+')'});
+  const places=()=>new Map($$('.spine[data-id]').map(el=>[el.dataset.id,el.getBoundingClientRect()]));
+  const before=places(), tall=$('.case')?.offsetHeight;
+  openSet=openSet===x?'':x; render();
+  $(`[data-set="${CSS.escape(x)}"]`)?.focus({preventScroll:true});
+  if(calm())return;
+  const after=places(), timing={duration:420,easing:'cubic-bezier(.22,1,.36,1)'};
+  const box=$('.case');
+  if(box&&tall)box.animate([{height:tall+'px'},{height:box.offsetHeight+'px'}],timing);
+  for(const el of $$('.spine[data-id]')){
+    const a=before.get(el.dataset.id), z=after.get(el.dataset.id); if(!a||!z)continue;
+    el.animate([{transform:`translate(${a.left-z.left}px,${a.top-z.top}px) scaleX(${a.width/z.width})`,transformOrigin:'0 0'},
+      {transform:'none',transformOrigin:'0 0'}],timing);
+  }
 }
 function racks(list){
-  const of=x=>list.filter(b=>(b.tag||'')===x), spines=group=>group.map((b,i)=>spine(b,i));
-  const sets=allTags().map(x=>[x,of(x)]).filter(([,group])=>group.length), loose=of('');
-  const moving=unfold; unfold=false;
-  return [
-    ...sets.map(([x,group])=>{
-      const open=openSet===x||tag===x; // filtering by a category shows it already spread out
-      return h('section',{className:'set'+(open?' open':'')+(open&&moving?' shelving':'')},
-        open&&h('h2',{className:'rackName'},btn([h('bdi',{},tagName(x)),icon('x')],()=>{tag='';openSet=x;toggleSet(x)},{'data-set':x,'aria-expanded':'true'})),
-        h('div',{className:'rack'},open?spines(group):bundle(x,group)));
-    }),
-    loose.length&&h('section',{className:'loose'},h('h2',{className:'rackName'},t('noTag')),h('div',{className:'rack'},spines(loose)))
-  ].filter(Boolean);
+  const sets=[...allTags(),''].map(x=>[x,list.filter(b=>(b.tag||'')===x)]).filter(([,group])=>group.length);
+  const main=$('#main'), css=getComputedStyle(main);
+  const width=main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-28; // 28: the wooden frame
+  let i=0;
+  const label=({x,books:group})=>{
+    const text=[h('bdi',{},tagName(x)),h('small',{},num(sets.find(s=>s[0]===x)[1].length))];
+    if(!x||tag===x)return h('h2',{className:'rackName'},text); // nothing to fold
+    return h('h2',{className:'rackName'},btn(text,()=>toggleSet(x),{'data-set':x,'aria-expanded':String(openSet===x)}));
+  };
+  const shelves=packShelves(sets,width,tag||openSet).map(shelf=>h('div',{className:'rack'},shelf.map(c=>
+    h('section',{className:'bay'+(c.spread?' spread':'')},
+      c.first?label(c):h('div',{className:'rackName','aria-hidden':'true'}),
+      h('div',{className:'row-books'},c.books.map(b=>spine(b,i++)))))));
+  return h('div',{className:'case'},shelves);
 }
+/* The shelves are packed for the current width, so turning the phone packs them again. */
+let shelfWidth=innerWidth;
+addEventListener('resize',()=>{if(innerWidth===shelfWidth)return; shelfWidth=innerWidth; if(view==='library'&&spineView&&!searchState.q)render()});
 
 views.library=()=>{
   const list=books.filter(b=>(tab!=='fav'||b.fav)&&(!tag||b.tag===tag));
