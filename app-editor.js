@@ -6,10 +6,9 @@
 const LATIN=/([A-Za-zÀ-ɏ](?:[A-Za-zÀ-ɏ0-9 ,'’\-]*[A-Za-zÀ-ɏ0-9])?(?:(?<=[A-Za-zÀ-ɏ0-9] [A-Za-zÀ-ɏ0-9]+)[.?!…]+)?)/;
 const ARABIC=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/;
 const FIRST_STRONG=/[A-Za-zÀ-ɏ\u0590-\u08FF]/;
-const isRtl=x=>{
-  const first=String(x||'').match(FIRST_STRONG)?.[0]||'';
-  return ARABIC.test(first)||/[\u0590-\u05FF]/.test(first);
-};
+// Arabic anywhere in a text unit sets its base flow to RTL; Latin runs are isolated with BDI.
+const isRtl=x=>ARABIC.test(String(x??''))||/[\u0590-\u05FF]/.test(String(x??''));
+const textDir=x=>isRtl(x)?'rtl':'ltr';
 function rich(x,rtl=isRtl(x)){
   const text=String(x??'');
   // Isolate every Latin phrase inside RTL text so punctuation and numbers stay with it.
@@ -98,20 +97,20 @@ function rows(lines,draw){
 }
 function callout(text,cont){ // cont: kind of a box that was split over two pages
   const lines=text.split('\n'), m=lines[0].match(LABEL);
-  if(!m)return h('div',{className:'card'+(cont?' k-'+cont:'')},rows(lines,(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
+  if(!m)return h('div',{className:'card'+(cont?' k-'+cont:'')},rows(lines,(kids,cls)=>h('div',{dir:textDir(lines.join(' ')),className:cls},kids)));
   const [kind,mark]=kindOf(m[1]);
-  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:'auto'},icon(mark),inline('**'+m[1]+'**')),
+  return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:textDir(m[1])},icon(mark),inline('**'+m[1]+'**')),
     rows([m[2],...lines.slice(1)].filter((x,i)=>x||i),(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
 }
 function paragraph(text){
   if(LABEL.test(text))return callout(text);
-  if(/[:：]$/.test(text)&&text.length<50)return h('p',{dir:'auto',className:'sub'},'▸ ',inline(text));
-  return h('p',{dir:'auto'},line(text));
+  if(/[:：]$/.test(text)&&text.length<50)return h('p',{dir:textDir(text),className:'sub'},'▸ ',inline(text));
+  return h('p',{dir:textDir(text)},line(text));
 }
 /* "Deutsch – عربي" titles go on two lines */
 function title(text){
   const p=text.split(/\s+[–—]\s+/);
-  return p.length===2&&ARABIC.test(p[0])!==ARABIC.test(p[1])?[h('span',{dir:'auto'},p[0]),h('small',{dir:'auto'},p[1])]:rich(text);
+  return p.length===2&&ARABIC.test(p[0])!==ARABIC.test(p[1])?[h('span',{dir:textDir(p[0])},rich(p[0])),h('small',{dir:textDir(p[1])},rich(p[1]))]:rich(text);
 }
 /* "Label: rest" shows the label in bold */
 function line(x){
@@ -479,13 +478,13 @@ function blockBody(b){
   const lines=b.text.split('\n').filter(x=>x.trim());
   if(b.kind)return callout(b.text,b.kind);
   switch(b.type){
-    case 'heading':return h('h3',{dir:'auto',className:'lv'+(b.level||1)},title(b.text||t('heading')));
-    case 'list':if(lines.every(x=>/^[A-Da-d][.)]\s/.test(x)))return h('ul',{className:'options'},lines.map(x=>h('li',{},h('b',{},x[0].toUpperCase()),h('span',{dir:'auto'},inline(x.slice(2).trim())))));
-      return h('ul',{dir:'auto'},rows(lines,(kids,cls)=>h('li',{dir:'auto',className:cls},kids)));
-    case 'table':return h('div',{className:'tbl'},h('table',{dir:'auto'},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:'auto'},inline(c.trim()))))))));
-    case 'quote':return h('blockquote',{dir:'auto'},inline(b.text||t('quote')));
+    case 'heading':return h('h3',{dir:textDir(b.text),className:'lv'+(b.level||1)},title(b.text||t('heading')));
+    case 'list':if(lines.every(x=>/^[A-Da-d][.)]\s/.test(x)))return h('ul',{className:'options'},lines.map(x=>h('li',{},h('b',{},x[0].toUpperCase()),h('span',{dir:textDir(x.slice(2).trim())},inline(x.slice(2).trim())))));
+      return h('ul',{dir:textDir(lines.join(' ')},rows(lines,(kids,cls)=>h('li',{dir:textDir(lines.join(' ')),className:cls},kids)));
+    case 'table':return h('div',{className:'tbl'},h('table',{dir:textDir(b.text)},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:textDir(c.trim())},inline(c.trim()))))))));
+    case 'quote':return h('blockquote',{dir:textDir(b.text)},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
-    case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:'auto'},b.text));
+    case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:textDir(b.text)},rich(b.text)));
     case 'diagram':return diagramSvg(b.text);
     default:return paragraph(b.text||t('paragraph'));
   }
