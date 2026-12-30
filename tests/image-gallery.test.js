@@ -21,7 +21,7 @@ assert.deepStrictEqual(rendered[3].children[0].map(x=>x.id),[4]);
 assert.ok(editor.includes("className:'image-gallery'"),'editor and reader use gallery grouping');
 assert.ok(reader.includes("className:'image-gallery print-gallery'"),'paper layout groups consecutive images');
 assert.ok(reader.includes("k:{type:'image-gallery'}"),'grouped images retain a pagination type marker');
-assert.ok(reader.includes('sheetCols=setup.cols;'),'illustrations no longer force the whole chapter into one column');
+assert.ok(reader.includes("sheetCols=chapterSections.some(section=>section.items.some(item=>item.b.type==='image'))?1:setup.cols;"),'illustration chapters use the full paper width');
 assert.ok(/@media\(max-width:560px\)\{\.image-gallery\{grid-template-columns:minmax\(0,1fr\)/.test(editorCss),'mobile uses one image per row');
 assert.ok(readerCss.includes('.sheet .image-gallery{display:grid;'),'print layout has a dedicated responsive gallery');
 assert.ok(editorCss.includes('object-fit:contain')&&readerCss.includes('object-fit:contain'),'images are not cropped');
