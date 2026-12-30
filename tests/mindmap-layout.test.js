@@ -80,3 +80,14 @@ assert.ok(draw(long,360,16,false).kids[0].attrs.viewBox.startsWith('0 0 720 '));
 assert.strictEqual(draw(wide,360,16,false).kids[0].attrs.viewBox,draw(wide,720,16,false).kids[0].attrs.viewBox,'flowcharts too');
 document.documentElement.clientWidth=720;
 console.log('ok phone diagrams match laptop');
+
+// LR flowcharts keep the same branching layout on phones and scale down instead of becoming a vertical list.
+const lr=['flowchart LR','R["Root"]',...['S1','S2','A1','A2','W1'].map(x=>'R --> '+x+'["Branch '+x+'"]'),'S1 --> C1["Detail"]'].join('\n');
+document.documentElement.clientWidth=390;
+const phoneLr=draw(lr,360,16,false).kids[0];
+assert.ok(!draw(lr,360,16,false).attrs.className.includes('mindmap-tree'),'LR flowcharts must not switch to the vertical list layout on phones');
+document.documentElement.clientWidth=1440;
+const laptopLr=draw(lr,1200,16,false).kids[0];
+assert.strictEqual(phoneLr.attrs.viewBox,laptopLr.attrs.viewBox,'phone LR flowcharts keep the desktop diagram geometry and scale to fit');
+document.documentElement.clientWidth=720;
+console.log('ok LR flowcharts retain branching layout on phones');
