@@ -23,13 +23,30 @@ const wrapped=svg.kids.filter(x=>x.attrs?.class==='diagram-node').some(g=>g.kids
 assert.ok(wrapped,'long category labels should wrap into multiple lines');
 console.log('ok unified tree layout, responsive width, wrapped labels');
 
-// a wide flowchart tree is listed downwards, parents before their own branch; a merging one is left alone
+// TD flowcharts preserve sibling ranks and connected branches on every screen size.
 const wide=['flowchart TD','A["Root"]',...['B','C','D','E'].map(x=>'A --> '+x+'["Branch '+x+'"]'),'B --> F["Leaf"]'].join('\n');
-const listed=draw(wide,360,16,false).kids[0];
-assert.ok(listed.attrs.viewBox.startsWith('0 0 360 '));
-assert.deepStrictEqual(listed.kids.filter(x=>x.attrs?.class==='diagram-node').map(g=>g.attrs['data-node-id']),['A','B','F','C','D','E']);
-assert.ok(!draw(wide+'\nC --> F',360,16,false).kids[0].attrs.viewBox.startsWith('0 0 360 '));
-console.log('ok wide flowchart tree');
+const wideSvg=draw(wide,360,16,false).kids[0],wideNodes=wideSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
+const shapeCenter=g=>{const shape=g.kids[0];if(shape.tag==='rect')return Number(shape.attrs.y)+Number(shape.attrs.height)/2;const values=shape.attrs.d.replace(/[MLZ]/g,' ').trim().split(/\s+/).map(Number),ys=values.filter((_,i)=>i%2===1);return (Math.min(...ys)+Math.max(...ys))/2};
+const nodeCenter=(list,id)=>shapeCenter(list.find(g=>g.attrs['data-node-id']===id));
+assert.ok(nodeCenter(wideNodes,'A')<nodeCenter(wideNodes,'B'),'root remains above children');
+assert.strictEqual(new Set(['B','C','D','E'].map(id=>nodeCenter(wideNodes,id))).size,1,'root siblings share one row');
+assert.ok(nodeCenter(wideNodes,'F')>nodeCenter(wideNodes,'B'),'nested child remains below its parent');
+
+const branching=['flowchart TD','A["Ear Foreign Body"] --> B{"نوع الجسم الغريب؟"}',
+ 'B -->|"Animate (حشرة)"| C["Animate"]','C --> D["Ear wash"]','D --> E["Viotic"]',
+ 'B -->|"Inanimate"| F{"نوعه إيه؟"}','F -->|"Non-vegetable"| G["Ear wash"]','G --> H["Viotic"]',
+ 'F -->|"Vegetable"| I["ممنوع Ear wash"]','I --> J{"Cooperative؟"}',
+ 'J -->|"Yes"| K["Hook أو Suction"]','J -->|"No"| L["Refer"]].join('\n');
+const branchSvg=draw(branching,360,16,false).kids[0],branchNodes=branchSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
+for(const ids of [['C','F'],['D','G','I'],['E','H','J'],['K','L']])
+ assert.strictEqual(new Set(ids.map(id=>nodeCenter(branchNodes,id))).size,1,'siblings share rank: '+ids.join(','));
+
+const first=['flowchart TD','R["Ear Foreign Body"]','S1["العيان"]','S2["الأعراض"]','S3["Otoscope"]','D1{"نوع الجسم الغريب؟"}',
+ 'R --> S1','R --> S2','R --> S3','R --> D1','D1 --> A1["Animate"]','D1 --> D2{"Vegetable ولا Non-vegetable؟"}',
+ 'D2 --> A4["Non-vegetable"]','D2 --> A6["Vegetable"]'].join('\n');
+const firstSvg=draw(first,360,16,false).kids[0],firstNodes=firstSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
+assert.strictEqual(new Set(['S1','S2','S3','D1'].map(id=>nodeCenter(firstNodes,id))).size,1,'the previously correct four-way first branch stays grouped');
+console.log('ok TD flowcharts preserve branching and sibling ranks');
 
 const deep=['mindmap','  root((جذر PSA))'];
 for(let i=1;i<=24;i++)deep.push('  '+'  '.repeat(i)+'فرع '+i+' PSA 5-alpha reductase');

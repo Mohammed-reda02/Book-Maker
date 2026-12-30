@@ -400,16 +400,12 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
     return result;
   };
-  const maxDepth=Math.max(0,...rankKeys),maxBreadth=Math.max(1,...rankKeys.map(r=>order.get(r).length));
+  const maxDepth=Math.max(0,...rankKeys);
+  const maxBreadth=Math.max(1,...rankKeys.map(r=>order.get(r).length));
   const nodeMargin=mind?Math.max(8,Math.round(fontPx*.62)):15; // the safety margin a box keeps around its words
   const estimatedNodeWidth=mind?Math.max(96,Math.min(200,(layoutWidth-34-(maxBreadth-1)*12)/maxBreadth)):220;
-  // what a rank would really need once every box is sized by its own words
-  const estimateRow=ids=>ids.reduce((sum,id)=>sum+Math.min(estimatedNodeWidth,Math.max(96,Math.ceil(measure(nodes.get(id).label))+nodeMargin*2)),0)+Math.max(0,ids.length-1)*12;
-  const estimatedDiagramWidth=mind?24+Math.max(...rankKeys.map(r=>estimateRow(order.get(r)))):24+maxBreadth*estimatedNodeWidth+(maxBreadth-1)*12;
-  // A flowchart that is a plain tree but far wider than the page would shrink to unreadable: list it downwards too.
-  const flowTree=!mind&&!horizontalFlow&&edges.length>0&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2)
-    &&40+maxBreadth*220+(maxBreadth-1)*24>layoutWidth*1.35;
-  if(mind||flowTree){
+  // Mind maps use their compact tree renderer; flowcharts always preserve their graph ranks and branches.
+  if(mind){
     const width=layoutWidth,pad=8;
     const minW=Math.min(width-pad*2,Math.max(76,Math.round(fontPx*4.4)));
     const margin=Math.min(Math.max(8,Math.round(fontPx*.72)),Math.max(5,(minW-40)/2));
