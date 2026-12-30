@@ -111,13 +111,9 @@ function title(text){
   const p=text.split(/\s+[–—]\s+/);
   return p.length===2&&ARABIC.test(p[0])!==ARABIC.test(p[1])?[h('span',{dir:textDir(p[0])},rich(p[0])),h('small',{dir:textDir(p[1])},rich(p[1]))]:rich(text);
 }
-/* "Label: rest" shows the label in bold */
+/* Keep each line in one bidi context; rich() isolates Latin runs without splitting the sentence. */
 function line(x){
-  // Leading Markdown markers (e.g. **label:**) must not change the paragraph's RTL base.
-  const m=x.match(/^((?:\*\*)?[^:：.!?؟]{2,28}[:：](?:\*\*)?)\s+(.+)$/);
-  if(!m)return inline(x);
-  const rtl=isRtl(x);
-  return [h('b',{dir:rtl?'rtl':'ltr'},inline(m[1],rtl)),' ',h('bdi',{dir:rtl?'rtl':'ltr'},inline(m[2],rtl))];
+  return inline(x,isRtl(x));
 }
 /* A section is a heading plus what follows it. The colour lives on the heading, or on the chapter
    for the part before any heading. A box starts at a main heading; sub-headings stay inside it. */
