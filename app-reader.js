@@ -327,7 +327,7 @@ async function paginate(box){
     const queue=[];
     for(const item of flat){
       if(item.k.type==='image'&&queue.at(-1)?.images&&queue.at(-1).x.owner===item.x.owner)queue.at(-1).images.push(item.k);
-      else if(item.k.type==='image')queue.push({images:[item.k],x:item.x});
+      else if(item.k.type==='image')queue.push({k:{type:'image-gallery'},images:[item.k],x:item.x});
       else queue.push(item);
     }
     let sec=null, owner=null;
