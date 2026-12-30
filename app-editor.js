@@ -16,7 +16,7 @@ function rich(x,rtl=isRtl(x)){
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
 const FORMULA=new RegExp('('+W+'(?: '+W+')*(?: \\+ '+W+'(?: '+W+')*)+)');
-const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*))/g;
+const MARKED=/(\*\*[^*\n]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|`[^`\n]+`)/g;
 /* Use a compact, recognizable label while preserving the original destination. */
 function friendlyLinkLabel(href){
   try{
@@ -75,7 +75,12 @@ function inlineRest(x,rtl,highlighted){
 }
 function inline(x,rtl=isRtl(x)){
   let shade=0;
-  const highlighted=part=>h('bdi',{className:'term hl-'+(shade++%6),dir:'auto'},part.replace(/^\*\*?|\*\*?$/g,''));
+  const highlighted=part=>{
+    const code=part.startsWith('`')&&part.endsWith('`');
+    const value=code?part.slice(1,-1):part.replace(/^\*\*?|\*\*?$/g,'');
+    const english=code&&/[A-Za-zÀ-ɏ]/.test(value);
+    return h('bdi',{className:'term '+(english?'term-en':'hl-'+(shade++%6)),dir:english?'ltr':'auto'},value);
+  };
   return x.split(MARKED).flatMap((part,i)=>i%2?highlighted(part):inlineRest(part,rtl,highlighted));
 }
 /* labelled boxes: kind, icon, words that start them */
