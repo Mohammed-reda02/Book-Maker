@@ -427,7 +427,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       // way of the old map, as long as the page has room for the row: short labels stay short, and
       // the map does not grow a line per leaf.
       const room=width-pad*2-(depth+1)*indent, small=Math.max(8,Math.round(fontPx*.5));
-      const allLeaves=mind&&kids.length>1&&kids.every(k=>!outgoing.get(k.id).length);
+      const allLeaves=mind&&kids.length>1;
       if(allLeaves){
         // Pack siblings into the widest readable rows supported by this branch's actual width.
         // There is no fixed column ceiling; wider containers naturally admit more nodes.
@@ -468,6 +468,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
           rows.set(n.id+'::'+rowIndex,{parent:n.id,busY,kids:childIds});
           cursorY=top+rowH+gap;
         });
+        // Place each non-leaf child's own descendants below the shared sibling rows.
+        // This keeps every hierarchy level compact without losing parent-child relationships.
+        kids.filter(k=>outgoing.get(k.id).length).forEach(k=>layout(k,depth+1));
         return;
       }
       cursorY+=Math.round(groupGap*.5);
