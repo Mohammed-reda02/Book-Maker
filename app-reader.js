@@ -74,7 +74,7 @@ function markList(){
 function readerBlock(b){
   const isSectionHead=b.type==='heading'&&(b.level||1)===1;
   const on=!!bk.marks?.includes(b.id);
-  const content=blockBody(b);
+  const content=blockBody(b,rs.body);
   const mark=isSectionHead?btn(on?'★':'☆',()=>{
     snap(t(on?'delMark':'addMark'));
     bk.marks=on?bk.marks.filter(x=>x!==b.id):[...(bk.marks||[]),b.id];touch();
@@ -300,6 +300,7 @@ async function paginate(box){
   let sheetCols=setup.cols; // per chapter: a chapter that carries a drawing always gets one column
   const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet(sheetCols)};
   const fits=()=>body.scrollHeight<=body.clientHeight+1;
+  const paperBlock=k=>plainBlock(k,setup.body*96/72);
   box.classList.add('busy'); box.setAttribute('aria-busy','true');
   await Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))); // measure with the real fonts
   if(!box.isConnected)return;
@@ -335,7 +336,7 @@ async function paginate(box){
       const q=queue.shift(), {k,x}=q, isHead=k===x.head;
       const fresh=!sec||!body.contains(sec)||owner!==x.owner;
       if(q.images){
-        const gallery=h('div',{className:'image-gallery print-gallery'},q.images.map(plainBlock));
+        const gallery=h('div',{className:'image-gallery print-gallery'},q.images.map(paperBlock));
         if(fresh){sec=sectionEl({...x,head:null,index:0,items:[]},()=>null,false);owner=x.owner;body.append(sec)}
         sec.lastChild.append(gallery);
         await Promise.all([...gallery.querySelectorAll('img')].map(img=>img.decode?.().catch(()=>{})));
@@ -347,7 +348,7 @@ async function paginate(box){
         sec.lastChild.append(gallery);
         body.closest('.sheet').classList.add('tall');placed.push({q,node:gallery});continue;
       }
-      const el=plainBlock(k);
+      const el=paperBlock(k);
       if(fresh){sec=sectionEl({...x,head:isHead?k:null,index:0,items:[]},()=>el,false);owner=x.owner;body.append(sec)}
       if(!isHead)sec.lastChild.append(el);
       await el.querySelector('img')?.decode().catch(()=>{});
