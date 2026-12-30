@@ -11,6 +11,29 @@ async function exportBooks(list,name){
     toast(t('exported'));
   }catch(e){console.warn(e);toast(t('exportFail'))}
 }
+/* Pick which books go into one file. */
+function exportDialog(){
+  const picked=new Set();
+  const go=btn('',()=>{
+    const list=books.filter(b=>picked.has(b.id));
+    $('#dlg').close();
+    exportBooks(list,list.length===1?list[0].cover.title||'book':'book-maker-library');
+  },{className:'primary'});
+  const update=()=>{
+    go.textContent=t('exportPicked')+' ('+num(picked.size)+')'; go.disabled=!picked.size;
+    all.checked=picked.size===books.length; all.indeterminate=picked.size>0&&!all.checked;
+  };
+  const rows=books.map(b=>{
+    const box=h('input',{type:'checkbox',onchange:()=>{box.checked?picked.add(b.id):picked.delete(b.id);update()}});
+    return {box,b,row:h('label',{className:'pickRow'},box,h('bdi',{},b.cover.title||t('untitled')),b.tag&&h('small',{},h('bdi',{},tagName(b.tag))))};
+  });
+  const all=h('input',{type:'checkbox',onchange:()=>{
+    for(const r of rows){r.box.checked=all.checked; all.checked?picked.add(r.b.id):picked.delete(r.b.id)}
+    update();
+  }});
+  sheet(t('exportSome'),h('label',{className:'pickRow'},all,h('b',{},t('selectAll'))),h('div',{className:'pickList'},rows.map(r=>r.row)),go);
+  update();
+}
 function pickProject(){$('#projectFile').click()}
 /* Import only ever adds books; it never replaces the ones already there. */
 function importProject(input){

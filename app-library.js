@@ -215,12 +215,12 @@ function racks(list){
     if(tag===x)return h('h2',{className:'rackName'},h('span',{className:'sign'},h('bdi',{},tagName(x)))); // nothing to fold
     return h('h2',{className:'rackName'},btn(h('bdi',{},tagName(x)),()=>toggleSet(x),{className:'sign','data-set':x,'aria-expanded':String(openSet===x)}));
   };
-  const signWidth=x=>x?Math.min(150,tagName(x).length*8+44):0;
+  const signWidth=x=>x?96:0;
   const solo=[...soloTags(),openSet,tag].filter(Boolean);
   const shelves=packShelves(sets,width,solo,signWidth).map(shelf=>{
     const crowded=shelf.reduce((n,c)=>n+c.books.length,0)>10; // the whole shelf, so neighbours keep one height
     return h('div',{className:'rack'+(crowded?' crowded':'')},shelf.map(c=>
-      h('section',{className:'bay',style:`flex:${c.need} 1 ${c.need}px`},
+      h('section',{className:'bay'+(c.books.length<4?' few':''),style:`--n:${c.books.length};flex:${c.need} 1 ${c.need}px`},
         c.first?label(c):c.x&&h('div',{className:'rackName','aria-hidden':'true'}),
         h('div',{className:'row-books'},c.books.map(b=>spine(b,i++))))));
   });

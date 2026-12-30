@@ -28,7 +28,7 @@ back:['Back','رجوع'],cancel:['Cancel','إلغاء'],save:['Save cover','حف
 delChapters:['Delete chapters','حذف فصول'],delSelected:['Delete selected','احذف المحدد'],selectAll:['Select all','تحديد الكل'],chaptersDeleted:['Chapters deleted: ','الفصول المحذوفة: '],
 delBook:['Delete book','حذف الكتاب'],bookDeleted:['Book deleted','اتحذف الكتاب'],noBooks:['No books yet. Start with a new one.','مفيش كتب. ابدأ كتاب جديد.'],noneHere:['Nothing here yet.','مفيش حاجة هنا لسه.'],
 imported:['Books imported: ','الكتب المستوردة: '],badFile:['This is not a valid Book Maker project file.','الملف ده مش ملف مشروع Book Maker سليم.'],
-exportAll:['Export all books','تصدير كل الكتب'],exportOne:['Export book','تصدير الكتاب'],exported:['File exported','اتصدّر الملف'],exportFail:['The file was not exported.','الملف ما اتصدّرش.'],
+exportSome:['Export books','تصدير كتب'],exportPicked:['Export','تصدير'],selectAll:['Select all','تحديد الكل'],exportOne:['Export book','تصدير الكتاب'],exported:['File exported','اتصدّر الملف'],exportFail:['The file was not exported.','الملف ما اتصدّرش.'],
 sSaved:['Saved','محفوظ'],sSaving:['Saving…','جاري الحفظ…'],sError:['Not saved','لم يُحفظ'],
 saveFail:['Could not save. Storage may be full or blocked. Keep this page open.','الحفظ فشل. ممكن المساحة مليانة أو محجوبة. سيب الصفحة مفتوحة.'],
 saveConflict:['Changed in another tab. Reload to get the latest version.','اتعدّل في تبويب تاني. حدّث الصفحة تاخد آخر نسخة.'],

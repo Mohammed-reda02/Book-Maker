@@ -317,27 +317,36 @@ h1{font-size:var(--f3)}
 
 /* spine view: one wooden bookcase, centred on the screen */
 .racks{--spine-h:clamp(132px,calc((100vw - 92px) / 2),186px);display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 290px)}
-.case{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:14px;border-radius:24px;overflow:clip;box-shadow:inset 0 0 0 2px #4a2c1788,inset 0 2px 0 3px #e8c98a44,0 14px 26px -12px #000a;
+.case{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:14px;border-radius:24px;overflow:clip;box-shadow:inset 0 0 0 2px #4a2c1788,inset 0 2px 0 3px #e8c98a44,0 14px 26px -12px #000a;
 background:repeating-linear-gradient(0deg,#0000 0 3px,#00000014 3px 4px,#0000 4px 9px),linear-gradient(110deg,#8a6038,#a87747 22%,#8a5f3a 55%,#5f432c)}
 .rack{display:flex;align-items:stretch;border-radius:8px;position:relative;padding-bottom:22px;
 background:radial-gradient(120% 90% at 50% 100%,#66442a,#452b19 60%,#2a1a0f);box-shadow:inset 0 14px 18px -8px #000c}
 /* the plank: a lit top edge and a darker front face, a little wider than the hollow */
 .rack::after{content:"";position:absolute;inset-inline:-7px;bottom:0;height:22px;border-radius:5px;
 background:linear-gradient(#d3a372 0,#b98552 9px,#7d4f27 10px,#5a3718);box-shadow:0 7px 9px -3px #0009}
-.bay{min-width:0;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 4px 0}
+.bay{min-width:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 4px}
 .bay+.bay{border-inline-start:10px solid #9a6b41;box-shadow:inset 3px 0 5px -2px #000a;border-image:linear-gradient(90deg,#6b4526,#c4945f 45%,#5a3718) 1 / 0 10px}
 [dir=rtl] .bay+.bay{border-image-width:0 10px 0 0}
 [dir=ltr] .bay+.bay{border-image-width:0 0 0 10px}
-.rackName{margin:0 0 8px;min-height:34px;display:flex;justify-content:center;align-items:center;font-size:var(--f1)}
+.rackName{margin:0 0 10px;min-height:34px;align-self:stretch;display:flex;justify-content:center;align-items:flex-start;font-size:var(--f1)}
 /* a small wooden sign with a nail at each end */
 .sign{display:inline-flex;align-items:center;max-width:100%;min-height:34px;padding:2px 16px;border:1px solid #6b4526;border-radius:6px;color:#3a220f;font:700 var(--f1)/1.4 var(--sans);
 background:radial-gradient(circle at 8px 50%,#5a3718 2px,#0000 3px),radial-gradient(circle at calc(100% - 8px) 50%,#5a3718 2px,#0000 3px),linear-gradient(#f1d9ae,#d3a96f);box-shadow:0 3px 6px #0008}
 button.sign[aria-expanded=true]{background:#fff3dc;border-color:#e8c98a}
-.sign bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sign bdi{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;text-align:center}
+/* fixed to the wood above, and no wider than the books under it */
+.rackName .sign{border-top:0;border-radius:0 0 8px 8px;max-width:min(100%,max(96px,calc(var(--n) * 36px * var(--grow,1))))}
+.bay.few .sign{min-height:26px;padding:2px 5px;font-size:11px;line-height:1.25;background:linear-gradient(#f1d9ae,#d3a96f)}
+.bay.few .sign bdi{overflow-wrap:break-word}
 .rack.crowded{--tall:36px;--pad:9px} /* many thin books stand taller, so their names stay readable */
 @media(max-width:430px){.racks{margin-inline:-8px}.case{padding:8px}.rack.crowded .row-books{gap:1px}}
 @media(min-width:600px){.racks{--spine-h:200px;--grow:1.3;--max-font:16px}.case{width:100%;max-width:900px;margin-inline:auto}}
-.row-books{min-width:0;display:flex;justify-content:center;align-items:flex-end;gap:2px}
+.row-books{margin-top:auto;min-width:0;display:flex;justify-content:center;align-items:flex-end;gap:2px}
+.pickList{display:grid;max-height:45dvh;overflow:auto}
+.pickRow{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;cursor:pointer}
+.pickRow input{flex:none;width:20px;height:20px;margin:0}
+.pickRow bdi{min-width:0;overflow-wrap:anywhere}
+.pickRow small{margin-inline-start:auto;opacity:.7}
 .tagAdd,.tagRow{display:flex;gap:8px;align-items:center}
 .tagAdd input{flex:1;min-width:0}
 .tagRow{flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line)}

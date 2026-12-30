@@ -284,7 +284,7 @@ function openSettings(){
     btn(t('language'),()=>{lang=lang==='ar'?'en':'ar';pref(LS.lang,lang);sideLang=null;dlg.close();render()}),
     h('hr',{style:'border:0;border-top:1px solid var(--line);margin:0'}),
     btn(lang==='ar'?'النسخ الاحتياطي':'Backup',()=>{dlg.close();bmBackupDialog()}),
-    btn(t('exportAll'),()=>{dlg.close();exportBooks(books,'book-maker-library')}),
+    btn(t('exportSome'),()=>{dlg.close();exportDialog()}),
     btn(t('importFile'),()=>{dlg.close();pickProject()}),
     h('p',{className:'muted'},t('session')),
     btn(t('close'),()=>dlg.close(),{className:'primary'})));
