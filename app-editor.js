@@ -428,28 +428,44 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       // the map does not grow a line per leaf.
       const room=width-pad*2-(depth+1)*indent, small=Math.max(8,Math.round(fontPx*.5));
       const allLeaves=mind&&kids.length>1&&kids.every(k=>!outgoing.get(k.id).length);
-      const fitsRow=list=>list.reduce((sum,w)=>sum+w,0)+gap*(list.length-1)<=room;
-      let widths=allLeaves?kids.map(k=>Math.min(room,Math.max(minW,Math.ceil(measure(labelOf(k)))+small*2+2))):null;
-      if(widths&&!fitsRow(widths)){
-        const sum=widths.reduce((a,b)=>a+b,0), scale=(room-gap*(widths.length-1))/sum;
-        const squeezed=widths.map(w=>Math.max(minW,Math.floor(w*scale)));
-        widths=scale>=.72&&fitsRow(squeezed)?squeezed:null;
-      }
-      if(widths){
-        const busY=cursorY+Math.round(groupGap*.7),top=busY+Math.round(groupGap*.6);
-        const drawn=kids.map((k,i)=>{
-          const w=widths[i], lines=wrapLine(labelOf(k),Math.max(48,w-small*2+2));
-          return {k,w,lines,h:Math.max(Math.round(fontPx*2.2),lines.length*lineHeight+small*2)};
-        });
-        const rowH=Math.max(...drawn.map(d=>d.h));
-        let x0=mirror?width-pad-(depth+1)*indent:pad+(depth+1)*indent;
-        for(const d of drawn){
-          const cx=mirror?x0-d.w:x0;
-          pos.set(d.k.id,{x:cx,y:top+(rowH-d.h)/2,w:d.w,h:d.h});prepared.set(d.k.id,{lines:d.lines});
-          x0=mirror?cx-gap:cx+d.w+gap;
+      if(allLeaves){
+        // Pack siblings into the widest readable rows supported by this branch's actual width.
+        // There is no fixed column ceiling; wider containers naturally admit more nodes.
+        const minCell=Math.min(Math.max(42,minW),Math.max(42,(room-gap)/2));
+        const maxColumns=Math.max(2,Math.floor((room+gap)/(minCell+gap)));
+        const chunks=[];
+        for(let at=0;at<kids.length;){
+          let count=Math.min(maxColumns,kids.length-at);
+          while(count>2){
+            const cellW=(room-gap*(count-1))/count;
+            if(kids.slice(at,at+count).every(k=>wrapLine(labelOf(k),Math.max(36,cellW-small*2)).length<=4))break;
+            count--;
+          }
+          const cellW=(room-gap*(count-1))/count;
+          if(count===2&&kids.slice(at,at+count).some(k=>wrapLine(labelOf(k),Math.max(36,cellW-small*2)).length>4)&&kids.length-at>2)count=1;
+          chunks.push(kids.slice(at,at+count));at+=count;
         }
-        rows.set(n.id,{busY,kids:kids.map(k=>k.id)});
-        cursorY=top+rowH+gap;
+        chunks.forEach((chunk,rowIndex)=>{
+          const count=chunk.length,available=room-gap*(count-1);
+          const natural=chunk.map(k=>Math.max(minCell,Math.ceil(measure(labelOf(k)))+small*2+2));
+          const naturalTotal=natural.reduce((sum,w)=>sum+w,0);
+          const widths=naturalTotal<=available?natural:natural.map(w=>Math.max(minCell,Math.floor(w*available/naturalTotal)));
+          const total=widths.reduce((sum,w)=>sum+w,0)+gap*(count-1);
+          let x0=(mirror?width-pad-(depth+1)*indent:pad+(depth+1)*indent)+(room-total)/2;
+          const drawn=chunk.map((k,i)=>{
+            const w=widths[i],lines=wrapLine(labelOf(k),Math.max(36,w-small*2));
+            return {k,w,lines,h:Math.max(Math.round(fontPx*2.2),lines.length*lineHeight+small*2)};
+          });
+          const rowH=Math.max(...drawn.map(d=>d.h));
+          const busY=cursorY+Math.round(groupGap*.7),top=busY+Math.round(groupGap*.6),childIds=[];
+          for(const d of drawn){
+            const cx=mirror?x0-d.w:x0;
+            pos.set(d.k.id,{x:cx,y:top+(rowH-d.h)/2,w:d.w,h:d.h});prepared.set(d.k.id,{lines:d.lines});
+            childIds.push(d.k.id);x0=mirror?cx-gap:cx+d.w+gap;
+          }
+          rows.set(n.id+'::'+rowIndex,{parent:n.id,busY,kids:childIds});
+          cursorY=top+rowH+gap;
+        });
         return;
       }
       cursorY+=Math.round(groupGap*.5);
@@ -461,8 +477,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const defs=svg('defs');root.append(defs);
     for(const [a,b] of edges){
       const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
-      const row=rows.get(a);
-      if(row){ // a child on the shared row hangs from the bus above it
+      const row=[...rows.values()].find(item=>item.parent===a&&item.kids.includes(b));
+      if(row){
         root.append(svg('path',{d:'M '+(q.x+q.w/2)+' '+row.busY+' V '+q.y,class:'diagram-edge mindmap-tree-edge'}));
         continue;
       }
@@ -470,13 +486,12 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const rail=mirror?p.x+p.w-6:p.x+6, side=mirror?q.x+q.w:q.x;
       root.append(svg('path',{d:'M '+rail+' '+(p.y+p.h)+' V '+(q.y+q.h/2)+' H '+side,class:'diagram-edge mindmap-tree-edge'}));
     }
-    for(const [id,row] of rows){ // the bus that joins a parent to its row of children
-      const p=pos.get(id),xs=row.kids.map(k=>pos.get(k)).filter(Boolean).map(c=>c.x+c.w/2);
-      if(!p||xs.length<2)continue;
-      // the bus runs from the parent's own line across to the outermost children
+    for(const row of rows.values()){
+      const p=pos.get(row.parent),xs=row.kids.map(k=>pos.get(k)).filter(Boolean).map(c=>c.x+c.w/2);
+      if(!p||!xs.length)continue;
       const from=Math.min(...xs,p.x+p.w/2),to=Math.max(...xs,p.x+p.w/2);
       root.append(svg('path',{d:'M '+(p.x+p.w/2)+' '+(p.y+p.h)+' V '+row.busY+' M '+from+' '+row.busY+' H '+to,
-        class:'diagram-edge mindmap-tree-bus'}));
+        class:'diagram-edge mindmap-tree-bus'});
     }
     for(const n of sequence){
       const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id});
