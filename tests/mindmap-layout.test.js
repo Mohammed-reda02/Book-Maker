@@ -1,6 +1,7 @@
 // Run: node tests/mindmap-layout.test.js
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const src=fs.readFileSync(path.join(__dirname,'..','app-editor.js'),'utf8');
+const readerCss=fs.readFileSync(path.join(__dirname,'..','styles-reader.css'),'utf8');
 const helpers=src.slice(src.indexOf('const strongDirection'),src.indexOf('const TERM'));
 const code=helpers+src.slice(src.indexOf('function diagramSvg'),src.indexOf('/* One content model'));
 const el=(tag,attrs={})=>({tag,attrs,kids:[],style:{values:{},setProperty(k,v){this.values[k]=v}},setAttribute(k,v){this.attrs[k]=v},append(...n){this.kids.push(...n)},replaceChildren(...n){this.kids=n}});
@@ -9,6 +10,8 @@ const draw=new Function('document','h','getComputedStyle','ARABIC',code+';return
   document,(tag,attrs={},...kids)=>({...el(tag,attrs),kids}),()=>({fontSize:'16px',fontFamily:'sans-serif'}),/[\u0600-\u06FF]/);
 const nodes=svg=>svg.kids.filter(x=>x.attrs?.class==='diagram-node');
 const edges=svg=>svg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-edge');
+assert.ok(readerCss.includes('main.reader{width:100%;max-width:1680px'), 'reader canvas should use the wider responsive shell');
+assert.ok(readerCss.includes('.reader .page:has(.mindmap-adaptive){max-width:1600px;padding-inline:clamp(12px,2vw,32px)}'), 'mind maps should use the expanded reading page width');
 const short=draw('mindmap\n  root((Central idea))\n    Study\n    Work',360,16,false);
 assert.ok(short.attrs.className.includes('mindmap-adaptive'),'all mind maps use the adaptive tree');
 assert.strictEqual(nodes(short.kids[0]).length,3);
