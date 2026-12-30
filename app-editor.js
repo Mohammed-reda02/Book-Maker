@@ -491,7 +491,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       if(!p||!xs.length)continue;
       const from=Math.min(...xs,p.x+p.w/2),to=Math.max(...xs,p.x+p.w/2);
       root.append(svg('path',{d:'M '+(p.x+p.w/2)+' '+(p.y+p.h)+' V '+row.busY+' M '+from+' '+row.busY+' H '+to,
-        class:'diagram-edge mindmap-tree-bus'});
+        class:'diagram-edge mindmap-tree-bus'}));
     }
     for(const n of sequence){
       const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id});
