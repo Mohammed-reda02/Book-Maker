@@ -192,6 +192,17 @@ function setMindmapFontSize(value){
   requestAnimationFrame(()=>scrollTo(0,y));
   return next;
 }
+function flowchartFontTools(){
+  const slider=h('input',{id:'flowchart-font-range',type:'range',min:FLOWCHART_FONT_MIN,max:FLOWCHART_FONT_MAX,step:1,value:getFlowchartFontSize(),'aria-label':lang==='ar'?'حجم خط Flowchart':'Flowchart font size',oninput:event=>{
+    const next=setFlowchartFontSize(event.target.value);
+    const output=document.getElementById('flowchart-font-value');
+    if(output)output.textContent=next+'px';
+  }});
+  return h('div',{className:'mindmap-font-tools flowchart-font-tools'},
+    h('label',{className:'mindmap-font-label',htmlFor:'flowchart-font-range'},lang==='ar'?'حجم خط Flowchart':'Flowchart font size'),
+    slider,
+    h('b',{id:'flowchart-font-value'},getFlowchartFontSize()+'px'));
+}
 function mindmapFontTools(){
   return h('div',{className:'mindmap-font-tools'},
     h('span',{className:'mindmap-font-label'},lang==='ar'?'حجم خط الخريطة':'Mind map font size'),
