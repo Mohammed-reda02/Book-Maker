@@ -604,7 +604,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const direction=firstStrongDirection(label);
       const t=svg('text',{x:horizontalFlow?mid:x2,y:horizontalFlow?Math.min(y1,y2)-8:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction,'unicode-bidi':'plaintext'});
       if(edgeStyle?.color)t.style.setProperty('fill',edgeStyle.color);
-      appendSvgMixedLine(t,label,x2,0,direction);edgeLabels.push(t);
+      appendSvgMixedLine(t,label,horizontalFlow?mid:x2,0,direction);edgeLabels.push(t);
     }
   }
   root.append(...edgeLabels); // after all paths, so no line crosses a label
