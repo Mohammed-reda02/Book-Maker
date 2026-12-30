@@ -194,7 +194,31 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const box=tag.match(/\sviewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i)
       ||[null,tag.match(/\swidth\s*=\s*["']([\d.]+)/i)?.[1],tag.match(/\sheight\s*=\s*["']([\d.]+)/i)?.[1]];
     if(!/\sxmlns\s*=/i.test(tag))raw=raw.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
-    // the ratio is set up front so paper pages measure the right height before the image loads
+    // Split one SVG canvas into independent panels when it contains large rounded panel backgrounds.
+    try{
+      const parsed=new DOMParser().parseFromString(raw,'image/svg+xml'),root=parsed.documentElement;
+      const vb=(root.getAttribute('viewBox')||'0 0 '+(parseFloat(root.getAttribute('width'))||0)+' '+(parseFloat(root.getAttribute('height'))||0)).trim().split(/[\\s,]+/).map(Number);
+      const [vx,vy,vw,vh]=vb;
+      const panels=[...root.querySelectorAll(':scope > rect')].map(r=>({
+        x:parseFloat(r.getAttribute('x')||0),y:parseFloat(r.getAttribute('y')||0),
+        w:parseFloat(r.getAttribute('width')||0),h:parseFloat(r.getAttribute('height')||0),
+        rx:parseFloat(r.getAttribute('rx')||0)
+      })).filter(p=>p.rx>0&&p.w>0&&p.h>0&&p.w*p.h<vw*vh*.75&&p.w*p.h>vw*vh*.04);
+      if(!parsed.querySelector('parsererror')&&panels.length>1){
+        const items=panels.map((p,i)=>{
+          const clone=root.cloneNode(true);
+          clone.setAttribute('viewBox',[p.x,p.y,p.w,p.h].join(' '));
+          clone.setAttribute('width',p.w);clone.setAttribute('height',p.h);
+          const serialized=new XMLSerializer().serializeToString(clone);
+          return h('div',{className:'illustration-panel',style:'--drawing-max-width:'+illustrationWidth(p.w,p.h)+'px'},
+            h('img',{className:'svg-drawing',alt:'SVG panel '+(i+1),
+              src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(serialized),
+              style:'aspect-ratio:'+p.w+'/'+p.h}));
+        });
+        return h('div',{className:'illustration illustration-panels'},items);
+      }
+    }catch(_){}
+    // No panel structure found: keep the original SVG as one illustration.
     return h('div',{className:'diagram-wrap illustration'},h('img',{className:'svg-drawing',alt:'SVG',
       src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw),style:box[1]&&box[2]?'aspect-ratio:'+box[1]+'/'+box[2]:''}));
   }
