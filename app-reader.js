@@ -297,7 +297,8 @@ async function paginate(box){
     el.style.cssText=`width:${width}px;height:${height}px;zoom:${zoom};--ps-body:${setup.body}pt;--ps-head:${setup.head}pt;--ps-sub:${setup.sub}pt`;
     box.append(el); return el;
   };
-  const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet(setup.cols)};
+  let sheetCols=setup.cols; // per chapter: a chapter that carries a drawing always gets one column
+  const nextColumn=()=>{placed=[];if(++at<columns.length)body=columns[at];else newSheet(sheetCols)};
   const fits=()=>body.scrollHeight<=body.clientHeight+1;
   box.classList.add('busy'); box.setAttribute('aria-busy','true');
   await Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))); // measure with the real fonts
@@ -320,7 +321,9 @@ async function paginate(box){
   }
   for(const c of bk.chapters){
     const heading=chapterHeading(c);
-    newSheet(setup.cols,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
+    // an illustration takes the full page width: two drawings never sit side by side
+    sheetCols=c.blocks.some(k=>k.type==='image')?1:setup.cols;
+    newSheet(sheetCols,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
     const queue=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
     let sec=null, owner=null;
     while(queue.length){
