@@ -16,8 +16,8 @@ const items=[
 ];
 const rendered=sectionItems(items,(b,i)=>({id:i,type:b.type}));
 assert.deepStrictEqual(rendered.map(x=>x.tag==='div'?'gallery':x.id),[0,'gallery',3,'gallery']);
-assert.deepStrictEqual(rendered[1].children.map(x=>x.id),[1,2]);
-assert.deepStrictEqual(rendered[3].children.map(x=>x.id),[4]);
+assert.deepStrictEqual(rendered[1].children[0].map(x=>x.id),[1,2]);
+assert.deepStrictEqual(rendered[3].children[0].map(x=>x.id),[4]);
 assert.ok(editor.includes("className:'image-gallery'"),'editor and reader use gallery grouping');
 assert.ok(reader.includes("className:'image-gallery print-gallery'"),'paper layout groups consecutive images');
 assert.ok(reader.includes('sheetCols=setup.cols;'),'illustrations no longer force the whole chapter into one column');
