@@ -13,6 +13,12 @@
   unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
 @font-face{font-family:"BM Display";src:url("prototype/fonts/adlam.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;
   unicode-range:U+0000-00FF,U+2000-206F}
+/* Mixed Arabic/Latin runs use the same explicit isolation in editor and reader.
+   ADLaM is Latin-only; Cairo remains the fallback for Arabic glyphs. */
+.mixed-ltr{direction:ltr;unicode-bidi:isolate;display:inline}
+.mixed-rtl{direction:rtl;unicode-bidi:isolate;display:inline}
+.term-quote{font-family:"ADLaM","Inter","Cairo",sans-serif;font-weight:400;unicode-bidi:isolate}
+
 /* Book Maker v2 - base: tokens, shell, navigation, library shelf.
    No build step. Fonts are the device's own: nothing is downloaded, so the app works offline as it is. */
 /* ---- colour: two complete tonal systems, Ocean Blue and Burgundy ----
