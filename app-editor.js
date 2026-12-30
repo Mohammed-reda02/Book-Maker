@@ -441,8 +441,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
             if(kids.slice(at,at+count).every(k=>wrapLine(labelOf(k),Math.max(36,cellW-small*2)).length<=4))break;
             count--;
           }
-          const cellW=(room-gap*(count-1))/count;
-          if(count===2&&kids.slice(at,at+count).some(k=>wrapLine(labelOf(k),Math.max(36,cellW-small*2)).length>4)&&kids.length-at>2)count=1;
+          if(kids.length-at-count===1&&count>2)count--;
           chunks.push(kids.slice(at,at+count));at+=count;
         }
         chunks.forEach((chunk,rowIndex)=>{
