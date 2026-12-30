@@ -373,7 +373,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
 
   // A mind map is drawn in the book's own content face at the content size, so it is measured
   // at that size; a flowchart keeps its smaller label size.
-  const textFont=mind?fontPx:fontPx*.84;
+  // Flowchart labels use the exact 14px face declared by CSS; measure conservatively so late font loading cannot push text outside its box.
+  const textFont=mind?fontPx:14;
   let canvas=null,ctx=null;
   try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font=(mind?'400 ':'600 ')+textFont+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif')}catch(_){}
   const measure=s=>{
@@ -515,7 +516,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   for(const n of list){
     const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):18;
     if(!mind){
-      const linesOut=diamond?wrapLine(n.label,130):wrapLine(n.label,184);
+      const linesOut=diamond?wrapLine(n.label,112):wrapLine(n.label,160);
       // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
       const height=diamond
         ?Math.max(112,Math.ceil((linesOut.length*lineHeight+8)/(1-(Math.max(0,...linesOut.map(measure))+12)/nw)))
