@@ -30,8 +30,14 @@ article [data-id]{scroll-margin-top:80px}
 .reader .chapters small{display:block;color:var(--muted);font-size:var(--f1);padding:12px 8px 0}
 .reader .chapters .mark{position:static;text-align:start;border:0;background:none;padding:6px 8px;min-height:36px;overflow-wrap:anywhere;color:var(--muted)}
 
+.readerDoorTitle{color:var(--blue);border-bottom:1px solid var(--line);padding-bottom:8px}
+.doorMenuTitle{font-weight:800;color:var(--blue);padding:10px 16px}
+.pdoor{font-weight:800;color:var(--ink);padding:10px 0 4px;border-bottom:1px solid #bbb}
+.paperDoorTitle{font-size:calc(var(--ps-head)*1.15);border-bottom:1px solid currentColor;padding-bottom:6px;margin-bottom:10px}
+
 /* contents */
 .tocList{display:grid;gap:8px}
+.tocDoor{padding:14px 12px 5px;margin-top:8px;border-bottom:1px solid var(--line);font-weight:800;color:var(--blue);font-size:1.08em}
 .tocList details{border:1px solid var(--c);border-inline-start-width:6px;border-radius:14px;background:var(--t);padding:0 8px}
 .tocList summary{display:flex;gap:16px;align-items:center;min-height:56px;cursor:pointer;list-style:none;font-weight:700;color:var(--c)}
 .tocList summary::-webkit-details-marker{display:none}

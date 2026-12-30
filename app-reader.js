@@ -142,7 +142,7 @@ function readerMenu(){
 function readerArticle(){
   const inner=sections(ch).map(x=>sectionEl(x,readerBlock,false));
   const body=h('div',{className:'blocks'+(ch.cols>1?' cols':''),style:ch.cols>1?'--cols:'+ch.cols:null},inner);
-  return h('article',{className:'page'},chapterHeading(ch)&&h('h2',{dir:'auto'},ch.title),body);
+  return h('article',{className:'page'},ch.doorTitle&&h('h2',{dir:'auto',className:'readerDoorTitle'},ch.doorTitle),chapterHeading(ch)&&h('h2',{dir:'auto'},ch.title),body);
 }
 views.reader=()=>{
   // title, index, menu. The chapter list lives in the index now, so the page starts straight under it
@@ -185,16 +185,35 @@ const pageOf=id=>(pageMap&&pageMapFor===bk.id&&pageMap[id])?num(pageMap[id]):'â€
 /* a quick index: chapters only, no sections, opened from the contents page itself */
 function quickIndex(){
   const dlg=$('#dlg'); dlg.className='menu';
-  dlg.replaceChildren(h('h3',{},t('contentsPages')),
-    ...bk.chapters.map((c,i)=>btn([h('b',{},num(i+1)),h('span',{className:'lbl',dir:'auto'},title(c.title||t('chapter'))),h('b',{},pageOf(c.id))],
-      ()=>{dlg.close();openChapter(c)},{className:'srow'})),
-    h('hr',{}),btn(t('close'),()=>dlg.close(),{className:'srow'}));
+  const rows=[]; let lastDoor=null;
+  bk.chapters.forEach((c,i)=>{
+    if(c.doorTitle&&c.doorTitle!==lastDoor){rows.push(h('div',{className:'stitle doorMenuTitle',dir:'auto'},c.doorTitle));lastDoor=c.doorTitle}
+    else if(!c.doorTitle)lastDoor=null;
+    rows.push(btn([h('b',{},num(i+1)),h('span',{className:'lbl',dir:'auto'},title(c.title||t('chapter'))),h('b',{},pageOf(c.id))],()=>{dlg.close();openChapter(c)},{className:'srow'}));
+  });
+  dlg.replaceChildren(h('h3',{},t('contentsPages')),...rows,h('hr',{}),btn(t('close'),()=>dlg.close(),{className:'srow'}));
   dlg.showModal();
 }
 /* a chapter title may already carry its own number ("2. Deutscher Text"): the list shows one number only */
 const bareTitle=s=>String(s||'').replace(/^\s*(\d+|[\u0660-\u0669]+)\s*[.)\-\u2013:]\s*/,'');
 const tocSections=()=>pref('bm2-tocsec')!=='0';
 function toggleTocSections(){pref('bm2-tocsec',tocSections()?'0':'1');const y=scrollY;render();scrollTo(0,y)}
+function tocChapterRows(showSec){
+  const rows=[]; let lastDoor=null;
+  bk.chapters.forEach((c,i)=>{
+    if(c.doorTitle&&c.doorTitle!==lastDoor){rows.push(h('div',{className:'tocDoor',dir:'auto'},c.doorTitle));lastDoor=c.doorTitle}
+    else if(!c.doorTitle)lastDoor=null;
+    rows.push(h('div',{className:'tocCh c'+i%6},
+      h('div',{className:'tocHead'},
+        h('span',{className:'num'},num(i+1)),
+        btn(h('span',{dir:'auto',className:'ttl'},title(bareTitle(c.title)||t('chapter'))),()=>openChapter(c),{className:'open'}),
+        h('span',{className:'pg'},pageOf(c.id))),
+      showSec&&topics(c).length?h('div',{className:'chips'},topics(c).map(b=>
+        btn([h('span',{dir:'auto'},title(bareTitle(b.text)||t('heading'))),h('span',{className:'pg'},pageOf(b.id))],
+          ()=>openChapter(c,b.id),{className:'chip'+((b.level||1)>1?' sub':'')}))):null));
+  });
+  return rows;
+}
 
 views.toc=()=>{
   const showSec=tocSections();
@@ -209,14 +228,7 @@ views.toc=()=>{
       h('h3',{},t('contentsPages')),
       btn([icon(showSec?'eye':'eyeOff'),h('span',{className:'lbl'},showSec?t('sectionsToggle'):t('chaptersOnly'))],toggleTocSections,
         {'aria-pressed':String(showSec),className:'ghosty small'})),
-    h('div',{className:'tocList'},bk.chapters.map((c,i)=>h('div',{className:'tocCh c'+i%6},
-      h('div',{className:'tocHead'},
-        h('span',{className:'num'},num(i+1)),
-        btn(h('span',{dir:'auto',className:'ttl'},title(bareTitle(c.title)||t('chapter'))),()=>openChapter(c),{className:'open'}),
-        h('span',{className:'pg'},pageOf(c.id))),
-      showSec&&topics(c).length?h('div',{className:'chips'},topics(c).map(b=>
-        btn([h('span',{dir:'auto'},title(bareTitle(b.text)||t('heading'))),h('span',{className:'pg'},pageOf(b.id))],
-          ()=>openChapter(c,b.id),{className:'chip'+((b.level||1)>1?' sub':'')}))):null)))
+    h('div',{className:'tocList'},tocChapterRows(showSec))
   ];
 };
 
@@ -310,7 +322,10 @@ async function paginate(box){
   if(bk.toc){
     newSheet(1,h('h2',{},t('contents')));
     const list=h('div',{className:'tocPrint'});
+    let printDoor=null;
     bk.chapters.forEach((c,i)=>{
+      if(c.doorTitle&&c.doorTitle!==printDoor){list.append(h('div',{className:'pdoor',dir:'auto'},c.doorTitle));printDoor=c.doorTitle}
+      else if(!c.doorTitle)printDoor=null;
       list.append(h('div',{className:'pch'},
         h('span',{className:'pnum'},num(i+1)),
         h('span',{className:'ptt',dir:'auto'},title(bareTitle(c.title)||t('chapter'))),
@@ -321,11 +336,15 @@ async function paginate(box){
     });
     body.append(list);
   }
+  let currentPrintDoor=null;
   for(const c of bk.chapters){
-    const heading=chapterHeading(c);
+    const heading=chapterHeading(c), pageHead=[];
+    if(c.doorTitle&&c.doorTitle!==currentPrintDoor){pageHead.push(h('h1',{dir:'auto',className:'paperDoorTitle'},c.doorTitle));currentPrintDoor=c.doorTitle}
+    else if(!c.doorTitle)currentPrintDoor=null;
+    if(heading)pageHead.push(h('h2',{dir:'auto'},heading));
     // an illustration takes the full page width: two drawings never sit side by side
     sheetCols=c.blocks.some(k=>k.type==='image')?1:setup.cols;
-    newSheet(sheetCols,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
+    newSheet(sheetCols,...pageHead).dataset.ch=c.id;
     const queue=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
     let sec=null, owner=null;
     while(queue.length){

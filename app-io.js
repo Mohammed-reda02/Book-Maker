@@ -81,7 +81,7 @@ function importProject(input){
 
 /* ---------------- adding content: pasted text, Markdown or JSON ---------------- */
 const isJson=raw=>raw.trim().startsWith('{');
-const readContent=(raw,split)=>isJson(raw)?parseImport(raw):autoFormat(raw,split);
+const readContent=(raw,split)=>isJson(raw)?parseImport(raw):autoFormat(raw,split||/(?:^|\n)\s*⟦[^⟧\n]+⟧\s*(?:\n|$)/.test(raw));
 
 /* Returns blocks, or throws a message the user can act on. Input is untrusted. */
 function parseImport(raw){
@@ -120,10 +120,21 @@ function importDialog(){
     if(!dest){let name=t('newChapter');try{if(isJson(area.value)){const n=JSON.parse(area.value).title;if(typeof n==='string')name=n}}catch{}dest=chapter(name)}
     snap(t('addContent'));
     if(!bk.chapters.includes(dest))bk.chapters.push(dest);
-    let into=dest, first=null;
+    let into=dest, first=null, activeDoor=dest.doorTitle||'';
     for(const b of parsed){
-      if(b.type!=='chapter'){into.blocks.push(b);first??=into;continue}
-      if(!into.blocks.length){into.title=b.text}else{into=chapter(b.text);bk.chapters.push(into)}
+      if(b.type==='door'){
+        activeDoor=b.text.trim();
+        if(into.blocks.length)into=null; else into.doorTitle=activeDoor;
+        continue;
+      }
+      if(b.type==='chapter'){
+        if(!into||into.blocks.length){into=chapter(b.text);if(activeDoor)into.doorTitle=activeDoor;bk.chapters.push(into)}
+        else{into.title=b.text;if(activeDoor)into.doorTitle=activeDoor}
+        first??=into;
+        continue;
+      }
+      if(!into){into=chapter(t('newChapter'));if(activeDoor)into.doorTitle=activeDoor;bk.chapters.push(into)}
+      into.blocks.push(b);first??=into;
     }
     ch=first||into; touch(); dlg.close(); render(); toast(t('added'));
   },{className:'primary',disabled:true});
@@ -131,7 +142,7 @@ function importDialog(){
     try{
       parsed=readContent(area.value,split.checked); ok.disabled=false;
       out.replaceChildren(h('div',{className:'page',style:'min-height:0;padding:12px;max-height:220px;overflow:auto'},
-        parsed.map(b=>h('div',{className:'block'},b.type==='chapter'?h('h2',{dir:'auto'},b.text):blockBody(b)))));
+        parsed.map(b=>h('div',{className:'block'},b.type==='door'?h('h3',{dir:'auto',className:'doorPreview'},b.text):b.type==='chapter'?h('h2',{dir:'auto'},b.text):blockBody(b)))));
     }catch(e){reset();out.replaceChildren(h('p',{className:'danger'},e.message))}
   });
   dlg.replaceChildren(h('form',{method:'dialog'},note,h('label',{},t('chooseFile'),file),area,
@@ -178,6 +189,8 @@ function autoFormat(raw,split=false){
     const drawn=x.match(/^\u0001(\d+)$/);
     if(drawn){push('diagram',drawings[drawn[1]].trim());gap=true;last=null;continue}
     if(!x){gap=true;last=null;continue}
+    const door=x.match(/^⟦\s*(.*?)\s*⟧$/);
+    if(door&&door[1].trim()){push('door',door[1].trim());under=false;gap=true;last=null;continue}
     if(/^(?:-{3,}|\*{3,}|_{3,})$/.test(x))continue;
     if(CHAPTER.test(x)&&x.length<=80&&!/[.!?؟]$/.test(x))heading(x,1);
     else if(/^#{2,}\s/.test(x))heading(x);

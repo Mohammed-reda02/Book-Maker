@@ -165,6 +165,7 @@ function parseProject(raw){
       const upgraded=upgradeLegacyDiagrams(blocks);
       const ch={id:keep(x?.id,uid),title:str(x?.title),blocks:upgraded,status:one(x?.status??'not_started',...Object.keys(STATUS)),cols:[1,2,3].includes(x?.cols)?x.cols:1};
       if(isColor(x?.color))ch.color=x.color;
+      if(typeof x?.doorTitle==='string'&&x.doorTitle.trim())ch.doorTitle=x.doorTitle.trim().slice(0,200);
       return ch;
     });
     if(!chapters.length)fail();

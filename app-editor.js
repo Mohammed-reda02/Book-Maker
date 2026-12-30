@@ -956,7 +956,13 @@ function blocksEl(){
   return h('div',{className:'blocks'+(ch.cols>1?' cols':''),style:ch.cols>1?'--cols:'+ch.cols:null},inner);
 }
 views.editor=()=>{
-  const rail=h('div',{className:'chapters'},bk.chapters.map(c=>btn([h('span',{title:t(c.status||'not_started')},STATUS[c.status||'not_started']+' '),h('bdi',{},c.title||t('chapter'))],()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true'})));
+  const railItems=[]; let railDoor=null;
+  bk.chapters.forEach(c=>{
+    if(c.doorTitle&&c.doorTitle!==railDoor){railItems.push(h('div',{className:'doorLabel',dir:'auto'},c.doorTitle));railDoor=c.doorTitle}
+    else if(!c.doorTitle)railDoor=null;
+    railItems.push(btn([h('span',{title:t(c.status||'not_started')},STATUS[c.status||'not_started']+' '),h('bdi',{},c.title||t('chapter'))],()=>{ch=c;sel=null;render()},{'aria-current':c===ch&&'true'}));
+  });
+  const rail=h('div',{className:'chapters'},railItems);
   const adder=h('div',{className:'adder'},['heading','paragraph','card','quote','list','table','image','diagram'].map(type=>
     btn('＋ '+t(type),()=>{snap(t('addContent'));const b=block(type);ch.blocks.push(b);sel=b.id;touch();render();$('.block.on textarea')?.focus()})));
   return [
