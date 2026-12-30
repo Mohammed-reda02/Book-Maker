@@ -321,15 +321,33 @@ async function paginate(box){
   }
   for(const c of bk.chapters){
     const heading=chapterHeading(c);
-    // an illustration takes the full page width: two drawings never sit side by side
-    sheetCols=c.blocks.some(k=>k.type==='image')?1:setup.cols;
+    sheetCols=setup.cols;
     newSheet(sheetCols,heading&&h('h2',{dir:'auto'},heading)).dataset.ch=c.id;
-    const queue=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
+    const flat=sections(c).flatMap(x=>[...(x.head?[x.head]:[]),...x.items.map(i=>i.b)].map(k=>({k,x})));
+    const queue=[];
+    for(const item of flat){
+      if(item.k.type==='image'&&queue.at(-1)?.images&&queue.at(-1).x.owner===item.x.owner)queue.at(-1).images.push(item.k);
+      else if(item.k.type==='image')queue.push({images:[item.k],x:item.x});
+      else queue.push(item);
+    }
     let sec=null, owner=null;
     while(queue.length){
       const q=queue.shift(), {k,x}=q, isHead=k===x.head;
-      const el=plainBlock(k);
       const fresh=!sec||!body.contains(sec)||owner!==x.owner;
+      if(q.images){
+        const gallery=h('div',{className:'image-gallery print-gallery'},q.images.map(plainBlock));
+        if(fresh){sec=sectionEl({...x,head:null,index:0,items:[]},()=>null,false);owner=x.owner;body.append(sec)}
+        sec.lastChild.append(gallery);
+        await Promise.all([...gallery.querySelectorAll('img')].map(img=>img.decode?.().catch(()=>{})));
+        if(!box.isConnected)return;
+        if(fits()){placed.push({q,node:gallery});continue}
+        gallery.remove();if(fresh)sec.remove();
+        if(body.children.length){queue.unshift(q);nextColumn();sec=null;continue}
+        if(fresh){sec=sectionEl({...x,head:null,index:0,items:[]},()=>null,false);owner=x.owner;body.append(sec)}
+        sec.lastChild.append(gallery);
+        body.closest('.sheet').classList.add('tall');placed.push({q,node:gallery});continue;
+      }
+      const el=plainBlock(k);
       if(fresh){sec=sectionEl({...x,head:isHead?k:null,index:0,items:[]},()=>el,false);owner=x.owner;body.append(sec)}
       if(!isHead)sec.lastChild.append(el);
       await el.querySelector('img')?.decode().catch(()=>{});
