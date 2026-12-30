@@ -12,7 +12,7 @@ const cases=[['B --> C',[2,1]],['B -->|No| C',[2,1]],['B --> No --> C',[3,2]],
   ['A["Start"] --> B{"Q?"}',[2,1]],['B{"Q?"} -->|"Yes"| C("End");',[2,1]],['A["x --> y"]',[1,0]]];
 for(const [input,want] of cases)assert.deepStrictEqual(count(input),want,input);
 console.log('ok',cases.length);
-const labels=draw('flowchart TD\\nA -->|Yes| B\\nA -->|لا| C').kids[0].kids.filter(k=>k.attrs.class==='diagram-edge-label');
+const labels=draw('flowchart TD\nA -->|Yes| B\nA -->|لا| C').kids[0].kids.filter(k=>k.attrs.class==='diagram-edge-label');
 const textOf=node=>node?.textContent??(node?.kids||[]).map(textOf).join('');
 assert.deepStrictEqual(labels.map(k=>[textOf(k),k.attrs.direction]),[['Yes','ltr'],['لا','rtl']]);
 console.log('ok labels');
