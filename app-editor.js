@@ -294,23 +294,33 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x)),direction=(lines.map(x=>x.match(/^\s*(?:flowchart|graph)\s+(TD|TB|BT|LR|RL)\b/i)?.[1]?.toUpperCase()).find(Boolean)||'TD'),horizontalFlow=!mind&&(direction==='LR'||direction==='RL'),nodes=new Map(),edges=[],edgeKeys=new Set();
   let initialWidth=Number(availableWidth);
-  if(!initialWidth){try{const host=document.querySelector('.reader .page')||document.querySelector('.page')||document.querySelector('#main');initialWidth=host?.clientWidth||document.documentElement?.clientWidth||720}catch(_){initialWidth=document.documentElement?.clientWidth||720}}
+  if(!initialWidth){
+    try{
+      const host=document.querySelector('.reader .page')||document.querySelector('.page')||document.querySelector('#main');
+      const style=host?getComputedStyle(host):null;
+      const horizontalPadding=(parseFloat(style?.paddingLeft)||0)+(parseFloat(style?.paddingRight)||0);
+      initialWidth=(host?.clientWidth||document.documentElement?.clientWidth||720)-horizontalPadding;
+    }catch(_){initialWidth=document.documentElement?.clientWidth||720}
+  }
   const screenWidth=document.documentElement?.clientWidth||720;
   // Use the real content width. Wide drawings scroll instead of being scaled down to fit.
   const layoutWidth=Math.max(160,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  // Ignore saved per-diagram sizes and inherit the surrounding book typography.
+  // Flowchart labels use a viewport-relative minimum: 14px at a 400px CSS viewport.
+  // The 12–18px clamp keeps small phones legible without making wide-screen diagrams oversized.
+  const flowchartFontPx=Math.round(Math.max(12,Math.min(18,14*screenWidth/400))*10)/10;
   const fontPx=inheritedFont;
+  const textFont=mind?fontPx:flowchartFontPx;
   const makeMindWrap=(root,mode)=>{
-    const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:'+fontPx+'px'},root);
+    const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:'+textFont+'px'},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
     let lastWidth=0,lastFont=0,ro=null,mo=null,busy=false;
     const refresh=()=>{
       if(busy)return;
       if(!wrap.isConnected){ro?.disconnect();mo?.disconnect();return}
       const w=Math.max(160,Math.min(1200,wrap.clientWidth||layoutWidth));
-      let fs=fontPx;try{fs=parseFloat(getComputedStyle(wrap).fontSize)||fontPx}catch(_){}
+      let fs=textFont;try{fs=parseFloat(getComputedStyle(wrap).fontSize)||textFont}catch(_){}
       if(Math.abs(w-lastWidth)<3&&Math.abs(fs-lastFont)<.5)return;
       lastWidth=w;lastFont=fs;busy=true;
       try{const fresh=diagramSvg(source,w,fs,false);wrap.className=fresh.className;wrap.replaceChildren(...fresh.childNodes)}
@@ -455,10 +465,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
   }
 
-  // A mind map is drawn in the book's own content face at the content size, so it is measured
-  // at that size; a flowchart keeps its smaller label size.
-  // Flowchart labels use the exact 14px face declared by CSS; measure conservatively so late font loading cannot push text outside its box.
-  const textFont=fontPx;
+  // Mind maps inherit book typography; flowcharts use the responsive viewport-relative face above.
   let canvas=null,ctx=null;
   try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font=(mind?'400 ':'600 ')+textFont+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif')}catch(_){}
   const measure=s=>{
@@ -596,16 +603,22 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
     return makeMindWrap(root,'mindmap-tree');
   }
-  const nw=mind?estimatedNodeWidth:Math.max(180,Math.min(320,Math.round(layoutWidth*.62))),pad=mind?12:Math.max(16,Math.round(textFont*.9)),gx=mind?12:Math.max(18,Math.round(textFont*1.5)),gy=edges.some(e=>e[2])?Math.max(60,Math.round(textFont*4.2)):(mind?32:Math.max(40,Math.round(textFont*3))),prepared=new Map();
+  const pad=mind?12:Math.max(16,Math.round(textFont*.9)),
+    nw=mind?estimatedNodeWidth:(horizontalFlow?Math.max(180,Math.min(320,Math.round(layoutWidth*.62))):Math.max(96,Math.min(320,layoutWidth-pad*2))),
+    gx=mind?12:Math.max(18,Math.round(textFont*1.5)),
+    gy=edges.some(e=>e[2])?Math.max(60,Math.round(textFont*4.2)):(mind?32:Math.max(40,Math.round(textFont*3))),
+    prepared=new Map();
   for(const n of list){
     const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):Math.round(textFont*1.38);
     if(!mind){
-      const linesOut=diamond?wrapLine(n.label,Math.round(nw*.48)):wrapLine(n.label,Math.round(nw*.78));
-      // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
+      // Short labels stay compact; longer labels earn more width and can occupy their own row.
+      const nodeWidth=horizontalFlow?nw:Math.min(nw,Math.max(96,Math.ceil(measure(n.label))+Math.round(textFont*2.2)));
+      const linesOut=diamond?wrapLine(n.label,Math.round(nodeWidth*.48)):wrapLine(n.label,Math.round(nodeWidth*.78));
+      // A w×t text box fits inside a diamond only if w/nodeWidth + t/height <= 1.
       const height=diamond
-        ?Math.max(Math.round(textFont*7.5),Math.ceil((linesOut.length*lineHeight+textFont)/(1-(Math.max(0,...linesOut.map(measure))+textFont)/nw)))
+        ?Math.max(Math.round(textFont*7.5),Math.ceil((linesOut.length*lineHeight+textFont)/(1-(Math.max(0,...linesOut.map(measure))+textFont)/nodeWidth)))
         :Math.max(Math.round(textFont*5.2),linesOut.length*lineHeight+Math.round(textFont*2.2));
-      prepared.set(n.id,{lines:linesOut,height,w:nw});
+      prepared.set(n.id,{lines:linesOut,height,w:nodeWidth});
       continue;
     }
     // A mind map box is sized by its own words: short label, short box, and a margin around the text.
@@ -618,10 +631,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   }
   const rankWidth=r=>order.get(r).reduce((sum,id)=>sum+prepared.get(id).w,0)+Math.max(0,order.get(r).length-1)*gx;
   const rankStackHeight=r=>order.get(r).reduce((sum,id)=>sum+prepared.get(id).height,0)+Math.max(0,order.get(r).length-1)*gx;
-  const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
   const pos=new Map();
   let width,height;
   if(horizontalFlow){
+    const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
     const columnWidths=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).w)));
     const columnX=new Map();let cursorX=pad;
     rankKeys.forEach((r,i)=>{columnX.set(r,cursorX);cursorX+=columnWidths[i]+gy});
@@ -637,16 +650,35 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       }
     }
   }else{
+    // Pack each graph rank into as many horizontal rows as its real viewport width allows.
+    // Rows are visual only: every node keeps its original graph rank and parent/child edges.
+    const rankRows=new Map();
+    const rankHeights=rankKeys.map(r=>{
+      const rows=[];let row=[],used=0,available=layoutWidth-pad*2;
+      for(const id of order.get(r)){
+        const nodeWidth=prepared.get(id).w,extra=row.length?gx:0;
+        if(row.length&&used+extra+nodeWidth>available){rows.push(row);row=[];used=0}
+        row.push(id);used+=(row.length>1?gx:0)+nodeWidth;
+      }
+      if(row.length)rows.push(row);
+      rankRows.set(r,rows);
+      return rows.reduce((sum,ids,i)=>sum+Math.max(...ids.map(id=>prepared.get(id).height))+(i?gx:0),0);
+    });
     const rankY=new Map();let cursorY=pad;
     rankKeys.forEach((r,i)=>{rankY.set(r,cursorY);cursorY+=rankHeights[i]+gy});
-    width=Math.max(280,pad*2+Math.max(...rankKeys.map(rankWidth)));height=cursorY-gy+pad;
+    width=layoutWidth;height=Math.max(180,cursorY-gy+pad);
     for(const r of rankKeys){
-      const ids=order.get(r);let x=(width-rankWidth(r))/2;
-      const rowH=rankHeights[rankKeys.indexOf(r)],y0=rankY.get(r);
-      for(const id of ids){
-        const p=prepared.get(id);
-        pos.set(id,{x,y:y0+(rowH-p.height)/2,w:p.w,h:p.height});
-        x+=p.w+gx;
+      let y=rankY.get(r);
+      for(const ids of rankRows.get(r)){
+        const rowH=Math.max(...ids.map(id=>prepared.get(id).height));
+        const rowW=ids.reduce((sum,id)=>sum+prepared.get(id).w,0)+Math.max(0,ids.length-1)*gx;
+        let x=(width-rowW)/2;
+        for(const id of ids){
+          const p=prepared.get(id);
+          pos.set(id,{x,y:y+(rowH-p.height)/2,w:p.w,h:p.height});
+          x+=p.w+gx;
+        }
+        y+=rowH+gx;
       }
     }
   }

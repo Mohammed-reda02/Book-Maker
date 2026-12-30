@@ -5,7 +5,7 @@ const helpers=src.slice(src.indexOf('const strongDirection'),src.indexOf('const 
 const fontHelpers=src.slice(src.indexOf('const MINDMAP_FONT_KEY'),src.indexOf('function diagramSvg'));
 const code=helpers+'const pref=()=>null;'+fontHelpers+src.slice(src.indexOf('function diagramSvg'),src.indexOf('/* One content model'));
 const el=(tag,attrs={})=>({tag,attrs,kids:[],style:{setProperty(){}},setAttribute(k,v){this.attrs[k]=v},append(...n){this.kids.push(...n)},replaceChildren(...n){this.kids=n}});
-const document={documentElement:{clientWidth:720},createElementNS:(_,t)=>el(t),createElement:()=>({getContext:()=>null})};
+const document={documentElement:{clientWidth:400},createElementNS:(_,t)=>el(t),createElement:()=>({getContext:()=>null})};
 const draw=new Function('document','h','getComputedStyle','ARABIC',code+';return diagramSvg')(
   document,(tag,attrs={},...kids)=>({...el(tag,attrs),kids}),()=>({fontSize:'16px'}),/[\u0600-\u06FF]/
 );
@@ -29,8 +29,8 @@ const wideSvg=draw(wide,360,16,false).kids[0],wideNodes=wideSvg.kids.filter(x=>x
 const shapeCenter=g=>{const shape=g.kids[0];if(shape.tag==='rect')return Number(shape.attrs.y)+Number(shape.attrs.height)/2;const values=shape.attrs.d.replace(/[MLZ]/g,' ').trim().split(/\s+/).map(Number),ys=values.filter((_,i)=>i%2===1);return (Math.min(...ys)+Math.max(...ys))/2};
 const nodeCenter=(list,id)=>shapeCenter(list.find(g=>g.attrs['data-node-id']===id));
 assert.ok(nodeCenter(wideNodes,'A')<nodeCenter(wideNodes,'B'),'root remains above children');
-assert.strictEqual(new Set(['B','C','D','E'].map(id=>nodeCenter(wideNodes,id))).size,1,'root siblings share one row');
-assert.ok(nodeCenter(wideNodes,'F')>nodeCenter(wideNodes,'B'),'nested child remains below its parent');
+assert.strictEqual(new Set(['B','C','D','E'].map(id=>nodeCenter(wideNodes,id))).size,2,'direct siblings wrap into two visual rows on a phone-width canvas');
+assert.ok(nodeCenter(wideNodes,'F')>Math.max(...['B','C','D','E'].map(id=>nodeCenter(wideNodes,id))),'nested child remains below every row of its parent rank');
 
 const branching=['flowchart TD','A["Ear Foreign Body"] --> B{"نوع الجسم الغريب؟"}',
  'B -->|"Animate (حشرة)"| C["Animate"]','C --> D["Ear wash"]','D --> E["Viotic"]',
@@ -38,15 +38,23 @@ const branching=['flowchart TD','A["Ear Foreign Body"] --> B{"نوع الجسم 
  'F -->|"Vegetable"| I["ممنوع Ear wash"]','I --> J{"Cooperative؟"}',
  'J -->|"Yes"| K["Hook أو Suction"]','J -->|"No"| L["Refer"]].join('\n');
 const branchSvg=draw(branching,360,16,false).kids[0],branchNodes=branchSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
-for(const ids of [['C','F'],['D','G','I'],['E','H','J'],['K','L']])
- assert.strictEqual(new Set(ids.map(id=>nodeCenter(branchNodes,id))).size,1,'siblings share rank: '+ids.join(','));
+for(const [ids,rows] of [[['C','F'],1],[['D','G','I'],2],[['E','H','J'],2],[['K','L'],1]])
+ assert.strictEqual(new Set(ids.map(id=>nodeCenter(branchNodes,id))).size,rows,'direct siblings wrap into '+rows+' visual row(s): '+ids.join(','));
 
 const first=['flowchart TD','R["Ear Foreign Body"]','S1["العيان"]','S2["الأعراض"]','S3["Otoscope"]','D1{"نوع الجسم الغريب؟"}',
  'R --> S1','R --> S2','R --> S3','R --> D1','D1 --> A1["Animate"]','D1 --> D2{"Vegetable ولا Non-vegetable؟"}',
  'D2 --> A4["Non-vegetable"]','D2 --> A6["Vegetable"]'].join('\n');
 const firstSvg=draw(first,360,16,false).kids[0],firstNodes=firstSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
-assert.strictEqual(new Set(['S1','S2','S3','D1'].map(id=>nodeCenter(firstNodes,id))).size,1,'the previously correct four-way first branch stays grouped');
+assert.strictEqual(new Set(['S1','S2','S3','D1'].map(id=>nodeCenter(firstNodes,id))).size,2,'the four direct children remain one graph rank while wrapping into two rows');
 console.log('ok TD flowcharts preserve branching and sibling ranks');
+
+// Long direct children may occupy their own visual row while short siblings share later rows.
+const contentAware=['flowchart TD','A["Root"]','A --> B["A long explanatory sentence that needs substantial width to stay readable"]','A --> C["Short"]','A --> D["Short"]','A --> E["Short"]'].join('\\n');
+const contentSvg=draw(contentAware,360,16,false).kids[0],contentNodes=contentSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
+const contentY=id=>nodeCenter(contentNodes,id);
+assert.ok(contentY('B')!==contentY('C'),'long direct child gets its own visual row');
+assert.strictEqual(new Set(['C','D','E'].map(contentY)).size,2,'short siblings use the remaining rows without changing their parent');
+console.log('ok content-aware sibling rows');
 
 const deep=['mindmap','  root((جذر PSA))'];
 for(let i=1;i<=24;i++)deep.push('  '+'  '.repeat(i)+'فرع '+i+' PSA 5-alpha reductase');
@@ -92,14 +100,18 @@ console.log('ok children stack vertically instead of squeezing unreadably');
 
 // Narrow screens use their real content width. SVGs retain their calculated physical size;
 // overflow is handled by the wrapper, never by shrinking the complete drawing.
-document.documentElement.clientWidth=390;
+document.documentElement.clientWidth=400;
 const phoneMap=draw(long,360,16,false).kids[0],laptopMap=draw(long,720,16,false).kids[0];
 assert.ok(phoneMap.attrs.viewBox.startsWith('0 0 360 '),'phone mindmap uses the actual available width');
 assert.ok(laptopMap.attrs.viewBox.startsWith('0 0 720 '),'laptop mindmap uses the actual available width');
 assert.strictEqual(Number(phoneMap.attrs.width),360,'phone mindmap keeps its calculated physical width');
-const phoneFlow=draw(wide,360,16,false).kids[0],laptopFlow=draw(wide,720,16,false).kids[0];
-assert.strictEqual(phoneFlow.attrs.viewBox,laptopFlow.attrs.viewBox,'flowchart rank geometry remains stable across widths');
-assert.strictEqual(Number(phoneFlow.attrs.width),Number(phoneFlow.attrs.viewBox.split(' ')[2]),'flowchart keeps its natural canvas width');
+const phoneFlowWrap=draw(wide,360,16,false),phoneFlow=phoneFlowWrap.kids[0];
+assert.ok(phoneFlowWrap.attrs.style.includes('font-size:14px'),'400px viewport uses the calibrated 14px flowchart font');
+document.documentElement.clientWidth=800;
+const laptopFlowWrap=draw(wide,720,16,false),laptopFlow=laptopFlowWrap.kids[0];
+assert.ok(laptopFlowWrap.attrs.style.includes('font-size:18px'),'wide viewport scales the flowchart font up to its readable cap');
+assert.notStrictEqual(phoneFlow.attrs.viewBox,laptopFlow.attrs.viewBox,'flowchart layout adapts to the available screen width');
+assert.strictEqual(Number(phoneFlow.attrs.width),360,'phone flowchart uses its real content width');
 document.documentElement.clientWidth=720;
 console.log('ok actual viewport layout and natural SVG sizing');
 
@@ -109,8 +121,8 @@ document.documentElement.clientWidth=390;
 const phoneLr=draw(lr,360,16,false).kids[0];
 document.documentElement.clientWidth=1440;
 const laptopLr=draw(lr,1200,16,false).kids[0];
-assert.strictEqual(phoneLr.attrs.viewBox,laptopLr.attrs.viewBox,'LR flowchart geometry is independent of phone vs laptop width');
-assert.strictEqual(Number(phoneLr.attrs.width),Number(phoneLr.attrs.viewBox.split(' ')[2]),'LR drawing is not scaled to the viewport width');
+assert.notStrictEqual(phoneLr.attrs.viewBox,laptopLr.attrs.viewBox,'LR flowchart dimensions adapt to the viewport and readable type scale');
+assert.strictEqual(Number(phoneLr.attrs.width),Number(phoneLr.attrs.viewBox.split(' ')[2]),'LR drawing retains its natural canvas width');
 const lrNodes=phoneLr.kids.filter(x=>x.attrs?.class==='diagram-node');
 const lrRoot=lrNodes.find(x=>x.attrs['data-node-id']==='R');
 const lrChild=lrNodes.find(x=>x.attrs['data-node-id']==='S1');
@@ -134,7 +146,7 @@ const labelNodes=labelFlow.kids[0].kids.filter(x=>x.attrs?.class==='diagram-node
 for(const node of labelNodes){
  const rect=node.kids.find(x=>x.tag==='rect');
  const text=node.kids.find(x=>x.tag==='text');
- const lineCount=1+text.kids.filter(span=>Number(span.attrs.dy)===18).length;
+ const lineCount=1+text.kids.filter(span=>Number(span.attrs.dy)>0).length;
  assert.ok(lineCount>1,'long flowchart labels wrap to multiple lines');
  assert.ok(Number(rect.attrs.height)>=lineCount*18+30,'node height reserves room for every rendered text line');
 }
