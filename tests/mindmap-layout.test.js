@@ -40,3 +40,31 @@ assert.ok(rects.every(r=>Number(r.attrs.x)>=8&&Number(r.attrs.x)+Number(r.attrs.
 assert.ok(deepNodes.some(g=>g.kids.find(x=>x.tag==='text')?.kids.some(t=>t.attrs.direction==='ltr'&&t.attrs['unicode-bidi']==='isolate')),'mixed Arabic/Latin map labels isolate Latin runs');
 console.log('ok deep mindmap bounds and mixed-script labels');
 
+
+
+// Adaptive sibling rows use the available width rather than a fixed column ceiling.
+// Every row keeps at least two siblings, all nodes stay in bounds, and all edges remain connected.
+const adaptive=['mindmap','  Root',...Array.from({length:12},(_,i)=>'    فرع '+(i+1)+' short label')].join('\\n');
+for(const width of [320,480,720,1024,1440]){
+  const result=draw(adaptive,width,16,false).kids[0];
+  const nodes=result.kids.filter(x=>x.attrs?.class==='diagram-node');
+  const edges=result.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-edge');
+  const rects=nodes.map(g=>g.kids.find(x=>x.tag==='rect'));
+  const rowCounts=[...new Set(nodes.slice(1).map(g=>g.kids.find(x=>x.tag==='rect').attrs.y))]
+    .map(y=>nodes.slice(1).filter(g=>g.kids.find(x=>x.tag==='rect').attrs.y===y).length);
+  assert.strictEqual(nodes.length,13,'all adaptive map nodes remain present');
+  assert.strictEqual(edges.length,12,'all adaptive parent-child edges remain present');
+  assert.ok(rowCounts.every(n=>n>=2),'adaptive rows do not leave a singleton sibling');
+  assert.ok(rects.every(r=>Number(r.attrs.x)>=8&&Number(r.attrs.x)+Number(r.attrs.width)<=width-8),
+    'adaptive nodes remain inside the available width at '+width);
+}
+console.log('ok adaptive sibling rows at five viewport widths');
+
+// Nested sibling groups are packed too, not just terminal leaves.
+const nested=['mindmap','  Root','    A','      A1','      A2','    B','      B1','      B2','    C','      C1','      C2'].join('\\n');
+const nestedSvg=draw(nested,720,16,false).kids[0];
+assert.strictEqual(nestedSvg.kids.filter(x=>x.attrs?.class==='diagram-node').length,10);
+assert.strictEqual(nestedSvg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-edge').length,9);
+assert.ok(nestedSvg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-bus').length>=2,
+  'each nested sibling group retains its own connector bus');
+console.log('ok nested adaptive sibling groups');
