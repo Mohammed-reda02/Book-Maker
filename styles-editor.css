@@ -42,6 +42,10 @@ color:var(--ink);margin-bottom:8px;box-shadow:0 4px 12px -10px var(--c);text-ali
 .card[class*=k-] .ct,.sec .card[class*=k-] b{color:var(--c)}
 .ct .ic{display:inline-block;vertical-align:-4px;margin-inline-end:8px}
 .block ul{border:1px solid var(--line);border-radius:10px;margin:0;padding-inline:20px;padding-block:6px}
+/* Arabic list items keep marker and text on the same RTL edge. */
+.block ul[dir="rtl"]{direction:rtl;text-align:right;list-style-position:outside}
+.block ul[dir="rtl"]>li{direction:rtl;text-align:right;unicode-bidi:plaintext}
+.block ul[dir="rtl"]>li::marker{direction:rtl}
 .block blockquote{border-inline-start:4px solid var(--blue);padding-inline-start:16px;font-style:italic}
 .block table{width:max-content;max-width:100%;table-layout:auto;border-collapse:collapse;font-size:clamp(9px,.78em,13px)}
 .block td{border:1px solid var(--line);padding:clamp(2px,.25em,4px) clamp(3px,.35em,6px);font-size:inherit;line-height:1.25;text-align:start;overflow-wrap:anywhere;word-break:normal;vertical-align:top}
@@ -53,6 +57,8 @@ color:var(--ink);margin-bottom:8px;box-shadow:0 4px 12px -10px var(--c);text-ali
 .tbl{overflow-x:auto}
 .term{display:inline-block;background:var(--blue-soft);border:1px solid color-mix(in srgb,var(--blue) 30%,var(--card));border-radius:6px;
 padding:0 8px;color:var(--blue);font-weight:650;line-height:1.5}
+.term-en{font-family:"ADLaM","Inter",sans-serif;direction:ltr;unicode-bidi:isolate;
+background:#fff0ad;border-color:#e5c45a;color:#493711;font-weight:700}
 .formula{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
 .formula span{background:var(--t);border:1px solid var(--c);color:var(--c);border-radius:8px;padding:0 8px;font-weight:700}
 .formula span+span::before{content:"+ ";opacity:.6}
