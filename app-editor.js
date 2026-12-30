@@ -692,7 +692,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
    drawings as their individual dimensions allow, instead of imposing a fixed count. */
 function illustrationWidth(width,height){
   const ratio=Number(width)/Number(height);
-  return ratio<.85?220:ratio<1.6?280:360;
+  // Portrait panels need room too: do not squeeze tall drawings into a narrow cap.
+  return ratio<.85?420:ratio<1.6?380:420;
 }
 function sizeIllustrationBlock(el,b){
   if(b.type==='diagram'){
