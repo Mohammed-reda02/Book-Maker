@@ -415,23 +415,17 @@ $('#dlg').addEventListener('click',e=>{
 });
 
 /* ---------------- automatic app updates ----------------
-   New assets download in the background. A waiting worker is activated at the
-   next local 05:00 window, but only after this tab has finished saving. */
+   New assets download in the background and are applied right away: the page reloads itself
+   and returns to the same place. It waits while anything typed or open could be lost. */
 function startAutoUpdates(registration){
   let activationRequested=false;
   let controllerChanged=false;
   let activationTimer=null;
   let reloadCheckTimer=null;
 
-  const nextUpdateWindow=()=>{
-    const now=new Date();
-    const target=new Date(now);
-    target.setHours(5,0,0,0);
-    if(target<=now)target.setDate(target.getDate()+1);
-    return target.getTime()-now.getTime();
-  };
-
-  const canSafelyReload=()=>!dirty&&!saving&&!locked;
+  // editor and cover hold work in progress (undo steps, an unsaved cover); so do a dialog, a search and a focused field
+  const canSafelyReload=()=>!dirty&&!saving&&!locked&&view!=='editor'&&view!=='cover'&&!searchState.q
+    &&!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
 
   const finishReload=()=>{
     if(!activationRequested||!controllerChanged)return;
@@ -459,12 +453,6 @@ function startAutoUpdates(registration){
     waiting.postMessage({type:'SKIP_WAITING'});
   };
 
-  const scheduleActivation=()=>{
-    if(!registration.waiting)return;
-    clearTimeout(activationTimer);
-    activationTimer=setTimeout(requestActivation,nextUpdateWindow());
-  };
-
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(!activationRequested)return;
     controllerChanged=true;
@@ -475,23 +463,23 @@ function startAutoUpdates(registration){
     const worker=registration.installing;
     if(!worker)return;
     worker.addEventListener('statechange',()=>{
-      if(worker.state==='installed'&&navigator.serviceWorker.controller) scheduleActivation();
+      if(worker.state==='installed'&&navigator.serviceWorker.controller) requestActivation();
     });
   };
 
-  if(registration.waiting) scheduleActivation();
+  if(registration.waiting) requestActivation();
   registration.addEventListener('updatefound',watchInstall);
 
   const checkForUpdate=()=>{
     if(navigator.onLine&&document.visibilityState!=='prerender'){
       registration.update().then(()=>{
-        if(registration.waiting)scheduleActivation();
+        if(registration.waiting)requestActivation();
       }).catch(()=>{});
     }
   };
 
   checkForUpdate();
-  setInterval(checkForUpdate,5*60*1000);
+  setInterval(checkForUpdate,60*1000);
   addEventListener('online',checkForUpdate);
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)checkForUpdate();

@@ -1,7 +1,7 @@
 // Book Maker v2 - offline shell.
 // The cache name carries the version: a new release gets a new name, and every older cache is deleted
 // on activate so a stale file can never be served after an update. Books live in IndexedDB, never here.
-const CACHE = 'book-maker-v3-27';
+const CACHE = 'book-maker-v3-28';
 const FILES = ['./', 'index.html',
   'styles-base.css', 'styles-editor.css', 'styles-reader.css','prototype/fonts/inter.woff2','prototype/fonts/cairo.woff2','prototype/fonts/adlam.woff2',
   'data.js', 'app-core.js', 'app-library.js', 'app-editor.js', 'app-reader.js', 'app-io.js', 'app-backup.js',
@@ -13,7 +13,7 @@ self.addEventListener('install', e => {
     // add one by one: one missing file must not fail the whole install
     await Promise.all(FILES.map(f => cache.add(new Request(f, { cache: 'reload' })).catch(() => {})));
     // One-time bootstrap from the currently deployed worker. Later releases wait
-    // until the page explicitly activates them during the 05:00 update window.
+    // until the page activates them, as soon as it is safe to reload.
     const previousCaches = await caches.keys();
     if (previousCaches.includes('book-maker-v3-23')) await self.skipWaiting();
   })());
