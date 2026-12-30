@@ -2,7 +2,7 @@
 /* Book Maker v2 - reader: one menu, four pixel sizes, bookmarks, contents and paper pages. */
 
 /* The four sizes the reader controls. Stored per device, applied the moment they change. */
-const SIZE_LIMITS={body:[7,34],sub:[8,38],head:[9,44],main:[11,60],mind:[7,34]};
+const SIZE_LIMITS={body:[7,27],sub:[9,29],head:[12,32],main:[18,38],mind:[7,27]};
 const rs=(()=>{
   const base={body:17,sub:19,head:22,main:28,mind:null};
   try{
@@ -118,7 +118,7 @@ function readerMenu(){
       btn('−',()=>setSize(key,value-1),{'aria-label':'-','disabled':value<=min}),
       h('b',{id:'size-'+key,style:'min-width:46px;text-align:center;font-variant-numeric:tabular-nums'},value+'px'),
       btn('+',()=>setSize(key,value+1),{'aria-label':'+','disabled':value>=max}),
-      key==='mind'&&btn('↺',()=>{rs.mind=null;pref(LS.reader,JSON.stringify(rs));applySizes();const out=$('#size-mind');if(out)out.textContent=rs.body+'px'},{'aria-label':t('followBodySize'),title:t('followBodySize')}));
+    );
   };
   dlg.replaceChildren(
     h('h3',{dir:'auto'},bk.cover.title||t('untitled')),
