@@ -212,9 +212,11 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const lines=String(source||'').split(/\r?\n/),mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x)),nodes=new Map(),edges=[],edgeKeys=new Set();
   let initialWidth=Number(availableWidth);
   if(!initialWidth){try{const host=document.querySelector('.reader .page')||document.querySelector('.page')||document.querySelector('#main');initialWidth=host?.clientWidth||document.documentElement?.clientWidth||720}catch(_){initialWidth=document.documentElement?.clientWidth||720}}
-  // Keep the same diagram geometry on phones as on laptop; the SVG scales to the available screen width.
+  // Keep horizontal flowcharts on their desktop-sized canvas on phones; the SVG scales down to fit without changing the tree layout.
   const screenWidth=document.documentElement?.clientWidth||720;
-  const layoutWidth=Math.max(screenWidth<=600?720:160,Math.min(1200,initialWidth||screenWidth));
+  const horizontalFlow=!mind&&lines.some(x=>/^\s*(?:flowchart|graph)\s+(?:LR|RL)\b/i.test(x));
+  const minLayoutWidth=screenWidth<=600&&horizontalFlow?1200:screenWidth<=600?720:160;
+  const layoutWidth=Math.max(minLayoutWidth,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
   const fontPx=mind?Math.max(MINDMAP_FONT_MIN,Math.min(MINDMAP_FONT_MAX,Number(fontSize)||getMindmapFontSize())):Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
