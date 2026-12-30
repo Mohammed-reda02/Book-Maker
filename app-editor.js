@@ -13,29 +13,10 @@ const firstStrongDirection=value=>{
 };
 const isRtl=value=>firstStrongDirection(value)==='rtl';
 const textDir=value=>firstStrongDirection(value);
-function directionalRuns(value,baseDir=firstStrongDirection(value)){
-  const runs=[];let direction=null,text='',neutral='';
-  const flush=()=>{if(direction&&text)runs.push({direction,text});direction=null;text=''};
-  const opening=/[([{«‹“‘„「『【〔〈《]/u,closing=/[)\]}»›”’」』】〕〉》]/u,quotes=/["'“”‘’«»‹›„]/u;
-  for(const ch of String(value??'')){
-    const next=strongDirection(ch);
-    if(!next){if(direction)neutral+=ch;else text+=ch;continue}
-    if(!direction){direction=next;text+=ch;continue}
-    if(next===direction){text+=neutral+ch;neutral='';continue}
-    const startsGroup=opening.test(neutral),endsGroup=closing.test(neutral),hasQuote=quotes.test(neutral);
-    if((startsGroup&&!endsGroup)||(hasQuote&&direction==='rtl')){flush();direction=next;text=neutral+ch}
-    else{text+=neutral;neutral='';flush();direction=next;text=ch}
-    neutral='';
-  }
-  text+=neutral;flush();
-  if(!runs.length&&String(value??''))return [{direction:baseDir,text:String(value)}];
-  return runs;
-}
-function rich(x,rtl=isRtl(x)){
-  const baseDir=rtl?'rtl':'ltr';
-  return directionalRuns(x,baseDir).map(run=>run.direction===baseDir
-    ?run.text
-    :h('bdi',{dir:run.direction,className:run.direction==='rtl'?'mixed-rtl':'mixed-ltr'},run.text));
+/* Let the browser's Unicode Bidirectional Algorithm resolve mixed scripts, brackets,
+   punctuation, numbers and leading symbols as one isolated text fragment. */
+function rich(x){
+  return [h('bdi',{dir:'auto',className:'mixed-text'},String(x??''))];
 }
 const TERM=/(„[^“”]+[“”]|\([A-Za-zÀ-ɏ][^()\u0600-\u06FF]*\))/;
 const W='[A-Za-zÀ-ɏ(.][A-Za-zÀ-ɏ0-9().]*';
@@ -181,19 +162,20 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const ns='http://www.w3.org/2000/svg';
   const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
   const appendSvgMixedLine=(parent,value,x,dy,baseDir=firstStrongDirection(value))=>{
-    const runs=directionalRuns(value,baseDir);
-    runs.forEach((run,i)=>{
-      const attrs={direction:run.direction,'unicode-bidi':run.direction===baseDir?'normal':'isolate'};
-      if(i===0){attrs.x=x;attrs.dy=dy}
-      const span=svg('tspan',attrs);span.textContent=run.text;parent.append(span);
-    });
+    const span=svg('tspan',{x,dy,direction:baseDir,'unicode-bidi':'plaintext'});
+    span.textContent=String(value??'');parent.append(span);
   };
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
   const layoutWidth=Math.max(280,Math.min(1800,Number(availableWidth)||document.documentElement?.clientWidth||720));
   let inheritedFont=14;
-  try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  const fontPx=Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
+  try{
+    const fontHost=document.querySelector('.reader .page')||document.querySelector('.page')||
+      document.querySelector('.sheet')||document.querySelector('.reader')||document.body;
+    inheritedFont=parseFloat(getComputedStyle(fontHost).fontSize)||14;
+  }catch(_){}
+  // Follow the active writing-size control exactly; do not impose a separate minimum for diagrams.
+  const fontPx=Math.max(2,Math.min(60,Number(fontSize)||inheritedFont));
   const makeMindWrap=(root,mode)=>{
     const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:inherit'},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
@@ -427,11 +409,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       let size=fontPx,linesOut=wrapAt(labelOf(n),Math.max(40,maxNodeWidth-margin*2),size);
       // A long label may use the full available row before its font is reduced slightly.
       if(linesOut.length>4)linesOut=wrapAt(labelOf(n),Math.max(40,available-margin*2),size);
-      while(linesOut.length>4&&size>10.5){
-        size=Math.max(10.5,size-.5);
-        linesOut=wrapAt(labelOf(n),Math.max(40,available-margin*2),size);
-      }
-      const lineHeight=Math.max(14,Math.round(size*1.32));
+      // Never shrink below the book's selected writing size. If a very long label still
+      // needs more than four lines at full row width, let its box grow vertically instead.
+      const lineHeight=Math.max(1,Math.round(size*1.32));
       const textWidth=Math.max(0,...linesOut.map(line=>measureAt(line,size)));
       const w=Math.min(available,Math.max(minW,Math.min(maxNodeWidth,Math.ceil(textWidth)+margin*2)));
       prepared.set(n.id,{lines:linesOut,w,h:Math.max(Math.round(size*2.2),linesOut.length*lineHeight+margin*2),fontSize:size,lineHeight});
@@ -706,7 +686,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   return makeMindWrap(root,mind?'mindmap-compact':'');
 }
 /* One content model, used by the editor page, the reader and paper pages. */
-function blockBody(b){
+function blockBody(b,diagramFontSize){
   const lines=b.text.split('\n').filter(x=>x.trim());
   if(b.kind)return callout(b.text,b.kind);
   switch(b.type){
@@ -717,11 +697,11 @@ function blockBody(b){
     case 'quote':return h('blockquote',{dir:textDir(b.text)},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
     case 'image':return h('figure',{},b.src?h('img',{src:b.src,alt:b.text}):h('div',{className:'empty'},t('image')),b.text&&h('figcaption',{dir:textDir(b.text)},rich(b.text)));
-    case 'diagram':return diagramSvg(b.text);
+    case 'diagram':return diagramSvg(b.text,undefined,diagramFontSize);
     default:return paragraph(b.text||t('paragraph'));
   }
 }
-const plainBlock=b=>h('div',{className:'block','data-id':b.id},blockBody(b));
+const plainBlock=(b,diagramFontSize)=>h('div',{className:'block','data-id':b.id},blockBody(b,diagramFontSize));
 
 function sectionItems(items,wrap){
   const out=[];
