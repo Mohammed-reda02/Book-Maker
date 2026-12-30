@@ -12,7 +12,8 @@ const edges=svg=>svg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-
 const short=draw('mindmap\n  root((Central idea))\n    Study\n    Work',360,16,false);
 assert.ok(short.attrs.className.includes('mindmap-adaptive'),'all mind maps use the adaptive tree');
 assert.strictEqual(nodes(short.kids[0]).length,3);
-assert.strictEqual(edges(short.kids[0]).length,2);
+assert.strictEqual(edges(short.kids[0]).length,1,'siblings in one row share a single routed connector bus');
+assert.strictEqual((edges(short.kids[0])[0].attrs.d.match(/M /g)||[]).length,3,'the shared bus keeps one parent trunk and a separate drop to each child');
 const seven=['mindmap','  root((Central idea))',...Array.from({length:7},(_,i)=>'    '+String.fromCharCode(65+i))].join('\n');
 const wide=draw(seven,1400,16,false).kids[0],wideNodes=nodes(wide);
 assert.strictEqual(wideNodes.length,8);
