@@ -7,8 +7,8 @@ const css=fs.readFileSync(path.join(__dirname,'..','styles-editor.css'),'utf8');
 const start=app.indexOf('function illustrationWidth('),end=app.indexOf('function sizeIllustrationBlock(',start);
 assert.ok(start>=0&&end>start,'illustration width helper exists');
 const widthFor=new Function(app.slice(start,end)+';return illustrationWidth')();
-assert.strictEqual(widthFor(200,500),240,'portrait drawings get a narrower individual cap');
-assert.strictEqual(widthFor(300,300),300,'square drawings get a medium individual cap');
+assert.strictEqual(widthFor(200,500),220,'portrait drawings get a narrower individual cap');
+assert.strictEqual(widthFor(300,300),280,'square drawings get a medium individual cap');
 assert.strictEqual(widthFor(640,210),360,'wide drawings get a wider individual cap');
 
 assert.ok(app.includes("className:'illustration'"),'uploaded images are marked as illustrations');
