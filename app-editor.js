@@ -144,10 +144,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const lines=String(source||'').split(/\r?\n/),nodes=new Map(),edges=[],edgeKeys=new Set();
-  const layoutWidth=Math.max(280,Math.min(1200,Number(availableWidth)||document.documentElement.clientWidth||720));
+  const layoutWidth=Math.max(280,Math.min(1200,Number(availableWidth)||document.documentElement?.clientWidth||720));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  const fontPx=Math.max(11,Math.min(24,Number(fontSize)||inheritedFont));
+  const fontPx=Math.max(11,Math.min(40,Number(fontSize)||inheritedFont));
   const makeMindWrap=(root,mode)=>{
     const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:inherit'},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
@@ -163,6 +163,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       finally{busy=false}
     };
     ro=new ResizeObserver(refresh);ro.observe(wrap);
+    // boxes are sized by measuring the text, so measure again once the web fonts have arrived
+    document.fonts?.ready.then(()=>{if(wrap.isConnected){lastWidth=0;refresh()}});
     const target=wrap.closest('.reader')||wrap.closest('.page')||wrap.parentElement;
     if(typeof MutationObserver!=='undefined'&&target){mo=new MutationObserver(refresh);mo.observe(target,{attributes:true,attributeFilter:['style','class']})}
     return wrap;
@@ -301,7 +303,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   }
 
   let canvas=null,ctx=null;
-  try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font='600 '+(fontPx*.84)+'px sans-serif'}catch(_){}
+  try{canvas=document.createElement('canvas');ctx=canvas.getContext('2d');if(ctx)ctx.font='600 '+(fontPx*.84)+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif')}catch(_){}
   const measure=s=>ctx?ctx.measureText(s).width:s.length*fontPx*.52;
   const wrapLine=(text,max=184)=>{
     const result=[];
@@ -310,11 +312,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       if(!words.length){result.push('');continue}
       let line='';
       for(const word of words){
-        if(mind&&measure(word)>max){
-          if(line){result.push(line);line=''}
-          result.push(word);continue;
-        }
-        if(!mind&&measure(word)>max){
+        if(measure(word)>max){
           if(line){result.push(line);line=''}
           let part='';
           for(const ch of word){if(part&&measure(part+ch)>max){result.push(part);part=ch}else part+=ch}
@@ -357,11 +355,11 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
       if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
       g.append(shape);
-      const rtl=arabic.test(n.label),anchor=rtl?'end':'start',tx=rtl?p.x+p.w-nodePad:p.x+nodePad;
+      const rtl=arabic.test(n.label),tx=rtl?p.x+p.w-nodePad:p.x+nodePad;
       const total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+lineHeight*.34;
-      const txt=svg('text',{x:tx,y:startY,'text-anchor':anchor});
+      const txt=svg('text',{x:tx,y:startY,'text-anchor':'start',direction:rtl?'rtl':'ltr'});
       data.lines.forEach((value,i)=>{
-        const t=svg('tspan',{x:tx,dy:i?lineHeight:0,dir:arabic.test(value)?'rtl':'ltr','unicode-bidi':'plaintext'});
+        const t=svg('tspan',{x:tx,dy:i?lineHeight:0});
         t.textContent=value;
         if(measure(value)>p.w-nodePad*2){t.setAttribute('textLength',String(p.w-nodePad*2));t.setAttribute('lengthAdjust','spacingAndGlyphs')}
         txt.append(t);

@@ -28,7 +28,7 @@ function icon(name,extra=''){
 let books=[], bk=null, ch=null, view='library', sel=null, draft=null, fresh=null;
 let tab='all', tag='', readMode='reader', jump=null, migratedFrom='';
 let dirty=false, state='sSaved', stored=0, edits=0, db=null, saving=false, locked=false, saveTimer, toastTimer;
-const searchState={q:'',noMarks:false};
+const searchState={q:''};
 const pref=(key,value)=>{try{if(value===undefined)return localStorage.getItem(key);localStorage.setItem(key,value)}catch{}return null};
 
 const legacyPref=k=>{try{return localStorage.getItem('bm2-'+k)||localStorage.getItem('bm-'+k)}catch{return null}};

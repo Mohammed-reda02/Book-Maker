@@ -55,7 +55,7 @@ function bookMenu(b){
     row('palette',t('editCover'),()=>{use();go('cover')}),
     h('hr',{}),
     row('star',b.fav?t('delFav'):t('addFav'),()=>{snap(b.fav?t('delFav'):t('addFav'));b.fav=!b.fav;touch();render()}),
-    h('label',{style:'padding:8px 16px'},t('category'),h('select',{onchange:e=>{snap(t('category'));b.tag=e.target.value;touch();render()}},['',...TAGS].map(x=>h('option',{value:x,selected:(b.tag||'')===x},t(x||'noTag'))))),
+    h('label',{style:'padding:8px 16px'},t('category'),h('select',{onchange:e=>{snap(t('category'));b.tag=e.target.value;touch();render()}},['',...allTags()].map(x=>h('option',{value:x,selected:(b.tag||'')===x},tagName(x))))),
     h('hr',{}),
     row('up',t('exportOne'),()=>exportBooks([b],b.cover.title||'book')),
     row('globe',t('share'),()=>shareBook(b)),
@@ -82,6 +82,41 @@ function newBook(){
   setTimeout(()=>{const el=$('#chapterTitle');if(el){el.focus();el.select?.()}},60);
 }
 
+/* Categories: his own list (kept on this device) plus any name a book already carries, e.g. after an import. */
+const allTags=()=>{
+  let own=null; try{own=JSON.parse(pref('bm3-tags'))}catch{}
+  return [...new Set([...(Array.isArray(own)?own:TAGS),...books.map(b=>b.tag)].filter(x=>typeof x==='string'&&x))];
+};
+const tagName=x=>!x?t('noTag'):TAGS.includes(x)?t(x):x; // built-in keys are translated, his own names are shown as typed
+const saveTags=list=>pref('bm3-tags',JSON.stringify(list));
+function addTag(name){
+  name=String(name).trim().slice(0,30); if(!name)return false;
+  const low=name.toLocaleLowerCase();
+  if(allTags().some(x=>tagName(x).toLocaleLowerCase()===low)){toast(t('tagExists'));return false}
+  saveTags([...allTags(),name]); return true;
+}
+function deleteTag(x){
+  const list=allTags().filter(y=>y!==x), used=books.filter(b=>b.tag===x);
+  if(used.length){snap(t('category'));used.forEach(b=>b.tag='');touch()} // the books stay; undo brings the category back with them
+  saveTags(list);
+  if(tag===x)tag='';
+}
+function tagDialog(){
+  const input=h('input',{type:'text',maxLength:30,dir:'auto',placeholder:t('newTag'),'aria-label':t('newTag')});
+  const add=()=>{if(addTag(input.value)){render();tagDialog()}};
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+  const rows=allTags().map(x=>{
+    let armed=false;
+    const del=btn(icon('trash'),()=>{
+      if(!armed){armed=true;del.replaceChildren(t('confirmTag'));return}
+      deleteTag(x);render();tagDialog();
+    },{className:'danger','aria-label':t('del')+': '+tagName(x)});
+    return h('div',{className:'tagRow'},h('bdi',{},tagName(x)),del);
+  });
+  sheet(t('manageTags'),h('div',{className:'tagAdd'},input,btn(t('addTag'),add,{className:'primary'})),rows);
+  $('#dlg .fields > button:last-child').textContent=t('close');
+}
+
 /* Spine view: the same books standing side by side, one labelled shelf per category. */
 let spineView=pref('bm2-shelf')==='spine', shelving=false; // shelving: play the move once, right after a switch
 function toggleShelf(){
@@ -106,10 +141,31 @@ function peek(b){
     h('div',{className:'row'},btn(t('read'),read,{className:'primary'}),btn(t('options'),()=>{dlg.close();bookMenu(b)}),btn(t('close'),()=>dlg.close())));
   dlg.showModal();
 }
+/* A category stands as one pressed-together set; tapping it fans its spines out across the shelf. */
+let openSet='', unfold=false;
+function toggleSet(x){
+  openSet=openSet===x?'':x; unfold=!!openSet;
+  render(); $(`[data-set="${CSS.escape(x)}"]`)?.focus({preventScroll:true});
+}
+function bundle(x,group){
+  return btn([
+    ...group.slice(0,8).map(b=>h('i',{style:'background-color:'+b.cover.color})),
+    h('span',{className:'bundleName'},h('bdi',{},tagName(x)),h('small',{},num(group.length)))
+  ],()=>toggleSet(x),{className:'bundle','data-set':x,'aria-expanded':'false','aria-label':tagName(x)+' ('+num(group.length)+')'});
+}
 function racks(list){
-  let i=0;
-  return ['',...TAGS].map(x=>[x,list.filter(b=>(b.tag||'')===x)]).filter(([,group])=>group.length)
-    .map(([x,group])=>h('section',{},h('h2',{className:'rackName'},t(x||'noTag')),h('div',{className:'rack'},group.map(b=>spine(b,i++)))));
+  const of=x=>list.filter(b=>(b.tag||'')===x), spines=group=>group.map((b,i)=>spine(b,i));
+  const sets=allTags().map(x=>[x,of(x)]).filter(([,group])=>group.length), loose=of('');
+  const moving=unfold; unfold=false;
+  return [
+    ...sets.map(([x,group])=>{
+      const open=openSet===x||tag===x; // filtering by a category shows it already spread out
+      return h('section',{className:'set'+(open?' open':'')+(open&&moving?' shelving':'')},
+        open&&h('h2',{className:'rackName'},btn([h('bdi',{},tagName(x)),icon('x')],()=>{tag='';openSet=x;toggleSet(x)},{'data-set':x,'aria-expanded':'true'})),
+        h('div',{className:'rack'},open?spines(group):bundle(x,group)));
+    }),
+    loose.length&&h('section',{className:'loose'},h('h2',{className:'rackName'},t('noTag')),h('div',{className:'rack'},spines(loose)))
+  ].filter(Boolean);
 }
 
 views.library=()=>{
@@ -156,10 +212,10 @@ function searchBooks(query,noMarks){
 function searchBox(){
   const out=h('div',{'aria-live':'polite'});
   const run=()=>{
-    searchState.q=input.value; searchState.noMarks=box.checked;
+    searchState.q=input.value;
     const q=input.value.trim(); const area=$('#shelfArea'); if(area)area.hidden=!!q;
     if(!q)return out.replaceChildren();
-    const hits=searchBooks(q,box.checked);
+    const hits=searchBooks(q,true);
     out.replaceChildren(h('p',{className:'muted'},hits.length?t('results')+num(hits.length):t('noResults')),
       ...hits.slice(0,100).map(({b,c,k,text,m:[a,z],type})=>btn([
         h('div',{className:'hitLocation'},
@@ -169,8 +225,7 @@ function searchBox(){
         ()=>{bk=b;ch=c;readMode='reader';view='reader';sel=null;draft=null;render();showBlock(k&&k.id)},{className:'hit'})));
   };
   const input=h('input',{type:'search',id:'q',value:searchState.q,dir:'auto',placeholder:t('search'),'aria-label':t('search'),oninput:run});
-  const box=h('input',{type:'checkbox',checked:searchState.noMarks,onchange:run});
-  const current=tab==='fav'?t('favourites'):tag?t(tag):t('all');
+  const current=tab==='fav'?t('favourites'):tag?tagName(tag):t('all');
   const option=(value,label,active)=>{
     const item=btn(label,()=>{
       tab=value==='fav'?'fav':'all';
@@ -185,9 +240,9 @@ function searchBox(){
     h('div',{className:'filterPopover','aria-label':t('filters')},
       option('all',t('all'),tab==='all'&&!tag),
       option('fav','★ '+t('favourites'),tab==='fav'),
-      ...TAGS.map(x=>option(x,t(x),tab==='all'&&tag===x))));
+      ...allTags().map(x=>option(x,tagName(x),tab==='all'&&tag===x)),
+      btn('＋ '+t('manageTags'),()=>{$('#bookFilters').open=false;tagDialog()},{className:'filterOption'})));
   queueMicrotask(run);
   return h('div',{className:'libraryTools'},
-    h('div',{className:'searchTools'},input,menu),
-    h('label',{className:'searchOption'},box,t('noMarksOpt')),out);
+    h('div',{className:'searchTools'},input,menu),out);
 }
