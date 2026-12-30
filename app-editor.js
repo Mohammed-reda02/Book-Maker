@@ -100,7 +100,7 @@ function callout(text,cont){ // cont: kind of a box that was split over two page
   if(!m)return h('div',{className:'card'+(cont?' k-'+cont:'')},rows(lines,(kids,cls)=>h('div',{dir:textDir(lines.join(' ')),className:cls},kids)));
   const [kind,mark]=kindOf(m[1]);
   return h('div',{className:'card k-'+kind},h('div',{className:'ct',dir:textDir(m[1])},icon(mark),inline('**'+m[1]+'**')),
-    rows([m[2],...lines.slice(1)].filter((x,i)=>x||i),(kids,cls)=>h('div',{dir:'auto',className:cls},kids)));
+    rows([m[2],...lines.slice(1)].filter((x,i)=>x||i),(kids,cls)=>h('div',{dir:textDir([m[2],...lines.slice(1)].join(' ')),className:cls},kids)));
 }
 function paragraph(text){
   if(LABEL.test(text))return callout(text);
@@ -480,7 +480,7 @@ function blockBody(b){
   switch(b.type){
     case 'heading':return h('h3',{dir:textDir(b.text),className:'lv'+(b.level||1)},title(b.text||t('heading')));
     case 'list':if(lines.every(x=>/^[A-Da-d][.)]\s/.test(x)))return h('ul',{className:'options'},lines.map(x=>h('li',{},h('b',{},x[0].toUpperCase()),h('span',{dir:textDir(x.slice(2).trim())},inline(x.slice(2).trim())))));
-      return h('ul',{dir:textDir(lines.join(' ')},rows(lines,(kids,cls)=>h('li',{dir:textDir(lines.join(' ')),className:cls},kids)));
+      return h('ul',{dir:textDir(lines.join(' '))},rows(lines,(kids,cls)=>h('li',{dir:textDir(lines.join(' ')),className:cls},kids)));
     case 'table':return h('div',{className:'tbl'},h('table',{dir:textDir(b.text)},h('tbody',{},lines.map(r=>h('tr',{},r.split('|').map(c=>h('td',{dir:textDir(c.trim())},inline(c.trim()))))))));
     case 'quote':return h('blockquote',{dir:textDir(b.text)},inline(b.text||t('quote')));
     case 'card':return callout(b.text||t('card'));
