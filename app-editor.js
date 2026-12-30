@@ -453,8 +453,37 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const height=Math.max(120,cursorY-rankGap+pad);
     const root=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mindmap',class:'diagram-svg mindmap-svg',preserveAspectRatio:'xMidYMin meet'});
     root.append(svg('defs'));
-    // Every connector still runs from its actual parent to its child, even across wrapped rows.
+    // Route siblings through one shared bus when they occupy the same visual row.
+    // This preserves every parent-child relation while avoiding a stack of overlapping elbows.
+    const bandByNode=new Map();
+    for(const band of rowBands)for(const id of band.ids)bandByNode.set(id,band);
+    const childrenByParent=new Map();
     for(const [a,b] of edges){
+      if(!childrenByParent.has(a))childrenByParent.set(a,[]);
+      childrenByParent.get(a).push(b);
+    }
+    const routed=new Set();
+    for(const [parent,children] of childrenByParent){
+      const bandKeys=new Set(children.map(id=>bandByNode.get(id)).filter(Boolean));
+      if(children.length<2||bandKeys.size!==1)continue;
+      const p=pos.get(parent),band=[...bandKeys][0];
+      if(!p||!band)continue;
+      const targets=children.map(id=>({id,p:pos.get(id)})).filter(x=>x.p);
+      if(targets.length<2)continue;
+      const parentX=p.x+p.w/2,parentY=p.y+p.h;
+      const busY=Math.max(parentY+8,band.y-10);
+      const centers=targets.map(x=>x.p.x+x.p.w/2).sort((a,b)=>a-b);
+      let d='M '+parentX+' '+parentY+' V '+busY+' H '+centers[0];
+      for(const target of targets){
+        const childX=target.p.x+target.p.w/2;
+        d+=' M '+childX+' '+busY+' V '+target.p.y;
+        routed.add(parent+'>'+target.id);
+      }
+      root.append(svg('path',{d,class:'diagram-edge mindmap-tree-edge'}));
+    }
+    // Children wrapped onto different rows retain individual orthogonal connectors.
+    for(const [a,b] of edges){
+      if(routed.has(a+'>'+b))continue;
       const p=pos.get(a),q=pos.get(b);if(!p||!q)continue;
       const x1=p.x+p.w/2,y1=p.y+p.h,x2=q.x+q.w/2,y2=q.y;
       const mid=y1+Math.max(8,(y2-y1)/2);
