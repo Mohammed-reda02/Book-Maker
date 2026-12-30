@@ -378,6 +378,16 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
     return result;
   };
+  // Fit labels to four lines before increasing a node's height. Reduce type only when necessary.
+  const fitLabel=(label,maxWidth)=>{
+    const minFont=Math.max(10,Math.floor(fontPx*.75));
+    for(let size=fontPx;size>=minFont;size--){
+      const scale=size/fontPx,lines=wrapLine(label,Math.max(32,maxWidth/scale));
+      if(lines.length<=4)return {lines,fontSize:size,scale,lineHeight:Math.max(15,Math.round(size*1.46))};
+    }
+    const scale=minFont/fontPx;
+    return {lines:wrapLine(label,Math.max(32,maxWidth/scale)),fontSize:minFont,scale,lineHeight:Math.max(15,Math.round(minFont*1.46))};
+  };
   const maxDepth=Math.max(0,...rankKeys),maxBreadth=Math.max(1,...rankKeys.map(r=>order.get(r).length));
   const nodeMargin=mind?Math.max(8,Math.round(fontPx*.62)):15; // the safety margin a box keeps around its words
   const estimatedNodeWidth=mind?Math.max(96,Math.min(200,(layoutWidth-34-(maxBreadth-1)*12)/maxBreadth)):220;
@@ -408,18 +418,18 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const room=Math.max(48,width-pad*2-depth*indent);
       const nodeMinW=Math.min(minW,room);
       const wanted=Math.min(room,Math.max(nodeMinW,Math.ceil(measure(labelOf(n)))+margin*2));
-      const lines=wrapLine(labelOf(n),Math.max(32,wanted-margin*2));
-      const textWidth=Math.max(0,...lines.map(measure));
+      const fitted=fitLabel(labelOf(n),Math.max(32,wanted-margin*2));
+      const textWidth=Math.max(0,...fitted.lines.map(measure))*fitted.scale;
       const w=Math.min(room,Math.max(nodeMinW,Math.ceil(textWidth)+margin*2));
-      const h=Math.max(Math.round(fontPx*2.2),lines.length*lineHeight+margin*2);
-      return {w,h,lines};
+      const h=Math.max(Math.round(fitted.fontSize*2.2),fitted.lines.length*fitted.lineHeight+margin*2);
+      return {w,h,...fitted};
     };
     const pos=new Map(),prepared=new Map(),rows=new Map();let cursorY=10;
     const layout=(n,depth)=>{
       const box=boxOf(n,depth);
       const rawX=mirror?width-pad-depth*indent-box.w:pad+depth*indent;
       const x=Math.max(pad,Math.min(width-pad-box.w,rawX));
-      pos.set(n.id,{x,y:cursorY,w:box.w,h:box.h});prepared.set(n.id,{lines:box.lines});
+      pos.set(n.id,{x,y:cursorY,w:box.w,h:box.h});prepared.set(n.id,{lines:box.lines,fontSize:box.fontSize,lineHeight:box.lineHeight});
       cursorY+=box.h;
       const kids=outgoing.get(n.id).map(id=>nodes.get(id)).filter(Boolean);
       if(!kids.length){cursorY+=gap;return}
@@ -438,31 +448,38 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
           let count=Math.min(maxColumns,kids.length-at);
           while(count>2){
             const cellW=(room-gap*(count-1))/count;
-            if(kids.slice(at,at+count).every(k=>wrapLine(labelOf(k),Math.max(36,cellW-small*2)).length<=4))break;
+            if(kids.slice(at,at+count).every(k=>fitLabel(labelOf(k),Math.max(36,cellW-small*2)).lines.length<=4))break;
             count--;
+          }
+          // Avoid a one-item final row when three compact boxes can still fit readably.
+          if(kids.length-at-count===1&&count===2&&at+2<kids.length){
+            const compactCell=Math.max(42,Math.round(fontPx*3.5));
+            const cellW=(room-gap*2)/3;
+            if(cellW>=compactCell&&kids.slice(at,at+3).every(k=>fitLabel(labelOf(k),Math.max(36,cellW-small*2)).lines.length<=4))count=3;
           }
           if(kids.length-at-count===1&&count>2)count--;
           chunks.push(kids.slice(at,at+count));at+=count;
         }
         chunks.forEach((chunk,rowIndex)=>{
           const count=chunk.length,available=room-gap*(count-1);
-          const natural=chunk.map(k=>Math.max(minCell,Math.ceil(measure(labelOf(k)))+small*2+2));
+          const rowMin=count>maxColumns?Math.max(42,Math.round(fontPx*3.5)):minCell;
+          const natural=chunk.map(k=>Math.max(rowMin,Math.ceil(measure(labelOf(k)))+small*2+2));
           const naturalTotal=natural.reduce((sum,w)=>sum+w,0);
-          const extraRoom=Math.max(0,available-minCell*count),naturalExtra=natural.reduce((sum,w)=>sum+Math.max(0,w-minCell),0);
-          const widths=naturalTotal<=available?natural:natural.map(w=>minCell+(naturalExtra?Math.floor(Math.max(0,w-minCell)*extraRoom/naturalExtra):0));
+          const extraRoom=Math.max(0,available-rowMin*count),naturalExtra=natural.reduce((sum,w)=>sum+Math.max(0,w-rowMin),0);
+          const widths=naturalTotal<=available?natural:natural.map(w=>rowMin+(naturalExtra?Math.floor(Math.max(0,w-rowMin)*extraRoom/naturalExtra):0));
           let remainder=available-widths.reduce((sum,w)=>sum+w,0);
           for(let i=0;remainder>0&&i<widths.length;i++,remainder--)widths[i]++;
           const total=widths.reduce((sum,w)=>sum+w,0)+gap*(count-1);
           let x0=mirror?width-pad-(depth+1)*indent-(room-total)/2:pad+(depth+1)*indent+(room-total)/2;
           const drawn=chunk.map((k,i)=>{
-            const w=widths[i],lines=wrapLine(labelOf(k),Math.max(36,w-small*2));
-            return {k,w,lines,h:Math.max(Math.round(fontPx*2.2),lines.length*lineHeight+small*2)};
+            const w=widths[i],fitted=fitLabel(labelOf(k),Math.max(36,w-small*2));
+            return {k,w,...fitted,h:Math.max(Math.round(fitted.fontSize*2.2),fitted.lines.length*fitted.lineHeight+small*2)};
           });
           const rowH=Math.max(...drawn.map(d=>d.h));
           const busY=cursorY+Math.round(groupGap*.7),top=busY+Math.round(groupGap*.6),childIds=[];
           for(const d of drawn){
             const cx=mirror?x0-d.w:x0;
-            pos.set(d.k.id,{x:cx,y:top+(rowH-d.h)/2,w:d.w,h:d.h});prepared.set(d.k.id,{lines:d.lines});
+            pos.set(d.k.id,{x:cx,y:top+(rowH-d.h)/2,w:d.w,h:d.h});prepared.set(d.k.id,{lines:d.lines,fontSize:d.fontSize,lineHeight:d.lineHeight});
             childIds.push(d.k.id);x0=mirror?cx-gap:cx+d.w+gap;
           }
           rows.set(n.id+'::'+rowIndex,{parent:n.id,busY,kids:childIds});
@@ -507,9 +524,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       g.append(shape);
       // the words sit in the middle of the box, across and down
       const tx=p.x+p.w/2,baseDir=firstStrongDirection(n.label);
-      const total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+lineHeight*.34;
+      const total=data.lines.length*data.lineHeight,startY=p.y+p.h/2-(total-data.lineHeight)/2+data.lineHeight*.34;
       const txt=svg('text',{x:tx,y:startY,'text-anchor':'middle',direction:baseDir,'unicode-bidi':'plaintext'});
-      data.lines.forEach((value,i)=>appendSvgMixedLine(txt,value,tx,i?lineHeight:0,firstStrongDirection(value)));
+      txt.style.setProperty('font-size',data.fontSize+'px');
+      data.lines.forEach((value,i)=>appendSvgMixedLine(txt,value,tx,i?data.lineHeight:0,firstStrongDirection(value)));
       if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
       g.append(txt);root.append(g);
     }
@@ -529,11 +547,11 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
     // A mind map box is sized by its own words: short label, short box, and a margin around the text.
     const room=Math.min(nw,Math.max(96,Math.ceil(measure(n.label))+nodeMargin*2));
-    const linesOut=wrapLine(n.label,Math.max(56,room-nodeMargin*2));
-    const textWidth=Math.max(0,...linesOut.map(measure));
+    const fitted=fitLabel(n.label,Math.max(56,room-nodeMargin*2));
+    const textWidth=Math.max(0,...fitted.lines.map(measure))*fitted.scale;
     const w=Math.min(nw,Math.max(96,Math.ceil(textWidth)+nodeMargin*2));
-    const height=Math.max(Math.round(fontPx*2.2),linesOut.length*lineHeight+nodeMargin*2);
-    prepared.set(n.id,{lines:linesOut,height,w});
+    const height=Math.max(Math.round(fitted.fontSize*2.2),fitted.lines.length*fitted.lineHeight+nodeMargin*2);
+    prepared.set(n.id,{lines:fitted.lines,height,w,fontSize:fitted.fontSize,lineHeight:fitted.lineHeight});
   }
   const rankWidth=r=>order.get(r).reduce((sum,id)=>sum+prepared.get(id).w,0)+Math.max(0,order.get(r).length-1)*gx;
   const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
@@ -601,8 +619,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     if(nodeStyle.fill)shape.style.setProperty('fill',nodeStyle.fill);
     if(nodeStyle.stroke)shape.style.setProperty('stroke',nodeStyle.stroke);
     g.append(shape);
-    const anchor='middle',lineHeight=mind?fontPx*1.22:18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+(mind?lineHeight*.34:5);
+    const anchor='middle',lineHeight=mind?data.lineHeight:18,total=data.lines.length*lineHeight,startY=p.y+p.h/2-(total-lineHeight)/2+(mind?lineHeight*.34:5);
     const txt=svg('text',{x:p.x+p.w/2,y:startY,'text-anchor':anchor,direction:firstStrongDirection(n.label),'unicode-bidi':'plaintext'});
+    if(mind)txt.style.setProperty('font-size',data.fontSize+'px');
     data.lines.forEach((value,i)=>appendSvgMixedLine(txt,value,p.x+p.w/2,i?lineHeight:0,firstStrongDirection(value)));
     if(nodeStyle.color)txt.style.setProperty('fill',nodeStyle.color);
     g.append(txt);

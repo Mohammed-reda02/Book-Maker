@@ -44,7 +44,7 @@ console.log('ok deep mindmap bounds and mixed-script labels');
 
 // Adaptive sibling rows use the available width rather than a fixed column ceiling.
 // Every row keeps at least two siblings, all nodes stay in bounds, and all edges remain connected.
-const adaptive=['mindmap','  Root',...Array.from({length:12},(_,i)=>'    فرع '+(i+1)+' short label')].join('\\n');
+const adaptive=['mindmap','  Root',...Array.from({length:12},(_,i)=>'    فرع '+(i+1)+' short label')].join('\n');
 for(const width of [320,480,720,1024,1440]){
   const result=draw(adaptive,width,16,false).kids[0];
   const nodes=result.kids.filter(x=>x.attrs?.class==='diagram-node');
@@ -61,10 +61,28 @@ for(const width of [320,480,720,1024,1440]){
 console.log('ok adaptive sibling rows at five viewport widths');
 
 // Nested sibling groups are packed too, not just terminal leaves.
-const nested=['mindmap','  Root','    A','      A1','      A2','    B','      B1','      B2','    C','      C1','      C2'].join('\\n');
+const nested=['mindmap','  Root','    A','      A1','      A2','    B','      B1','      B2','    C','      C1','      C2'].join('\n');
 const nestedSvg=draw(nested,720,16,false).kids[0];
 assert.strictEqual(nestedSvg.kids.filter(x=>x.attrs?.class==='diagram-node').length,10);
 assert.strictEqual(nestedSvg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-edge').length,9);
 assert.ok(nestedSvg.kids.filter(x=>x.attrs?.class==='diagram-edge mindmap-tree-bus').length>=2,
   'each nested sibling group retains its own connector bus');
 console.log('ok nested adaptive sibling groups');
+
+// Long labels are wrapped to at most four lines in responsive tree nodes.
+const longLabels=['mindmap','  Root',...Array.from({length:14},(_,i)=>
+  '    فرع '+(i+1)+' يحتوي على شرح طويل ومعلومات إضافية للتأكد من وضوح النص داخل المستطيل')].join('\n');
+const longSvg=draw(longLabels,360,16,false).kids[0];
+const longTexts=longSvg.kids.filter(x=>x.attrs?.class==='diagram-node').map(g=>g.kids.find(x=>x.tag==='text'));
+assert.ok(longTexts.every(t=>t.kids.length<=4),'tree node labels stay within four lines');
+console.log('ok four-line limit for long labels');
+
+// The compact (non-tree) layout applies the same line limit.
+const compactLong=['mindmap','  Root',
+  '    First branch with a detailed explanation and several additional words',
+  '    Second branch with another detailed explanation and several additional words'].join('\n');
+const compactSvg=draw(compactLong,1200,16,false).kids[0];
+assert.ok(compactSvg.attrs.class.includes('mindmap-compact'));
+assert.ok(compactSvg.kids.filter(x=>x.attrs?.class==='diagram-node')
+  .every(g=>g.kids.find(x=>x.tag==='text').kids.length<=4),'compact labels stay within four lines');
+console.log('ok four-line limit in compact layout');
