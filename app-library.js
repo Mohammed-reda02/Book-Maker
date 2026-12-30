@@ -169,8 +169,7 @@ function packShelves(sets,width,open){
       if(!joinable||joinable.length>=share)shelves.push(joinable=[]);
       joinable.push({x,books:group,first:true,spread});
     }else{
-      const per=Math.max(1,Math.floor((width-8)/(spread?36:24)));
-      for(let i=0;i<group.length;i+=per)shelves.push([{x,books:group.slice(i,i+per),first:!i,spread}]);
+      for(let i=0,per=15;i<group.length;i+=per)shelves.push([{x,books:group.slice(i,i+per),first:!i,spread}]);
       joinable=null;
     }
   }
@@ -197,14 +196,14 @@ function racks(list){
   const main=$('#main'), css=getComputedStyle(main);
   const width=main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-28; // 28: the wooden frame
   let i=0;
-  const label=({x,books:group})=>{
-    const text=[h('bdi',{},tagName(x)),h('small',{},num(sets.find(s=>s[0]===x)[1].length))];
-    if(!x||tag===x)return h('h2',{className:'rackName'},text); // nothing to fold
-    return h('h2',{className:'rackName'},btn(text,()=>toggleSet(x),{'data-set':x,'aria-expanded':String(openSet===x)}));
+  const label=({x})=>{ // a small sign over the category; uncategorised books get none
+    if(!x)return null;
+    if(tag===x)return h('h2',{className:'rackName'},h('span',{className:'sign'},h('bdi',{},tagName(x)))); // nothing to fold
+    return h('h2',{className:'rackName'},btn(h('bdi',{},tagName(x)),()=>toggleSet(x),{className:'sign','data-set':x,'aria-expanded':String(openSet===x)}));
   };
   const shelves=packShelves(sets,width,tag||openSet).map(shelf=>h('div',{className:'rack'},shelf.map(c=>
     h('section',{className:'bay'+(c.spread?' spread':'')},
-      c.first?label(c):h('div',{className:'rackName','aria-hidden':'true'}),
+      c.first?label(c):c.x&&h('div',{className:'rackName','aria-hidden':'true'}),
       h('div',{className:'row-books'},c.books.map(b=>spine(b,i++)))))));
   return h('div',{className:'case'},shelves);
 }

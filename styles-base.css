@@ -317,24 +317,24 @@ h1{font-size:var(--f3)}
 
 /* spine view: one wooden bookcase, centred on the screen */
 .racks{--spine-h:clamp(132px,calc((100vw - 92px) / 2),186px);display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 290px)}
-.case{display:grid;gap:4px;padding:14px;border-radius:24px;overflow:clip;box-shadow:inset 0 0 0 2px #4a2c1788,inset 0 2px 0 3px #e8c98a44,0 14px 26px -12px #000a;
+.case{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:14px;border-radius:24px;overflow:clip;box-shadow:inset 0 0 0 2px #4a2c1788,inset 0 2px 0 3px #e8c98a44,0 14px 26px -12px #000a;
 background:repeating-linear-gradient(0deg,#0000 0 3px,#00000014 3px 4px,#0000 4px 9px),linear-gradient(110deg,#8a6038,#a87747 22%,#8a5f3a 55%,#5f432c)}
 .rack{display:flex;align-items:stretch;border-radius:8px;position:relative;padding-bottom:22px;
 background:radial-gradient(120% 90% at 50% 100%,#66442a,#452b19 60%,#2a1a0f);box-shadow:inset 0 14px 18px -8px #000c}
 /* the plank: a lit top edge and a darker front face, a little wider than the hollow */
 .rack::after{content:"";position:absolute;inset-inline:-7px;bottom:0;height:22px;border-radius:5px;
 background:linear-gradient(#d3a372 0,#b98552 9px,#7d4f27 10px,#5a3718);box-shadow:0 7px 9px -3px #0009}
-.bay{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;padding:8px 4px 0}
+.bay{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 4px 0}
 .bay+.bay{border-inline-start:10px solid #9a6b41;box-shadow:inset 3px 0 5px -2px #000a;border-image:linear-gradient(90deg,#6b4526,#c4945f 45%,#5a3718) 1 / 0 10px}
 [dir=rtl] .bay+.bay{border-image-width:0 10px 0 0}
 [dir=ltr] .bay+.bay{border-image-width:0 0 0 10px}
-.rackName{margin:0 0 6px;min-height:34px;display:flex;justify-content:center;align-items:center;gap:6px;font-size:var(--f1);color:#f6e3c5;text-align:center}
-.rackName button,h2.rackName:not(:has(button)){max-width:100%}
-.rackName button{display:inline-flex;gap:8px;align-items:center;min-height:34px;padding:2px 14px;border:1px solid #e8c98a99;border-radius:999px;background:#0005;color:inherit;font:inherit}
-.rackName button[aria-expanded=true]{background:#e8c98a;color:#3a220f}
-.rackName bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rackName small{opacity:.75}
-.row-books{display:flex;justify-content:center;align-items:flex-end;gap:2px}
+.rackName{margin:0 0 8px;min-height:34px;display:flex;justify-content:center;align-items:center;font-size:var(--f1)}
+/* a small wooden sign with a nail at each end */
+.sign{display:inline-flex;align-items:center;max-width:100%;min-height:34px;padding:2px 16px;border:1px solid #6b4526;border-radius:6px;color:#3a220f;font:700 var(--f1)/1.4 var(--sans);
+background:radial-gradient(circle at 8px 50%,#5a3718 2px,#0000 3px),radial-gradient(circle at calc(100% - 8px) 50%,#5a3718 2px,#0000 3px),linear-gradient(#f1d9ae,#d3a96f);box-shadow:0 3px 6px #0008}
+button.sign[aria-expanded=true]{background:#fff3dc;border-color:#e8c98a}
+.sign bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-books{min-width:0;display:flex;justify-content:center;align-items:flex-end;gap:2px}
 .tagAdd,.tagRow{display:flex;gap:8px;align-items:center}
 .tagAdd input,.tagRow bdi{flex:1;min-width:0;overflow-wrap:anywhere}
 .spine{flex:0 1 auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;height:var(--spine-h);min-height:0;min-width:0;margin:0;padding:14px 0;border:0;border-radius:4px 4px 2px 2px;display:grid;place-items:center;overflow:hidden;
