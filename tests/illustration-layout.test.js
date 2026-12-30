@@ -17,7 +17,7 @@ assert.ok(app.includes("root.querySelectorAll(':scope > rect')"),'SVG top-level 
 assert.ok(app.includes('panels.length>1'),'multi-panel SVGs are split into separate crops');
 assert.ok(app.includes("className:'illustration-panel'"),'each detected SVG panel becomes its own layout item');
 assert.ok(app.includes("clone.setAttribute('viewBox',[p.x,p.y,p.w,p.h].join(' '))"),'each panel is cropped using its own original SVG coordinates');
-assert.ok(css.includes('.illustration-panels{display:contents}'),'SVG panel wrapper does not become one oversized grid item');
+assert.ok(css.includes('.block .illustration.illustration-panels{display:contents}'),'SVG panel wrapper does not become one oversized grid item');
 assert.ok(css.includes('.illustration-panel{flex:0 1 var(--drawing-max-width,360px)'),'each SVG panel participates independently in responsive layout');
 assert.ok(app.includes('img.naturalWidth')&&app.includes('img.naturalHeight'),'uploaded image dimensions are measured after load');
 
