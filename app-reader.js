@@ -126,7 +126,7 @@ function readerMenu(){
     h('div',{className:'stitle',style:'padding-inline:16px'},t('textSizes')),
     sizeRow('body',t('bodySize')), sizeRow('sub',t('subSize')), sizeRow('head',t('headSize')), sizeRow('main',t('mainSize')),
     ...(bk.chapters.some(c=>c.blocks.some(b=>b.type==='diagram'&&/^\s*mindmap\s*$/im.test(b.text||''))) ? [mindmapFontTools()] : []),
-    ...(bk.chapters.some(c=>c.blocks.some(b=>b.type==='diagram'&&!/^\s*mindmap\s*$/im.test(b.text||''))) ? [flowchartFontTools()] : []),
+    ...(bk.chapters.some(c=>c.blocks.some(b=>b.type==='diagram'&&/^\s*(?:flowchart|graph)\s+(?:TD|TB|BT|LR|RL)\b/im.test(b.text||''))) ? [flowchartFontTools()] : []),
     h('hr',{}),
     hasToc(bk)&&row('books',t('contents'),()=>{go('toc')}),
     row('page',t('print'),printBook),
