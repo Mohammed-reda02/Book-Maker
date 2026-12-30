@@ -723,12 +723,23 @@ function blockBody(b){
 }
 const plainBlock=b=>h('div',{className:'block','data-id':b.id},blockBody(b));
 
+function sectionItems(items,wrap){
+  const out=[];
+  for(let i=0;i<items.length;){
+    const item=items[i];
+    if(item.b.type!=='image'){out.push(wrap(item.b,item.i));i++;continue}
+    const run=[];
+    while(i<items.length&&items[i].b.type==='image'){run.push(items[i]);i++}
+    out.push(h('div',{className:'image-gallery'},run.map(({b,i})=>wrap(b,i))));
+  }
+  return out;
+}
 function sectionEl(x,wrap,paint=true){
   return h('section',{className:'sec c'+x.color},
     h('div',{className:'sec-head'+(x.head?'':' slim')},
       h('div',{className:'sec-title'},x.head&&wrap(x.head,x.index)),
       paint&&btn(icon('palette'),()=>pickColor(x.owner),{className:'paint','aria-label':t('sectionColour')})),
-    h('div',{className:'sec-body'},x.items.map(({b,i})=>wrap(b,i))));
+    h('div',{className:'sec-body'},sectionItems(x.items,wrap)));
 }
 function pickColor(owner){
   sheet(t('sectionColour'),h('div',{className:'row'},Array.from({length:COLORS},(_,i)=>btn('',()=>{
