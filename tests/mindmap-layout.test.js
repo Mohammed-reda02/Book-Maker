@@ -61,3 +61,13 @@ const smallFont=draw('mindmap\n  root((Root))\n    A very long label that needs 
 const largeFont=draw('mindmap\n  root((Root))\n    A very long label that needs wrapping',360,26,false).kids[0];
 assert.ok(Number(largeFont.attrs.viewBox.split(' ')[3])>Number(smallFont.attrs.viewBox.split(' ')[3]),'larger font reflows and grows the map vertically');
 console.log('ok no horizontal overflow at narrow and wide widths, plus adjustable font reflow');
+
+
+const rowPressure=['mindmap','  root((Root))','    Alpha branch','    Bravo branch','    Charlie branch','    Delta branch'].join('\n');
+const pressure=draw(rowPressure,360,16,false).kids[0];
+const pressureNodes=pressure.kids.filter(x=>x.attrs?.class==='diagram-node');
+const pressureRects=pressureNodes.map(g=>g.kids.find(x=>x.tag==='rect'));
+const childY=pressureRects.slice(1).map(r=>Number(r.attrs.y));
+assert.ok(new Set(childY).size>1,'children must stack rather than squeeze labels when the natural row does not fit');
+assert.ok(pressureRects.every(r=>Number(r.attrs.width)>=76),'node widths must not be squeezed below the readable minimum');
+console.log('ok children stack vertically instead of squeezing unreadably');
