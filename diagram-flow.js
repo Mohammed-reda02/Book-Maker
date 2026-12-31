@@ -17,7 +17,7 @@ function parse(src){
  }
  return{nodes,edges,styles}
 }
-function wrap(s,max,fs){const out=[];for(const seg of String(s).split(/\n|<br\s*\/?>/i)){const words=seg.trim().split(/\s+/).filter(Boolean);if(!words.length){out.push('');continue}let line='';for(const word of words){const next=line?line+' '+word:word;if(line&&measure(next,fs)>max){out.push(line);line=word}else line=next}if(line)out.push(line)}return out.length?out:['']}
+function wrap(s,max,fs){const out=[];for(const seg of String(s).split(/\n|<br\s*\/?>/i)){const words=seg.trim().split(/\s+/).filter(Boolean);if(!words.length){out.push('');continue}if(words.length<=2){out.push(words.join(' '));continue}let line='';for(const word of words){const next=line?line+' '+word:word;if(line&&measure(next,fs)>max){out.push(line);line=word}else line=next}if(line)out.push(line)}return out.length?out:['']}
 function renderFlowchart(source,opt={}){
  const W=Math.max(160,Math.min(1200,Number(opt.width)||360)),fs=Math.max(7,Math.min(40,Number(opt.fontPx)||14)),pad=Math.max(9,fs*.75),gx=Math.max(12,fs*1.15),gy=Math.max(28,fs*2.25),lh=fs*1.42,maxW=W-pad*2;
  const p=parse(source),nodes=p.nodes,edges=p.edges;if(!nodes.size)return{svg:'',width:W,height:0};
@@ -28,27 +28,39 @@ function renderFlowchart(source,opt={}){
  for(const id of nodes.keys())if(!topo.includes(id)){rank.set(id,Math.max(0,...rank.values())+1);topo.push(id)}
  const ranks=new Map();for(const id of topo){const r=rank.get(id)||0;if(!ranks.has(r))ranks.set(r,[]);ranks.get(r).push(id)}const keys=[...ranks.keys()].sort((a,b)=>a-b);
  for(let pass=0;pass<3;pass++)for(let i=1;i<keys.length;i++){const prev=ranks.get(keys[i-1]),ix=new Map(prev.map((id,j)=>[id,j]));ranks.get(keys[i]).sort((a,b)=>{const avg=id=>{const ps=incoming.get(id).filter(x=>ix.has(x));return ps.length?ps.reduce((s,x)=>s+ix.get(x),0)/ps.length:topo.indexOf(id)};return avg(a)-avg(b)})}
- const boxes=new Map();for(const id of topo){const n=nodes.get(id),lines=wrap(n.label,n.shape==='diamond'?maxW*.52:maxW-fs*2,fs),tw=Math.max(0,...lines.map(x=>measure(x,fs))),w=n.shape==='diamond'?Math.min(maxW,Math.max(94,tw*1.85+fs*2)):Math.min(maxW,Math.max(64,tw+fs*1.8)),h=Math.max(fs*2.55,lines.length*lh+fs*1.05);boxes.set(id,{w,h,lines})}
+ const boxes=new Map();for(const id of topo){const n=nodes.get(id),lines=wrap(n.label,n.shape==='diamond'?maxW*.52:maxW-fs*2,fs),tw=Math.max(0,...lines.map(x=>measure(x,fs))),w=n.shape==='diamond'?Math.min(maxW,Math.max(94,tw*1.85+fs*2)):Math.min(maxW,Math.max(64,tw+fs*1.45)),h=Math.max(fs*2.55,lines.length*lh+fs*.82);boxes.set(id,{w,h,lines})}
  const pos=new Map();let y=pad;for(const r of keys){let row=[];const rows=[];let used=0;for(const id of ranks.get(r)){const w=boxes.get(id).w,need=used+(row.length?gx:0)+w;if(row.length&&need>maxW){rows.push(row);row=[];used=0}row.push(id);used+=w+(row.length>1?gx:0)}if(row.length)rows.push(row);
   for(const ids of rows){const rw=ids.reduce((s,id)=>s+boxes.get(id).w,0)+gx*(ids.length-1),rh=Math.max(...ids.map(id=>boxes.get(id).h));let x=Math.max(pad,(W-rw)/2);for(const id of ids){const b=boxes.get(id);pos.set(id,{x,y:y+(rh-b.h)/2,w:b.w,h:b.h});x+=b.w+gx}y+=rh+fs*.85}y+=gy-fs*.85}
  const H=Math.max(90,y-gy+pad),ns='http://www.w3.org/2000/svg',el=(tag,a={})=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(a))n.setAttribute(k,String(v));return n};
- const root=el('svg',{xmlns:ns,width:W,height:H,viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Flowchart',class:'diagram-svg flowchart-svg',preserveAspectRatio:'xMidYMin meet'}),defs=el('defs'),marker=el('marker',{id:'bm-flow-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'});marker.append(el('path',{d:'M0 0 L10 5 L0 10 Z',fill:'#94a3b8'}));defs.append(marker);root.append(defs);
+ const root=el('svg',{xmlns:ns,width:W,height:H,viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Flowchart',class:'diagram-svg flowchart-svg',preserveAspectRatio:'xMidYMin meet'}),defs=el('defs'),marker=el('marker',{id:'bm-flow-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:5,markerHeight:5,orient:'auto'});marker.append(el('path',{d:'M0 0 L10 5 L0 10 Z',fill:'#94a3b8'}));defs.append(marker);root.append(defs);
  const route=(sx,sy,tx,ty,from,to)=>{
-  const obs=[...pos.entries()].filter(([id])=>id!==from&&id!==to).map(([id,q])=>({l:q.x-7,r:q.x+q.w+7,t:q.y-7,b:q.y+q.h+7}));
-  const xs=[sx,tx],ys=[sy,ty];for(const o of obs){xs.push(o.l,o.r);ys.push(o.t,o.b)}
-  const uniq=a=>[...new Set(a.map(v=>Math.round(v*100)/100))].sort((a,b)=>a-b),X=uniq(xs),Y=uniq(ys);
-  const ix=X.indexOf(Math.round(sx*100)/100),iy=Y.indexOf(Math.round(sy*100)/100),gx=X.indexOf(Math.round(tx*100)/100),gy=Y.indexOf(Math.round(ty*100)/100);
-  const key=(x,y)=>x+','+y,queue=[[ix,iy]],prev=new Map([[key(ix,iy),null]]);
-  const blocked=(x,y)=>obs.some(o=>x>o.l&&x<o.r&&y>o.t&&y<o.b);
-  const clear=(x1,y1,x2,y2)=>Math.abs(y1-y2)<.01?!obs.some(o=>y1>o.t&&y1<o.b&&Math.max(Math.min(x1,x2),o.l)<Math.min(Math.max(x1,x2),o.r)):!obs.some(o=>x1>o.l&&x1<o.r&&Math.max(Math.min(y1,y2),o.t)<Math.min(Math.max(y1,y2),o.b));
-  let found=false;
-  for(let i=0;i<queue.length&&!found;i++){const [x,y]=queue[i];if(x===gx&&y===gy){found=true;break}for(const [nx,ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){if(nx<0||ny<0||nx>=X.length||ny>=Y.length)continue;const k=key(nx,ny);if(prev.has(k)||blocked(X[nx],Y[ny])||!clear(X[x],Y[y],X[nx],Y[ny]))continue;prev.set(k,key(x,y));queue.push([nx,ny])}}
-  if(!found)return null;const pts=[];let k=key(gx,gy);while(k){const [x,y]=k.split(',').map(Number);pts.push([X[x],Y[y]]);k=prev.get(k)}pts.reverse();
-  const compact=[];for(const q of pts){if(compact.length>1){const a=compact[compact.length-2],b=compact[compact.length-1];if((a[0]===b[0]&&b[0]===q[0])||(a[1]===b[1]&&b[1]===q[1])){compact[compact.length-1]=q;continue}}compact.push(q)}
-  return 'M '+compact.map(q=>q[0]+' '+q[1]).join(' L ');
+  const obstacles=[...pos.entries()].filter(([id])=>id!==from&&id!==to).map(([id,q])=>({l:q.x-8,r:q.x+q.w+8,t:q.y-8,b:q.y+q.h+8}));
+  const intersects=(a,b,o)=>Math.abs(a[1]-b[1])<.01
+    ? a[1]>o.t&&a[1]<o.b&&Math.max(Math.min(a[0],b[0]),o.l)<Math.min(Math.max(a[0],b[0]),o.r)
+    : a[0]>o.l&&a[0]<o.r&&Math.max(Math.min(a[1],b[1]),o.t)<Math.min(Math.max(a[1],b[1]),o.b);
+  const clearPath=pts=>pts.slice(1).every((p,i)=>!obstacles.some(o=>intersects(pts[i],p,o)));
+  const gap=ty-sy,mid=sy+Math.max(12,gap*.52),radius=Math.max(4,Math.min(9,fs*.48));
+  let pts=[[sx,sy],[sx,Math.min(ty-8,mid)],[tx,Math.min(ty-8,mid)],[tx,ty]];
+  if(!clearPath(pts)){
+   const blocking=obstacles.filter(o=>pts.slice(1).some((p,i)=>intersects(pts[i],p,o)));
+   if(blocking.length){
+    const left=Math.min(...blocking.map(o=>o.l))-10,right=Math.max(...blocking.map(o=>o.r))+10;
+    const candidates=[left,right].map(lane=>[[sx,sy],[sx,Math.min(ty-10,sy+12)],[lane,Math.min(ty-10,sy+12)],[lane,Math.max(sy+14,ty-12)],[tx,Math.max(sy+14,ty-12)],[tx,ty]]);
+    const valid=candidates.filter(clearPath);
+    if(valid.length)pts=valid.sort((a,b)=>Math.abs(a[2][0]-sx)-Math.abs(b[2][0]-sx))[0];
+   }
+  }
+  let d='M '+pts[0][0]+' '+pts[0][1];
+  for(let i=1;i<pts.length-1;i++){
+   const prev=pts[i-1],cur=pts[i],next=pts[i+1],len1=Math.hypot(cur[0]-prev[0],cur[1]-prev[1]),len2=Math.hypot(next[0]-cur[0],next[1]-cur[1]),r=Math.min(radius,len1/2,len2/2);
+   const before=[cur[0]+(prev[0]-cur[0])*(r/(len1||1)),cur[1]+(prev[1]-cur[1])*(r/(len1||1))];
+   const after=[cur[0]+(next[0]-cur[0])*(r/(len2||1)),cur[1]+(next[1]-cur[1])*(r/(len2||1))];
+   d+=' L '+before[0]+' '+before[1]+' Q '+cur[0]+' '+cur[1]+' '+after[0]+' '+after[1];
+  }
+  const last=pts[pts.length-1];d+=' L '+last[0]+' '+last[1];return d;
  };
- for(const e of edges){const a=pos.get(e.a),b=pos.get(e.b);if(!a||!b)continue;const sx=a.x+a.w/2,sy=a.y+a.h,tx=b.x+b.w/2,ty=b.y,mid=sy+Math.max(10,(ty-sy)/2);root.append(el('path',{d:'M '+sx+' '+sy+' V '+mid+' H '+tx+' V '+ty,fill:'none',stroke:'#94a3b8','stroke-width':1.4,'marker-end':'url(#bm-flow-arrow)','stroke-linecap':'round','stroke-linejoin':'round',class:'diagram-edge'}));if(e.label){const t=el('text',{x:tx,y:mid-5,'text-anchor':'middle','font-size':Math.max(7,fs*.82),fill:'#64748b',direction:dir(e.label),'unicode-bidi':'plaintext'});t.textContent=e.label;root.append(t)}}
- for(const id of topo){const n=nodes.get(id),b=boxes.get(id),q=pos.get(id),st=p.styles.get(id)||{};let shape;if(n.shape==='diamond')shape=el('polygon',{points:(q.x+q.w/2)+','+q.y+' '+(q.x+q.w)+','+(q.y+q.h/2)+' '+(q.x+q.w/2)+','+(q.y+q.h)+' '+q.x+','+(q.y+q.h/2)});else shape=el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:n.shape==='round'?q.h/2:Math.max(3,fs*.2)});shape.setAttribute('fill',st.fill||'#f1f5f9');shape.setAttribute('stroke',st.stroke||'#64748b');shape.setAttribute('stroke-width','1.5');root.append(shape);const base=q.y+q.h/2-(b.lines.length-1)*lh/2+fs*.34;b.lines.forEach((line,i)=>{const t=el('text',{x:q.x+q.w/2,y:base+i*lh,'text-anchor':'middle','font-size':fs,fill:st.color||'#1f2937',direction:dir(line),'unicode-bidi':'plaintext'});t.textContent=line;root.append(t)})}
+ for(const e of edges){const a=pos.get(e.a),b=pos.get(e.b);if(!a||!b)continue;const sx=a.x+a.w/2,sy=a.y+a.h,tx=b.x+b.w/2,ty=b.y,d=route(sx,sy,tx,ty,e.a,e.b);root.append(el('path',{d,fill:'none',stroke:'#94a3b8','stroke-width':.85,'marker-end':'url(#bm-flow-arrow)','stroke-linecap':'round','stroke-linejoin':'round',class:'diagram-edge'}));if(e.label){const mid=sy+Math.max(10,(ty-sy)*.5);const t=el('text',{x:(sx+tx)/2,y:mid-5,'text-anchor':'middle','font-size':Math.max(7,fs*.82),fill:'#64748b',direction:dir(e.label),'unicode-bidi':'plaintext'});t.textContent=e.label;root.append(t)}}
+ for(const id of topo){const n=nodes.get(id),b=boxes.get(id),q=pos.get(id),st=p.styles.get(id)||{};let shape;if(n.shape==='diamond')shape=el('polygon',{points:(q.x+q.w/2)+','+q.y+' '+(q.x+q.w)+','+(q.y+q.h/2)+' '+(q.x+q.w/2)+','+(q.y+q.h)+' '+q.x+','+(q.y+q.h/2)});else shape=el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:n.shape==='round'?q.h/2:Math.max(3,fs*.2)});shape.setAttribute('fill',st.fill||'#f1f5f9');shape.setAttribute('stroke',st.stroke||'#64748b');shape.setAttribute('stroke-width','0.75');root.append(shape);const base=q.y+q.h/2-(b.lines.length-1)*lh/2+fs*.34;b.lines.forEach((line,i)=>{const t=el('text',{x:q.x+q.w/2,y:base+i*lh,'text-anchor':'middle','font-size':fs,fill:st.color||'#1f2937',direction:dir(line),'unicode-bidi':'plaintext'});t.textContent=line;root.append(t)})}
  return{svg:root.outerHTML,width:W,height:H}
 }
 global.BMDiagramEngine={renderFlowchart,parse,measure};
