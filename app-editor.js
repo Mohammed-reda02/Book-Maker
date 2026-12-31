@@ -316,7 +316,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const fontPx=inheritedFont;
   const textFont=mind?fontPx:flowchartFontPx;
   const makeMindWrap=(root,mode)=>{
-    const wrap=h('div',{className:'diagram-wrap '+mode,style:'font-size:'+textFont+'px'},root);
+    // Treat Mermaid diagrams like other illustrations so multi-column book layouts give them the full content width.
+    const wrap=h('div',{className:'diagram-wrap illustration '+mode,style:'font-size:'+textFont+'px'},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
     let lastWidth=0,lastFont=0,ro=null,mo=null,busy=false;
     const refresh=()=>{
