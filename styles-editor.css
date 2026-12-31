@@ -137,33 +137,19 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .blocks.cols .sec{break-inside:auto}
 .blocks.cols .sec-head{break-after:avoid}
 
-/* SVG panels share one calculated height on wider screens; their widths follow
-   their own aspect ratios. Phones intentionally stack one panel per row. */
-.block .illustration.illustration-panels{
-  display:flex;flex-wrap:nowrap;justify-content:center;align-items:flex-start;
-  gap:16px;width:100%;max-width:100%;margin:0;text-align:center
-}
-.illustration-panel{
-  display:flex;flex:0 1 auto;justify-content:center;align-items:flex-start;
-  height:var(--row-h,auto);width:auto;max-width:100%;min-width:0;margin:0;text-align:center
-}
-.illustration-panel .svg-drawing{
-  display:block;height:100%;width:auto;max-width:100%;
-  object-fit:contain;object-position:top center;margin-inline:auto
-}
-.block .illustration{display:block;width:100%;max-width:100%;margin:0;text-align:center}
+/* All illustrations stay within the content column. Raw SVGs are kept whole
+   and scaled proportionally; their internal panels are never split or height-equalized. */
+.block .illustration{display:block;width:100%;max-width:100%;min-width:0;margin:0;text-align:center}
 .block .illustration img{display:block;width:100%;max-width:var(--drawing-max-width,360px);max-height:55vh;height:auto;object-fit:contain;margin-inline:auto}
 .block .illustration.diagram-wrap{padding:0;overflow:hidden}
-.block .illustration .svg-drawing{width:100%;max-width:100%;max-height:55vh;height:auto;object-fit:contain}
+.block .illustration .svg-drawing{width:100%;max-width:100%;height:auto;object-fit:contain}
+.block .illustration.diagram-raw-wrap .svg-drawing{max-height:none}
 @media(max-width:760px){
   .blocks.cols{column-gap:16px;column-width:auto;column-count:1}
   .chapbar input{font-size:19px;flex-basis:140px}
   .chapbar .ic{width:34px;height:34px;min-height:34px}
-  .block .illustration.illustration-panels{flex-direction:column;align-items:stretch}
-  .illustration-panel{height:auto;width:100%}
-  .illustration-panel .svg-drawing{height:auto;width:100%;max-width:100%}
 }
-
+ 
 /* Mermaid subset diagrams: responsive, local SVG, safe for print and offline use. */
 .diagram-wrap{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-inline:contain;padding:10px 0}
 /* Keep diagrams inside the page; the SVG viewBox scales to the available width instead of creating horizontal scrolling. */
