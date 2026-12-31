@@ -70,21 +70,31 @@ function renderTree(p,rootId,out,{W,fs,pad,lh}){
  const ns='http://www.w3.org/2000/svg',el=(tag,a={})=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(a))n.setAttribute(k,String(v));return n};
  const root=el('svg',{xmlns:ns,role:'img','aria-label':'Flowchart',class:'diagram-svg flowchart-svg',preserveAspectRatio:'xMidYMin meet'});
  const defs=el('defs'),mk=el('marker',{id:'bm-tree-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,markerUnits:'userSpaceOnUse',orient:'auto'});mk.append(el('path',{d:'M0 0 L10 5 L0 10 Z',fill:'#64748b'}));defs.append(mk);root.append(defs);
- const gap=fs*.8,indent=fs*1.1,gutter=fs*1.8,half=(W-pad*2-gutter)/2,kids=out.get(rootId),colW=(W-pad*2-gap*(kids.length-1))/kids.length,columns=colW>=fs*9;
+ const gap=fs*.8,indent=fs*1.1,gutter=fs*1.8;
  const line=(d,arrow=true)=>root.append(el('path',{d,fill:'none',stroke:'#64748b','stroke-width':1.2,class:'diagram-edge',...(arrow?{'marker-end':'url(#bm-tree-arrow)'}:{})}));
  const box=(id,x,y,w)=>{const n=p.nodes.get(id),st=p.styles.get(id)||{},label=p.edges.find(e=>e.b===id)?.label,lines=wrap(label?'['+label+']\n'+n.label:n.label,w-fs*1.2,fs),h=Math.max(fs*2.55,lines.length*lh+fs*.82);
   root.append(el('rect',{x,y,width:w,height:h,rx:n.shape==='diamond'?fs:fs*.3,fill:st.fill||'#f1f5f9',stroke:st.stroke||'#64748b','stroke-width':n.shape==='diamond'?2:.9}));
   lines.forEach((s,i)=>{const t=el('text',{x:x+w/2,y:y+h/2-(lines.length-1)*lh/2+fs*.34+i*lh,'text-anchor':'middle','font-size':fs,fill:st.color||'#1f2937',direction:dir(s),'unicode-bidi':'plaintext'});t.textContent=s;root.append(t)});return h};
- // Draws the children of a node below it, joined by one trunk on their left; returns the bottom edge.
- const list=(id,x,y,w,from,right=false)=>{for(const child of out.get(id)){const top=y+gap,cx=right?x:x+indent,h=box(child,cx,top,w-indent),mid=top+h/2;
-   line('M '+(right?x+w-indent/2:x+indent/2)+' '+from+' V '+mid+' H '+(right?x+w-indent:x+indent));y=list(child,cx,top+h,w-indent,top+h,right)}return y};
- const rw=Math.min(W-pad*2,fs*22),rx=columns?(W-rw)/2:pad,rh=box(rootId,rx,pad,columns?rw:W-pad*2);let bottom=pad+rh;
- // Narrow screens: branches in pairs on both sides of one central spine.
- if(!columns&&kids.length>1&&half>=fs*9){let from=pad+rh,spine=from;for(let i=0;i<kids.length;i+=2){const top=bottom+gap*1.6,mid=top+fs*1.3;let next=top;
-   kids.slice(i,i+2).forEach((id,j)=>{const x=pad+j*(half+gutter),h=box(id,x,top,half);line('M '+W/2+' '+mid+' H '+(j?x:x+half));next=Math.max(next,list(id,x,top+h,half,top+h,j===1))});spine=mid;bottom=next}
-  line('M '+W/2+' '+from+' V '+spine,false)}
- else if(!columns)bottom=list(rootId,pad,bottom,W-pad*2,bottom);
- else{const bus=bottom+gap,top=bus+gap;kids.forEach((id,i)=>{const x=pad+i*(colW+gap),cx=x+colW/2;line('M '+W/2+' '+(pad+rh)+' V '+bus+' H '+cx+' V '+top);const h=box(id,x,top,colW);bottom=Math.max(bottom,list(id,x,top+h,colW,top+h))})}
+  // Only a wide group of siblings folds; every chain stays a straight centred flow.
+ const height=id=>1+Math.max(0,...out.get(id).map(height));
+ // Inside a narrow column: further siblings hang from one trunk on the outer side.
+ const list=(id,x,y,w,right)=>{const from=y;for(const child of out.get(id)){const top=y+gap,cx=right?x:x+indent,h=box(child,cx,top,w-indent),mid=top+h/2;
+   line('M '+(right?x+w-indent/2:x+indent/2)+' '+from+' V '+mid+' H '+(right?x+w-indent:x+indent));y=below(child,cx,top+h,w-indent,right,false)}return y};
+ // Draws everything under a node that sits in [x,x+w] and ends at y; returns the bottom edge.
+ const below=(id,x,y,w,right,wide)=>{const all=out.get(id),cx=x+w/2;if(!all.length)return y;
+  const place=(child,px,top,pw,side,isWide)=>{const bw=isWide?Math.min(pw,fs*24):pw,h=box(child,px+(pw-bw)/2,top,bw);return below(child,px,top+h,pw,side,isWide)};
+  if(all.length===1){const top=y+gap*1.6;line('M '+cx+' '+y+' V '+top);return place(all[0],x,top,w,right,wide)}
+  if(!wide)return list(id,x,y,w,right);
+  // the branch that goes on for several steps continues down the middle, after its siblings
+  const tail=all.reduce((best,c)=>height(c)>2&&(!best||height(c)>height(best))?c:best,null),kids=all.filter(c=>c!==tail);
+  const colW=(w-gap*(kids.length-1))/kids.length,half=(w-gutter)/2;let spine=y,bottom=y;
+  if(kids.length>2&&colW>=fs*9){const bus=y+gap,top=bus+gap;kids.forEach((c,i)=>{const px=x+i*(colW+gap);line('M '+cx+' '+y+' V '+bus+' H '+(px+colW/2)+' V '+top);bottom=Math.max(bottom,place(c,px,top,colW,false,false))});spine=bus}
+  else if(half>=fs*9){for(let i=0;i<kids.length;i+=2){const top=bottom+gap*1.6,mid=top+fs*1.3;let next=top;
+     kids.slice(i,i+2).forEach((c,j)=>{const px=x+j*(half+gutter);line('M '+cx+' '+mid+' H '+(j?px:px+half));next=Math.max(next,place(c,px,top,half,j===1,false))});spine=mid;bottom=next}}
+  else return list(id,x,y,w,right);
+  if(tail){const top=bottom+gap*1.6;line('M '+cx+' '+y+' V '+top);return place(tail,x,top,w,right,true)}
+  line('M '+cx+' '+y+' V '+spine,false);return bottom};
+ const full=W-pad*2,rw=Math.min(full,fs*24),rh=box(rootId,(W-rw)/2,pad,rw),bottom=below(rootId,pad,pad+rh,full,false,true);
  const H=bottom+pad;root.setAttribute('width',W);root.setAttribute('height',H);root.setAttribute('viewBox','0 0 '+W+' '+H);
  return{svg:root.outerHTML,width:W,height:H}
 }
