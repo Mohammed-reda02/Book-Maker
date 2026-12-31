@@ -16,6 +16,15 @@ const labels=draw('flowchart TD\nA -->|Yes| B\nA -->|لا| C').kids[0].kids.filt
 const textOf=node=>node?.textContent??(node?.kids||[]).map(textOf).join('');
 assert.deepStrictEqual(labels.map(k=>[textOf(k),k.attrs.direction]),[['Yes','ltr'],['لا','rtl']]);
 console.log('ok labels');
+// Flowchart arrows use one smooth turn and finish vertically at the target.
+const routed=draw('flowchart TD\nA[\"Start\"] --> B[\"A much longer label with several words\"]\nA --> C[\"Another target\"]').kids[0];
+const routedPath=routed.kids.find(k=>k.attrs?.class==='diagram-edge');
+assert.ok(routedPath.attrs.d.includes(' C '),'arrow should use one smooth curve');
+assert.ok(!routedPath.attrs.d.includes(' H '),'arrow should not make a sharp horizontal detour');
+// Short labels stay on one line; longer labels may wrap to preserve a compact box.
+const shortNode=draw('flowchart TD\nA[\"Go now\"]').kids[0].kids.find(k=>k.attrs?.class==='diagram-node');
+const shortText=shortNode.kids.find(k=>k.tag==='text');
+assert.strictEqual(shortText.kids.length,1);
 // Arrows leaving a diamond start on its outline, not on its bounding box.
 const kids=draw('flowchart TD\nA{"Q?"} --> B\nA --> C').kids[0].kids;
 const [w,hh]=[220,112],top=20,left=Number(kids.find(k=>k.tag==='g').kids[0].attrs.d.split(' ')[1])-w/2;

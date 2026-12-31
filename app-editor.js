@@ -537,12 +537,16 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   for(const n of list){
     const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):18;
     if(!mind){
-      const linesOut=diamond?wrapLine(n.label,130):wrapLine(n.label,184);
+      const words=n.label.trim().split(/\s+/).filter(Boolean);
+      // Keep labels of one or two words on one line; let their box grow instead.
+      // Longer labels use the normal width and wrap only when they need the room.
+      const labelWidth=diamond?nw:words.length<=2?Math.min(320,Math.max(110,Math.ceil(measure(n.label))+32)):nw;
+      const linesOut=diamond?wrapLine(n.label,130):words.length<=2?[n.label]:wrapLine(n.label,184);
       // A w×t text box fits inside a diamond only if w/nw + t/height <= 1.
       const height=diamond
         ?Math.max(112,Math.ceil((linesOut.length*lineHeight+8)/(1-(Math.max(0,...linesOut.map(measure))+12)/nw)))
         :Math.max(76,linesOut.length*lineHeight+30);
-      prepared.set(n.id,{lines:linesOut,height,w:nw});
+      prepared.set(n.id,{lines:linesOut,height,w:labelWidth});
       continue;
     }
     // A mind map box is sized by its own words: short label, short box, and a margin around the text.
@@ -596,7 +600,14 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const arrow=svg('path',{d:'M 0 0 L 10 5 L 0 10 z'});arrow.style.setProperty('fill',edgeStyle.stroke);
       customMarker.append(arrow);defs.append(customMarker);markerEnd='url(#'+markerId+')';
     }
-    const path=svg('path',{d:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':markerEnd});
+    // Keep the run out of the source box, then make one broad turn into the target's top port.
+    // The final tangent is vertical, so the arrowhead points straight down at the join.
+    const gap=Math.max(1,y2-y1),bendY=y1+Math.max(8,Math.min(gap*.48,mid-y1));
+    const curve=Math.max(5,Math.min(22,(y2-bendY)*.62));
+    const pathData=Math.abs(x2-x1)<2
+      ?'M '+x1+' '+y1+' V '+y2
+      :'M '+x1+' '+y1+' V '+bendY+' C '+x1+' '+(bendY+curve)+' '+x2+' '+(y2-curve)+' '+x2+' '+y2;
+    const path=svg('path',{d:pathData,class:'diagram-edge','marker-end':markerEnd});
     if(edgeStyle?.stroke)path.style.setProperty('stroke',edgeStyle.stroke);
     root.append(path);
     if(label){
