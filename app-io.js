@@ -34,6 +34,47 @@ function exportDialog(){
   sheet(t('exportSome'),h('label',{className:'pickRow'},all,h('b',{},t('selectAll'))),h('div',{className:'pickList'},rows.map(r=>r.row)),go);
   update();
 }
+/* Select books to delete, then ask for confirmation before changing the library. */
+function deleteBooksDialog(){
+  if(!books.length)return toast(t('noBooks'));
+  const picked=new Set();
+  const confirm=btn('',()=>{
+    const ids=new Set(picked),count=ids.size;
+    if(!count)return;
+    sheet(t('confirmDeleteBooks'),
+      h('p',{className:'muted',dir:'auto'},t('confirmDeleteBooksNote')+' ('+num(count)+')'),
+      btn(t('deletePicked')+' ('+num(count)+')',()=>{
+        const removed=books.filter(b=>ids.has(b.id));
+        if(!removed.length)return $('#dlg').close();
+        snap(t('deleteBooks'));
+        books=books.filter(b=>!ids.has(b.id));
+        if(bk&&ids.has(bk.id)){
+          bk=books[0]||null;ch=bk?.chapters[0]||null;
+          view='library';readMode='reader';sel=null;draft=null;fresh=null;
+        }
+        touch();$('#dlg').close();render();
+        toast(t('booksDeleted')+num(removed.length));
+      },{className:'danger'}));
+  },{className:'danger'});
+  const update=()=>{
+    confirm.textContent=t('deletePicked')+' ('+num(picked.size)+')';
+    confirm.disabled=!picked.size;
+    all.checked=picked.size===books.length;
+    all.indeterminate=picked.size>0&&!all.checked;
+  };
+  const rows=books.map(b=>{
+    const box=h('input',{type:'checkbox',onchange:()=>{box.checked?picked.add(b.id):picked.delete(b.id);update()}});
+    return {box,b,row:h('label',{className:'pickRow'},box,h('bdi',{},b.cover.title||t('untitled')),b.tag&&h('small',{},h('bdi',{},tagName(b.tag))))};
+  });
+  const all=h('input',{type:'checkbox',onchange:()=>{
+    for(const r of rows){r.box.checked=all.checked;all.checked?picked.add(r.b.id):picked.delete(r.b.id)}
+    update();
+  }});
+  sheet(t('deleteBooks'),
+    h('label',{className:'pickRow'},all,h('b',{},t('selectAll'))),
+    h('div',{className:'pickList'},rows.map(r=>r.row)),confirm);
+  update();
+}
 function pickProject(){$('#projectFile').click()}
 /* Imported copies must not reuse IDs already present in this library.
    Book, chapter and block IDs anchor reading positions, bookmarks and backup history. */
