@@ -309,7 +309,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
   // Flowchart labels use a viewport-relative minimum: 14px at a 400px CSS viewport.
   // The 12–18px clamp keeps small phones legible without making wide-screen diagrams oversized.
-  const flowchartFontPx=Math.round(Math.max(12,Math.min(18,14*screenWidth/360))*10)/10;
+  const flowchartFontPx=Math.round(Math.max(12,Math.min(18,15*screenWidth/400))*10)/10;
   const fontPx=inheritedFont;
   const textFont=mind?fontPx:flowchartFontPx;
   const makeMindWrap=(root,mode)=>{

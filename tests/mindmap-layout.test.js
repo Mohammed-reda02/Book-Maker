@@ -5,7 +5,7 @@ const helpers=src.slice(src.indexOf('const strongDirection'),src.indexOf('const 
 const fontHelpers=src.slice(src.indexOf('const MINDMAP_FONT_KEY'),src.indexOf('function diagramSvg'));
 const code=helpers+'const pref=()=>null;'+fontHelpers+src.slice(src.indexOf('function diagramSvg'),src.indexOf('/* One content model'));
 const el=(tag,attrs={})=>({tag,attrs,kids:[],style:{setProperty(){}},setAttribute(k,v){this.attrs[k]=v},append(...n){this.kids.push(...n)},replaceChildren(...n){this.kids=n}});
-const document={documentElement:{clientWidth:360},createElementNS:(_,t)=>el(t),createElement:()=>({getContext:()=>null})};
+const document={documentElement:{clientWidth:400},createElementNS:(_,t)=>el(t),createElement:()=>({getContext:()=>null})};
 const draw=new Function('document','h','getComputedStyle','ARABIC',code+';return diagramSvg')(
   document,(tag,attrs={},...kids)=>({...el(tag,attrs),kids}),()=>({fontSize:'16px'}),/[\u0600-\u06FF]/
 );
@@ -100,13 +100,13 @@ console.log('ok children stack vertically instead of squeezing unreadably');
 
 // Narrow screens use their real content width. SVGs retain their calculated physical size;
 // overflow is handled by the wrapper, never by shrinking the complete drawing.
-document.documentElement.clientWidth=360;
+document.documentElement.clientWidth=400;
 const phoneMap=draw(long,360,16,false).kids[0],laptopMap=draw(long,720,16,false).kids[0];
 assert.ok(phoneMap.attrs.viewBox.startsWith('0 0 360 '),'phone mindmap uses the actual available width');
 assert.ok(laptopMap.attrs.viewBox.startsWith('0 0 720 '),'laptop mindmap uses the actual available width');
 assert.strictEqual(Number(phoneMap.attrs.width),360,'phone mindmap keeps its calculated physical width');
 const phoneFlowWrap=draw(wide,360,16,false),phoneFlow=phoneFlowWrap.kids[0];
-assert.ok(phoneFlowWrap.attrs.style.includes('font-size:14px'),'360px viewport uses the calibrated 14px flowchart font');
+assert.ok(phoneFlowWrap.attrs.style.includes('font-size:15px'),'400px viewport uses the calibrated 15px flowchart font');
 document.documentElement.clientWidth=800;
 const laptopFlowWrap=draw(wide,720,16,false),laptopFlow=laptopFlowWrap.kids[0];
 assert.ok(laptopFlowWrap.attrs.style.includes('font-size:18px'),'wide viewport scales the flowchart font up to its readable cap');
@@ -117,7 +117,7 @@ console.log('ok actual viewport layout and natural SVG sizing');
 
 // LR/RL flowcharts use horizontal ranks, not a vertical list, at every viewport size.
 const lr=['flowchart LR','R["Root"]',...['S1','S2','A1','A2','W1'].map(x=>'R --> '+x+'["Branch '+x+'"]'),'S1 --> C1["Detail"]'].join('\n');
-document.documentElement.clientWidth=390;
+document.documentElement.clientWidth=400;
 const phoneLr=draw(lr,360,16,false).kids[0];
 document.documentElement.clientWidth=1440;
 const laptopLr=draw(lr,1200,16,false).kids[0];

@@ -49,7 +49,7 @@ These rules protect user books and existing behavior. Review them before changin
 - Follow current typography rules in `design.md`: ordinary Arabic uses the system font, highlighted Arabic uses Cairo; ordinary English uses Inter, highlighted English uses ADLaM Display.
 - Important-term highlighting is direct text highlighting, not rounded chips/pills. Existing and new books must use the same presentation behavior without rewriting book content.
 - Test both light/dark themes and narrow/wide layouts when changing shared text or CSS rules.
-- Flowchart labels use a viewport-relative readable size (14px at a 360px CSS viewport, clamped to 12–18px); vertical ranks may wrap into multiple visual rows without changing parent/child edges or graph depth.
+- Flowchart labels use a viewport-relative readable size (15px at a 400px CSS viewport, clamped to 12–18px); vertical ranks may wrap into multiple visual rows without changing parent/child edges or graph depth.
 
 ## 6. PWA and privacy
 
