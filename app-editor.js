@@ -226,75 +226,12 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const box=tag.match(/\sviewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i)
       ||[null,tag.match(/\swidth\s*=\s*["']([\d.]+)/i)?.[1],tag.match(/\sheight\s*=\s*["']([\d.]+)/i)?.[1]];
     if(!/\sxmlns\s*=/i.test(tag))raw=raw.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
-    // Split a multi-panel SVG into independent, content-cropped SVGs.
-    // The whitespace separator must be a real \s regex escape; a double-escaped
-    // version silently made viewBox parsing fail for the common "0 0 W H" form.
-    try{
-      const parsed=new DOMParser().parseFromString(raw,'image/svg+xml'),root=parsed.documentElement;
-      const vb=(root.getAttribute('viewBox')||'0 0 '+(parseFloat(root.getAttribute('width'))||0)+' '+(parseFloat(root.getAttribute('height'))||0)).trim().split(/[\s,]+/).map(Number);
-      const [vx,vy,vw,vh]=vb;
-      const panels=[...root.children].map((r,index)=>({
-        index,element:r,x:parseFloat(r.getAttribute('x')||0),y:parseFloat(r.getAttribute('y')||0),
-        w:parseFloat(r.getAttribute('width')||0),h:parseFloat(r.getAttribute('height')||0)
-      })).filter(p=>p.element.localName.toLowerCase()==='rect'&&p.w>0&&p.h>0&&
-        Number.isFinite(vw)&&Number.isFinite(vh)&&vw>0&&vh>0&&
-        p.w*p.h<vw*vh*.75&&p.w*p.h>vw*vh*.04);
-      if(!parsed.querySelector('parsererror')&&panels.length>1){
-        // Measure top-level SVG elements in the browser so each output keeps
-        // only artwork intersecting its panel. Keep defs/styles even without a bbox.
-        let childBounds=[];
-        let measureHost=null;
-        try{
-          measureHost=document.createElement('div');
-          measureHost.style.cssText='position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;overflow:hidden';
-          const measureRoot=root.cloneNode(true);
-          measureRoot.setAttribute('width',String(vw));measureRoot.setAttribute('height',String(vh));
-          measureHost.append(measureRoot);document.body.append(measureHost);
-          // getBoundingClientRect includes the complete transform chain. Convert the
-          // painted client-space bounds back to the SVG viewBox coordinate system.
-          const hostRect=measureRoot.getBoundingClientRect();
-          const scaleX=vw/(hostRect.width||vw),scaleY=vh/(hostRect.height||vh);
-          childBounds=[...measureRoot.children].map(child=>{
-            try{
-              const r=child.getBoundingClientRect();
-              return {
-                x:vx+(r.left-hostRect.left)*scaleX,
-                y:vy+(r.top-hostRect.top)*scaleY,
-                w:r.width*scaleX,
-                h:r.height*scaleY
-              };
-            }catch(_){return null}
-          });
-        }catch(_){childBounds=[]}
-        finally{measureHost?.remove()}
-        const keepAlways=new Set(['defs','style','title','desc','metadata']);
-        const items=panels.map((p,i)=>{
-          const clone=root.cloneNode(true);
-          const children=[...clone.children];
-          const kept=children.filter((child,index)=>{
-            if(keepAlways.has(child.localName.toLowerCase()))return true;
-            const b=childBounds[index];
-            if(!b)return true;
-            if(!b.w&&!b.h)return true;
-            return b.x<=p.x+p.w&&b.x+b.w>=p.x&&b.y<=p.y+p.h&&b.y+b.h>=p.y;
-          });
-          clone.replaceChildren(...kept);
-          clone.setAttribute('viewBox',[p.x,p.y,p.w,p.h].join(' '));
-          clone.setAttribute('width',p.w);clone.setAttribute('height',p.h);
-          const serialized=new XMLSerializer().serializeToString(clone);
-          return h('div',{className:'illustration-panel',style:'--drawing-max-width:'+illustrationWidth(p.w,p.h)+'px'},
-            h('img',{className:'svg-drawing',alt:'SVG panel '+(i+1),
-              src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(serialized),
-              style:'aspect-ratio:'+p.w+'/'+p.h}));
-        });
-        const row=h('div',{className:'illustration illustration-panels'},items);
-        fitPanelRow(row,panels.map(p=>p.w/p.h));
-        return row;
-      }
-    }catch(_){}
-    // No panel structure found: keep the original SVG as one illustration.
-    return h('div',{className:'diagram-wrap illustration'},h('img',{className:'svg-drawing',alt:'SVG',
-      src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw),style:box[1]&&box[2]?'aspect-ratio:'+box[1]+'/'+box[2]:''}));
+    // Keep a supplied SVG as ONE image. Splitting it by background rectangles
+    // duplicated overlapping artwork and caused partial panels to flash on phones.
+    return h('div',{className:'diagram-wrap illustration diagram-raw-wrap'},
+      h('img',{className:'svg-drawing',alt:'SVG',
+        src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw),
+        style:box[1]&&box[2]?'aspect-ratio:'+box[1]+'/'+box[2]+';max-height:none':'max-height:none'}));
   }
   // Flowcharts use the dedicated responsive engine. Mind maps and raw SVGs
   // deliberately continue through the existing renderer below.
@@ -944,47 +881,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
    drawings as their individual dimensions allow, instead of imposing a fixed count. */
 /* Fit all SVG panels to one shared row height without forcing overflow on narrow
    tablets. The computed height is capped, but never raised above the width-fit value. */
-function fitPanelRow(row,aspects){
-  if(!row||!Array.isArray(aspects)||!aspects.length)return;
-  const ratios=aspects.map(Number);
-  if(ratios.some(r=>!Number.isFinite(r)||r<=0))return;
-  const GAP=16,MAX_H=460;
-  let observer=null,lastWidth=-1;
-  const fit=()=>{
-    if(!row.isConnected){observer?.disconnect();return}
-    const width=row.clientWidth;
-    if(!width)return;
-    const sum=ratios.reduce((a,b)=>a+b,0);
-    const height=Math.max(1,Math.min(MAX_H,(width-GAP*(ratios.length-1))/sum));
-    row.style.setProperty('--row-h',height+'px');
-    lastWidth=width;
-  };
-  fit();
-  if(typeof ResizeObserver==='undefined')return;
-  observer=new ResizeObserver(()=>{
-    if(!row.isConnected){observer.disconnect();return}
-    const width=row.clientWidth;
-    if(Math.abs(width-lastWidth)<2)return;
-    fit();
-  });
-  observer.observe(row);
-}
-function illustrationWidth(width,height){
-  const ratio=Number(width)/Number(height);
-  // Portrait panels need room too: do not squeeze tall drawings into a narrow cap.
-  return ratio<.85?420:ratio<1.6?380:420;
-}
 function sizeIllustrationBlock(el,b){
-  if(b.type==='diagram'){
-    const raw=String(b.text||'').trim().replace(/^\x60{3}svg\s*|\s*\x60{3}$/gi,'');
-    if(!/^<svg[\s>]/i.test(raw))return;
-    const tag=raw.match(/^<svg[^>]*>/i)?.[0]||'';
-    const vb=tag.match(/\sviewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
-    const width=vb?.[1]||tag.match(/\swidth\s*=\s*["']([\d.]+)/i)?.[1];
-    const height=vb?.[2]||tag.match(/\sheight\s*=\s*["']([\d.]+)/i)?.[1];
-    if(width&&height)el.style.setProperty('--drawing-max-width',illustrationWidth(width,height)+'px');
-    return;
-  }
+  // SVG diagrams size to the available content width; never cap tall drawings
+  // or derive a max-width from their aspect ratio.
+  if(b.type==='diagram')return;
   if(b.type==='image'){
     const img=el.querySelector('.illustration img');
     if(!img)return;
