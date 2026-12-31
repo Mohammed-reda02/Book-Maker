@@ -80,7 +80,7 @@ function renderTree(p,rootId,out,{W,fs,pad,lh}){
  const ns='http://www.w3.org/2000/svg',el=(tag,a={})=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(a))n.setAttribute(k,String(v));return n};
  const root=el('svg',{xmlns:ns,role:'img','aria-label':'Flowchart',class:'diagram-svg flowchart-svg',preserveAspectRatio:'xMidYMin meet'});
  const defs=el('defs'),mk=el('marker',{id:'bm-tree-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,markerUnits:'userSpaceOnUse',orient:'auto'});mk.append(el('path',{d:'M0 0 L10 5 L0 10 Z',fill:'#64748b'}));defs.append(mk);root.append(defs);
- const gap=fs*.8,indent=fs*1.1,gutter=fs*1.8;
+ const gap=fs*.8,indent=fs*1.5,gutter=fs*2.6,edge=fs*.2;
  const line=(d,arrow=true)=>root.append(el('path',{d,fill:'none',stroke:'#64748b','stroke-width':1.2,class:'diagram-edge',...(arrow?{'marker-end':'url(#bm-tree-arrow)'}:{})}));
  const box=(id,x,y,w)=>{const n=p.nodes.get(id),st=p.styles.get(id)||{},label=p.edges.find(e=>e.b===id)?.label,lines=wrap(label?'['+label+']\n'+n.label:n.label,w-fs*1.2,fs),h=Math.max(fs*2.55,lines.length*lh+fs*.82);
   root.append(el('rect',{x,y,width:w,height:h,rx:n.shape==='diamond'?fs:fs*.3,fill:st.fill||'#f1f5f9',stroke:st.stroke||'#64748b','stroke-width':n.shape==='diamond'?2:.9}));
@@ -89,7 +89,7 @@ function renderTree(p,rootId,out,{W,fs,pad,lh}){
  const height=id=>1+Math.max(0,...out.get(id).map(height));
  // Inside a narrow column: further siblings hang from one trunk on the outer side.
  const list=(id,x,y,w,right)=>{const from=y;for(const child of out.get(id)){const top=y+gap,cx=right?x:x+indent,h=box(child,cx,top,w-indent),mid=top+h/2;
-   line('M '+(right?x+w-indent/2:x+indent/2)+' '+from+' V '+mid+' H '+(right?x+w-indent:x+indent));y=below(child,cx,top+h,w-indent,right,false)}return y};
+   line('M '+(right?x+w-edge:x+edge)+' '+from+' V '+mid+' H '+(right?x+w-indent:x+indent));y=below(child,cx,top+h,w-indent,right,false)}return y};
  // Draws everything under a node that sits in [x,x+w] and ends at y; returns the bottom edge.
  const below=(id,x,y,w,right,wide)=>{const all=out.get(id),cx=x+w/2;if(!all.length)return y;
   const place=(child,px,top,pw,side,isWide)=>{const bw=isWide?Math.min(pw,fs*24):pw,h=box(child,px+(pw-bw)/2,top,bw);return below(child,px,top+h,pw,side,isWide)};
