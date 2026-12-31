@@ -47,7 +47,7 @@ const first=['flowchart TD','R["Ear Foreign Body"]','S1["العيان"]','S2["ا
 const firstSvg=draw(first,360,16,false).kids[0],firstNodes=firstSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
 assert.strictEqual(new Set(['S1','S2','S3','D1'].map(id=>nodeCenter(firstNodes,id))).size,2,'the four direct children remain one graph rank while wrapping into two rows');
 
-const denseRank=['flowchart TD','R["Root"]',...['A','B','C','D','E','F'].map(id=>'R --> '+id+'["'+id+'"]')].join('\\n');
+const denseRank=['flowchart TD','R["Root"]',...['A','B','C','D','E','F'].map(id=>'R --> '+id+'["'+id+'"]')].join('\n');
 const denseSvg=draw(denseRank,360,16,false).kids[0];
 const denseNodes=denseSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
 const denseRects=new Map(denseNodes.map(g=>[g.attrs['data-node-id'],g.kids.find(x=>x.tag==='rect')]));
@@ -55,11 +55,12 @@ const firstRowY=Number(denseRects.get('A').attrs.y);
 const firstRowCount=['A','B','C','D','E','F'].filter(id=>Number(denseRects.get(id).attrs.y)===firstRowY).length;
 assert.ok(firstRowCount>=3,'a phone-width rank fits as many short boxes as their actual widths allow, not a fixed limit of two');
 assert.ok(firstRowCount<6,'the next box wraps only when the current row has no room for it');
-const loneRank=draw('flowchart TD\\nR["A single node with enough room to remain on one line"]',360,16,false).kids[0];
+const loneRank=draw('flowchart TD\nR["A single node with enough room to remain on one line"]',360,16,false).kids[0];
 const loneGroup=loneRank.kids.find(x=>x.attrs?.class==='diagram-node');
 const loneText=loneGroup.kids.find(x=>x.tag==='text');
 assert.strictEqual(loneText.kids.filter(x=>Number(x.attrs.dy)>0).length,0,'a lone node uses its natural width and keeps its label on one line');
-\nconsole.log('ok TD flowcharts preserve branching and sibling ranks');
+
+console.log('ok TD flowcharts preserve branching and sibling ranks');
 
 // Long direct children may occupy their own visual row while short siblings share later rows.
 const contentAware=['flowchart TD','A["Root"]','A --> B["A long explanatory sentence that needs substantial width to stay readable"]','A --> C["Short"]','A --> D["Short"]','A --> E["Short"]'].join('\n');
