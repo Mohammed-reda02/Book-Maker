@@ -129,6 +129,7 @@ assert.ok(phoneMap.attrs.viewBox.startsWith('0 0 360 '),'phone mindmap uses the 
 assert.ok(laptopMap.attrs.viewBox.startsWith('0 0 720 '),'laptop mindmap uses the actual available width');
 assert.strictEqual(Number(phoneMap.attrs.width),360,'phone mindmap keeps its calculated physical width');
 const phoneFlowWrap=draw(wide,360,16,false),phoneFlow=phoneFlowWrap.kids[0];
+assert.ok(phoneFlowWrap.attrs.className.includes('illustration'),'flowcharts span the full content area instead of staying in a text column');
 assert.ok(phoneFlowWrap.attrs.style.includes('font-size:15px'),'400px viewport uses the calibrated 15px flowchart font');
 document.documentElement.clientWidth=800;
 const laptopFlowWrap=draw(wide,720,16,false),laptopFlow=laptopFlowWrap.kids[0];
