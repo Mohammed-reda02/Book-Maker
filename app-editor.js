@@ -307,11 +307,11 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const layoutWidth=Math.max(160,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  // Flowcharts stay at 13px on phones, grow gently on tablets, and remain restrained on laptops.
+  // Keep 15px at a 400px phone viewport, then scale gently for tablets and laptops.
   const flowchartFontPx=Math.round((
-    screenWidth<=600?13:
-    screenWidth<=900?13+(screenWidth-600)/300:
-    screenWidth<=1440?14+(screenWidth-900)*1.5/540:15.5
+    screenWidth<=400?15:
+    screenWidth<=900?15+(screenWidth-400)/500:
+    screenWidth<=1440?16+(screenWidth-900)/540:17
   )*10)/10;
   const fontPx=inheritedFont;
   const textFont=mind?fontPx:flowchartFontPx;
@@ -484,10 +484,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       let line='';
       for(const word of words){
         if(measure(word)>max){
+          // Never split a word: let its box grow to fit the complete token.
           if(line){result.push(line);line=''}
-          let part='';
-          for(const ch of word){if(part&&measure(part+ch)>max){result.push(part);part=ch}else part+=ch}
-          line=part;continue;
+          result.push(word);
+          continue;
         }
         const next=line?line+' '+word:word;
         if(line&&measure(next)>max){result.push(line);line=word}else line=next;
@@ -615,7 +615,10 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):Math.round(textFont*1.38);
     if(!mind){
       // Short labels stay compact; longer labels earn more width and can occupy their own row.
-      const nodeWidth=horizontalFlow?nw:Math.min(nw,Math.max(96,Math.ceil(measure(n.label))+Math.round(textFont*2.2)));
+      const longestWordWidth=Math.max(0,...n.label.split(/\s+/).map(measure));
+      const preferredRankWidth=maxBreadth>1&&screenWidth<=900?Math.max(140,Math.floor((layoutWidth-pad*2)*.46)):nw;
+      const naturalNodeWidth=Math.ceil(measure(n.label))+Math.round(textFont*2.2);
+      const nodeWidth=horizontalFlow?nw:Math.max(96,Math.min(preferredRankWidth,naturalNodeWidth),Math.ceil(longestWordWidth)+Math.round(textFont*2.2));
       const linesOut=diamond?wrapLine(n.label,Math.round(nodeWidth*.48)):wrapLine(n.label,Math.round(nodeWidth*.78));
       // A w×t text box fits inside a diamond only if w/nodeWidth + t/height <= 1.
       const height=diamond

@@ -106,10 +106,10 @@ assert.ok(phoneMap.attrs.viewBox.startsWith('0 0 360 '),'phone mindmap uses the 
 assert.ok(laptopMap.attrs.viewBox.startsWith('0 0 720 '),'laptop mindmap uses the actual available width');
 assert.strictEqual(Number(phoneMap.attrs.width),360,'phone mindmap keeps its calculated physical width');
 const phoneFlowWrap=draw(wide,360,16,false),phoneFlow=phoneFlowWrap.kids[0];
-assert.ok(phoneFlowWrap.attrs.style.includes('font-size:13px'),'400px viewport uses the calibrated 13px flowchart font');
+assert.ok(phoneFlowWrap.attrs.style.includes('font-size:15px'),'400px viewport uses the calibrated 13px flowchart font');
 document.documentElement.clientWidth=800;
 const laptopFlowWrap=draw(wide,720,16,false),laptopFlow=laptopFlowWrap.kids[0];
-assert.ok(laptopFlowWrap.attrs.style.includes('font-size:15.5px'),'wide viewport scales the flowchart font up gently to its 15.5px cap');
+assert.ok(laptopFlowWrap.attrs.style.includes('font-size:17px'),'wide viewport scales the flowchart font up gently to its 15.5px cap');
 assert.notStrictEqual(phoneFlow.attrs.viewBox,laptopFlow.attrs.viewBox,'flowchart layout adapts to the available screen width');
 assert.strictEqual(Number(phoneFlow.attrs.width),360,'phone flowchart uses its real content width');
 document.documentElement.clientWidth=720;
@@ -172,9 +172,9 @@ assertEdgesAvoidUnrelatedNodes(collisionSvg,[['A','B'],['B','C'],['C','D'],['D',
 const horizontalCollision=['flowchart LR','A["Root"]','A --> B["First"]','A --> C["Second"]','A --> D["Third"]','B --> E["Leaf"]'].join('\n');
 assertEdgesAvoidUnrelatedNodes(draw(horizontalCollision,360,16,false).kids[0],[['A','B'],['A','C'],['A','D'],['B','E']]);
 document.documentElement.clientWidth=768;
-assert.ok(draw(wide,720,16,false).attrs.style.includes('font-size:13.6px'),'tablet typography grows gently from the 13px phone baseline');
+assert.ok(draw(wide,720,16,false).attrs.style.includes('font-size:15.7px'),'tablet typography grows gently from the 13px phone baseline');
 document.documentElement.clientWidth=1024;
-assert.ok(draw(wide,984,16,false).attrs.style.includes('font-size:14.3px'),'large tablets stay moderate');
+assert.ok(draw(wide,984,16,false).attrs.style.includes('font-size:16.2px'),'large tablets stay moderate');
 document.documentElement.clientWidth=1440;
 assert.ok(draw(wide,1200,16,false).attrs.style.includes('font-size:15.5px'),'laptops remain readable without oversized labels');
 document.documentElement.clientWidth=720;
