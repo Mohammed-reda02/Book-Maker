@@ -213,6 +213,12 @@ function mindmapFontTools(){
     btn('+',()=>setMindmapFontSize(getMindmapFontSize()+1),{'aria-label':'Increase mind map font',disabled:getMindmapFontSize()>=MINDMAP_FONT_MAX}));
 }
 function diagramSvg(source,availableWidth,fontSize,observe=true){
+  // Resolve values used by the responsive flowchart path before its early return.
+  // Keeping these declarations here avoids temporal-dead-zone errors.
+  const mind=String(source||'').split(/\r?\n/).some(x=>/^\s*mindmap\s*$/i.test(x));
+  let inheritedFont=14;
+  try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
+  const fontPx=Math.max(8,Math.min(40,Number(fontSize)||inheritedFont));
   // A raw SVG drawing is shown as an image: the browser then runs no script and loads nothing from outside.
   let raw=String(source||'').trim().replace(/^```svg\s*|\s*```$/gi,'').replace(/^(?:\s*<(?:\?xml|!)[^>]*>)*\s*/i,'').replace(/\p{Surrogate}/gu,'');
   if(/^<svg[\s>]/i.test(raw)){
@@ -331,7 +337,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     });
   };
   const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-  const lines=String(source||'').split(/\r?\n/),mind=lines.some(x=>/^\s*mindmap\s*$/i.test(x)),direction=(lines.map(x=>x.match(/^\s*(?:flowchart|graph)\s+(TD|TB|BT|LR|RL)\b/i)?.[1]?.toUpperCase()).find(Boolean)||'TD'),horizontalFlow=!mind&&(direction==='LR'||direction==='RL'),nodes=new Map(),edges=[],edgeKeys=new Set();
+  const lines=String(source||'').split(/\r?\n/),direction=(lines.map(x=>x.match(/^\s*(?:flowchart|graph)\s+(TD|TB|BT|LR|RL)\b/i)?.[1]?.toUpperCase()).find(Boolean)||'TD'),horizontalFlow=!mind&&(direction==='LR'||direction==='RL'),nodes=new Map(),edges=[],edgeKeys=new Set();
   let initialWidth=Number(availableWidth);
   if(!initialWidth){
     try{
@@ -344,9 +350,6 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const screenWidth=document.documentElement?.clientWidth||720;
   // Use the real content width. Wide drawings scroll instead of being scaled down to fit.
   const layoutWidth=Math.max(160,Math.min(1200,initialWidth||screenWidth));
-  let inheritedFont=14;
-  try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  const fontPx=Math.max(8,Math.min(40,Number(fontSize)||inheritedFont)); // the size measured where the drawing sits wins
   // Every diagram is drawn 1:1 at the width it is shown in, with the same text size as the book around it.
   const scaledFlow=!mind&&!horizontalFlow;
   const textFont=fontPx;
