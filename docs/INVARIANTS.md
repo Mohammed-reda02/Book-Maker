@@ -50,6 +50,7 @@ These rules protect user books and existing behavior. Review them before changin
 - Important-term highlighting is direct text highlighting, not rounded chips/pills. Existing and new books must use the same presentation behavior without rewriting book content.
 - Test both light/dark themes and narrow/wide layouts when changing shared text or CSS rules.
 - Flowchart labels are 15px at a 400px phone viewport, grow gently through tablet and laptop widths, and cap at 17px; measure and wrap every node using the same active size.
+- Flowcharts and mind maps are full-width illustration blocks in every book view: multi-column layouts must give them the full containing content width, and their SVG geometry must reflow from that container width.
 - For vertical flowcharts, reserve at least three columns on phones and at least four on tablets/laptops whenever a rank has enough siblings; allow more columns when natural label widths leave room. Keep the singleton-rank exception: one node gets its natural width and a one-line label whenever it fits the viewport. Multiple-node ranks wrap labels at spaces only and never split words; connectors must still route around unrelated nodes.
 - Flowchart ranks may use multiple visual rows, but every parent/child connector must be routed through clear corridors around unrelated nodes; no rectangle may cover or interrupt an edge.
 
