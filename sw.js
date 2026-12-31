@@ -1,7 +1,7 @@
 // Book Maker v2 - offline shell.
-// The cache name carries the version: a new release gets a new name, and every older cache is deleted
-// on activate so a stale file can never be served after an update. Books live in IndexedDB, never here.
-const CACHE = 'book-maker-v3-66';
+// Cache Storage is the offline fallback. Online requests prefer the deployed release.
+// Books live in IndexedDB and are never stored in or deleted with this cache.
+const CACHE = 'book-maker-v3-67';
 const FILES = ['./', 'index.html',
   'styles-base.css', 'styles-editor.css', 'styles-reader.css','prototype/fonts/inter.woff2','prototype/fonts/cairo.woff2','prototype/fonts/adlam.woff2',
   'data.js', 'app-core.js', 'app-library.js', 'diagram-flow.js', 'app-editor.js', 'app-reader.js', 'app-io.js', 'app-backup.js',
@@ -10,10 +10,11 @@ const FILES = ['./', 'index.html',
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    // add one by one: one missing file must not fail the whole install
+    // Pre-cache the complete app shell for offline use. A missing optional asset
+    // must not prevent the new worker from installing.
     await Promise.all(FILES.map(f => cache.add(new Request(f, { cache: 'reload' })).catch(() => {})));
-    // One-time bootstrap from the currently deployed worker. Later releases wait
-    // until the page activates them, as soon as it is safe to reload.
+    // Keep the existing one-time bootstrap behavior. Normal releases wait for
+    // the page to confirm that it is safe to activate and reload.
     const previousCaches = await caches.keys();
     if (previousCaches.includes('book-maker-v3-23')) await self.skipWaiting();
   })());
@@ -36,28 +37,35 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  // a page load goes to the network first, so a new version is picked up as soon as the device is online
+
+  // HTML: use the live deployment whenever online; use the cached shell offline.
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
-        const res = await fetch(req);
-        if (res.ok) cache.put('index.html', res.clone()).catch(() => {});
+        const res = await fetch(req, { cache: 'no-store' });
+        if (res.ok) await cache.put('index.html', res.clone()).catch(() => {});
         return res;
       } catch {
-        return (await cache.match(req, { ignoreSearch: true })) || (await cache.match('index.html')) || Response.error();
+        return (await cache.match(req, { ignoreSearch: true }))
+          || (await cache.match('index.html')) || Response.error();
       }
     })());
     return;
   }
-  // app files come from the cache and are refreshed in the background
+
+  // Network First prevents stale JS/CSS from winning after a deployment.
+  // no-store bypasses the browser HTTP cache; Cache Storage remains the
+  // explicit offline fallback. This also keeps diagram-flow.js and
+  // app-editor.js on the same deployed release during an online page load.
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(req, { ignoreSearch: true });
-    const net = fetch(req).then(res => {
-      if (res.ok) cache.put(req, res.clone()).catch(() => {});
+    try {
+      const res = await fetch(req, { cache: 'no-store' });
+      if (res.ok) await cache.put(req, res.clone()).catch(() => {});
       return res;
-    }).catch(() => null);
-    return hit || (await net) || Response.error();
+    } catch {
+      return (await cache.match(req, { ignoreSearch: true })) || Response.error();
+    }
   })());
 });
