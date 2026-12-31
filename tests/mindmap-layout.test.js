@@ -138,6 +138,49 @@ assert.ok(Number(rlSvg.attrs.viewBox.split(' ')[2])>Number(rlSvg.attrs.viewBox.s
 document.documentElement.clientWidth=720;
 console.log('ok LR and RL flowcharts keep horizontal branching on phones and laptops');
 
+// Every orthogonal connector must route around unrelated boxes, not underneath them.
+function assertEdgesAvoidUnrelatedNodes(svg,pairs){
+ const nodeGroups=svg.kids.filter(x=>x.attrs?.class==='diagram-node');
+ const edgePaths=svg.kids.filter(x=>x.attrs?.class==='diagram-edge');
+ const bounds=new Map(nodeGroups.map(g=>{
+  const shape=g.kids[0];let x,y,w,h;
+  if(shape.tag==='rect'){x=+shape.attrs.x;y=+shape.attrs.y;w=+shape.attrs.width;h=+shape.attrs.height}
+  else{const ns=shape.attrs.d.match(/-?\d+(?:\.\d+)?/g).map(Number),xs=ns.filter((_,i)=>i%2===0),ys=ns.filter((_,i)=>i%2===1);x=Math.min(...xs);y=Math.min(...ys);w=Math.max(...xs)-x;h=Math.max(...ys)-y}
+  return [g.attrs['data-node-id'],{x,y,w,h}];
+ }));
+ assert.strictEqual(edgePaths.length,pairs.length,'every graph edge is rendered');
+ const intersects=(a,b,r)=>{
+  if(Math.abs(a.y-b.y)<.01)return a.y>r.y&&a.y<r.y+r.h&&Math.max(Math.min(a.x,b.x),r.x)<Math.min(Math.max(a.x,b.x),r.x+r.w);
+  if(Math.abs(a.x-b.x)<.01)return a.x>r.x&&a.x<r.x+r.w&&Math.max(Math.min(a.y,b.y),r.y)<Math.min(Math.max(a.y,b.y),r.y+r.h);
+  return true;
+ };
+ edgePaths.forEach((path,i)=>{
+  const nums=path.attrs.d.match(/-?\d+(?:\.\d+)?/g).map(Number),pts=[];
+  for(let j=0;j<nums.length;j+=2)pts.push({x:nums[j],y:nums[j+1]});
+  assert.ok(path.attrs.d.includes(' L '),'edge uses routed orthogonal segments');
+  for(const [id,r] of bounds)if(id!==pairs[i][0]&&id!==pairs[i][1])
+   for(let j=1;j<pts.length;j++)assert.ok(!intersects(pts[j-1],pts[j],r),'edge '+pairs[i].join('→')+' must not cross node '+id);
+ });
+}
+const collisionFlow=['flowchart TD','A["Ear Foreign Body"] --> B{"نوع الجسم الغريب؟"}',
+ 'B -->|"Animate"| C["Animate"]','C --> D["Ear wash"]','D --> E["Viotic"]',
+ 'B -->|"Inanimate"| F{"نوعه إيه؟"}','F -->|"Non-vegetable"| G["Ear wash"]','G --> H["Viotic"]',
+ 'F -->|"Vegetable"| I["ممنوع Ear wash"]','I --> J{"Cooperative؟"}',
+ 'J -->|"Yes"| K["Hook أو Suction"]','J -->|"No"| L["Refer"]'].join('\n');
+const collisionSvg=draw(collisionFlow,360,16,false).kids[0];
+assertEdgesAvoidUnrelatedNodes(collisionSvg,[['A','B'],['B','C'],['C','D'],['D','E'],['B','F'],['F','G'],['G','H'],['F','I'],['I','J'],['J','K'],['J','L']]);
+const horizontalCollision=['flowchart LR','A["Root"]','A --> B["First"]','A --> C["Second"]','A --> D["Third"]','B --> E["Leaf"]'].join('\n');
+assertEdgesAvoidUnrelatedNodes(draw(horizontalCollision,360,16,false).kids[0],[['A','B'],['A','C'],['A','D'],['B','E']]);
+document.documentElement.clientWidth=768;
+assert.ok(draw(wide,720,16,false).attrs.style.includes('font-size:13.6px'),'tablet typography grows gently from the 13px phone baseline');
+document.documentElement.clientWidth=1024;
+assert.ok(draw(wide,984,16,false).attrs.style.includes('font-size:14.3px'),'large tablets stay moderate');
+document.documentElement.clientWidth=1440;
+assert.ok(draw(wide,1200,16,false).attrs.style.includes('font-size:15.5px'),'laptops remain readable without oversized labels');
+document.documentElement.clientWidth=720;
+console.log('ok routed TD/LR edges avoid unrelated nodes and responsive font steps');
+
+
 
 // Flowchart labels must wrap with a safety margin inside the fixed node width.
 const longLabel='Foreign body removal requires careful assessment and appropriate instrumentation';
@@ -148,6 +191,6 @@ for(const node of labelNodes){
  const text=node.kids.find(x=>x.tag==='text');
  const lineCount=1+text.kids.filter(span=>Number(span.attrs.dy)>0).length;
  assert.ok(lineCount>1,'long flowchart labels wrap to multiple lines');
- assert.ok(Number(rect.attrs.height)>=lineCount*18+30,'node height reserves room for every rendered text line');
+ assert.ok(Number(rect.attrs.height)>=lineCount*17+28,'node height reserves room for every rendered text line');
 }
 console.log('ok flowchart labels wrap with vertical room inside their boxes');
