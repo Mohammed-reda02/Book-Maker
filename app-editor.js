@@ -245,7 +245,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const w=Math.max(160,Math.min(1200,wrap.clientWidth||fallbackWidth));
       let fs=fontPx;
       try{fs=parseFloat(getComputedStyle(wrap).fontSize)||fontPx}catch(_){}
-      wrap.innerHTML=BMDiagramEngine.renderFlowchart(source,{width:w,fontPx:fs}).svg;
+      const font=getComputedStyle(wrap.isConnected?wrap:document.body).fontFamily;
+      wrap.innerHTML=BMDiagramEngine.renderFlowchart(source,{width:w,fontPx:fs,font}).svg;
     };
     draw();
     if(observe&&typeof ResizeObserver!=='undefined'){

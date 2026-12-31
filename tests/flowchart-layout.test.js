@@ -19,3 +19,7 @@ const xs=two.filter(k=>k.a.class==='diagram-edge').map(k=>k.a.d.split(' ')[1]);
 assert.strictEqual(new Set(xs).size,2,'the two directions do not share a line');
 assert.strictEqual(two.filter(k=>k.a.class==='diagram-edge-tag').length,2);
 console.log('ok two-way');
+// A box is never narrower than its longest word, even when a row is crowded.
+const tight=BMDiagramEngine.renderFlowchart('flowchart TD\nS --> A["thrombophlebitis"]\nS --> B["acrocyanosis"]\nS --> C["pre-excitation"]\nA --> T\nB --> T\nC --> T',{width:300,fontPx:14}).svg.kids;
+for(const t of tight.filter(k=>k.t==='text'&&k.textContent.length>5)){const r=tight.find(k=>k.t==='rect'&&!k.a.class&&Math.abs(+k.a.x+ +k.a.width/2-t.a.x)<1&&+k.a.y<t.a.y&&+k.a.y+ +k.a.height>t.a.y);assert.ok(+r.a.width>=t.textContent.length*14*.55,'word outside box: '+t.textContent)}
+console.log('ok long words');

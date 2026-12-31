@@ -1,7 +1,7 @@
 // Book Maker v2 - offline shell.
 // Cache Storage is the offline fallback. Online requests prefer the deployed release.
 // Books live in IndexedDB and are never stored in or deleted with this cache.
-const CACHE = 'book-maker-v3-67';
+const CACHE = 'book-maker-v3-68';
 const FILES = ['./', 'index.html',
   'styles-base.css', 'styles-editor.css', 'styles-reader.css','prototype/fonts/inter.woff2','prototype/fonts/cairo.woff2','prototype/fonts/adlam.woff2',
   'data.js', 'app-core.js', 'app-library.js', 'diagram-flow.js', 'app-editor.js', 'app-reader.js', 'app-io.js', 'app-backup.js',
