@@ -307,9 +307,12 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const layoutWidth=Math.max(160,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  // Flowchart labels use a viewport-relative minimum: 14px at a 400px CSS viewport.
-  // The 12–18px clamp keeps small phones legible without making wide-screen diagrams oversized.
-  const flowchartFontPx=Math.round(Math.max(12,Math.min(18,15*screenWidth/400))*10)/10;
+  // Flowcharts stay at 13px on phones, grow gently on tablets, and remain restrained on laptops.
+  const flowchartFontPx=Math.round((
+    screenWidth<=600?13:
+    screenWidth<=900?13+(screenWidth-600)/300:
+    screenWidth<=1440?14+(screenWidth-900)*1.5/540:15.5
+  )*10)/10;
   const fontPx=inheritedFont;
   const textFont=mind?fontPx:flowchartFontPx;
   const makeMindWrap=(root,mode)=>{
@@ -694,6 +697,51 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   }
   // Distance from a node's top or bottom to its outline at x: zero for boxes, sloped for diamonds.
   const inset=(id,p,x)=>nodes.get(id).shape==='diamond'?Math.abs(x-p.x-p.w/2)/(p.w/2)*p.h/2:0;
+  // Route orthogonal edges through clear corridors. Nodes are expanded slightly so a
+  // connector never touches or disappears beneath an unrelated rectangle.
+  const routeAroundNodes=(start,end,fromId,toId)=>{
+    const obstacles=[...pos.entries()].filter(([id])=>id!==fromId&&id!==toId).map(([id,p])=>({
+      left:p.x-8,right:p.x+p.w+8,top:p.y-8,bottom:p.y+p.h+8
+    }));
+    const blocked=(x,y)=>obstacles.some(r=>x>r.left&&x<r.right&&y>r.top&&y<r.bottom);
+    const clear=(a,b)=>{
+      if(Math.abs(a.y-b.y)<.01)return !obstacles.some(r=>a.y>r.top&&a.y<r.bottom&&Math.max(Math.min(a.x,b.x),r.left)<Math.min(Math.max(a.x,b.x),r.right));
+      if(Math.abs(a.x-b.x)<.01)return !obstacles.some(r=>a.x>r.left&&a.x<r.right&&Math.max(Math.min(a.y,b.y),r.top)<Math.min(Math.max(a.y,b.y),r.bottom));
+      return false;
+    };
+    if(blocked(start.x,start.y)||blocked(end.x,end.y))return null;
+    const xs=[start.x,end.x],ys=[start.y,end.y];
+    obstacles.forEach(r=>{xs.push(r.left-2,r.right+2);ys.push(r.top-2,r.bottom+2)});
+    const unique=a=>[...new Set(a.map(v=>Math.round(v*100)/100))].sort((x,y)=>x-y);
+    const X=unique(xs),Y=unique(ys),key=(i,j)=>i+','+j;
+    const si=X.indexOf(Math.round(start.x*100)/100),sj=Y.indexOf(Math.round(start.y*100)/100);
+    const ti=X.indexOf(Math.round(end.x*100)/100),tj=Y.indexOf(Math.round(end.y*100)/100);
+    const queue=[[si,sj]],previous=new Map([[key(si,sj),null]]);let found=false;
+    for(let qi=0;qi<queue.length&&!found;qi++){
+      const [i,j]=queue[qi],k=key(i,j);
+      if(i===ti&&j===tj){found=true;break}
+      for(const [ni,nj] of [[i-1,j],[i+1,j],[i,j-1],[i,j+1]]){
+        if(ni<0||nj<0||ni>=X.length||nj>=Y.length)continue;
+        const nk=key(ni,nj);if(previous.has(nk))continue;
+        const a={x:X[i],y:Y[j]},b={x:X[ni],y:Y[nj]};
+        if(blocked(b.x,b.y)||!clear(a,b))continue;
+        previous.set(nk,k);queue.push([ni,nj]);
+      }
+    }
+    if(!found)return null;
+    const points=[];let k=key(ti,tj);
+    while(k){const [i,j]=k.split(',').map(Number);points.push({x:X[i],y:Y[j]});k=previous.get(k)}
+    points.reverse();
+    const compact=[];
+    for(const p of points){
+      if(compact.length>=2){
+        const a=compact[compact.length-2],b=compact[compact.length-1];
+        if((Math.abs(a.x-b.x)<.01&&Math.abs(b.x-p.x)<.01)||(Math.abs(a.y-b.y)<.01&&Math.abs(b.y-p.y)<.01)){compact[compact.length-1]=p;continue}
+      }
+      compact.push(p);
+    }
+    return 'M '+compact.map(p=>p.x+' '+p.y).join(' L ');
+  };
   const edgeLabels=[];
   for(let edgeIndex=0;edgeIndex<edges.length;edgeIndex++){
     const [a,b,label,edgeStyle]=edges[edgeIndex];
@@ -711,7 +759,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const arrow=svg('path',{d:'M 0 0 L 10 5 L 0 10 z'});arrow.style.setProperty('fill',edgeStyle.stroke);
       customMarker.append(arrow);defs.append(customMarker);markerEnd='url(#'+markerId+')';
     }
-    const path=svg('path',{d:horizontalFlow?'M '+x1+' '+y1+' H '+mid+' V '+y2+' H '+x2:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2,class:'diagram-edge','marker-end':markerEnd});
+    const routed=routeAroundNodes({x:x1,y:y1},{x:x2,y:y2},a,b);
+    const fallback=horizontalFlow?'M '+x1+' '+y1+' H '+mid+' V '+y2+' H '+x2:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2;
+    const path=svg('path',{d:routed||fallback,class:'diagram-edge','marker-end':markerEnd});
     if(edgeStyle?.stroke)path.style.setProperty('stroke',edgeStyle.stroke);
     root.append(path);
     if(label){

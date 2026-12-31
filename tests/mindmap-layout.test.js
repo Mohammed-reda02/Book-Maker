@@ -106,10 +106,10 @@ assert.ok(phoneMap.attrs.viewBox.startsWith('0 0 360 '),'phone mindmap uses the 
 assert.ok(laptopMap.attrs.viewBox.startsWith('0 0 720 '),'laptop mindmap uses the actual available width');
 assert.strictEqual(Number(phoneMap.attrs.width),360,'phone mindmap keeps its calculated physical width');
 const phoneFlowWrap=draw(wide,360,16,false),phoneFlow=phoneFlowWrap.kids[0];
-assert.ok(phoneFlowWrap.attrs.style.includes('font-size:15px'),'400px viewport uses the calibrated 15px flowchart font');
+assert.ok(phoneFlowWrap.attrs.style.includes('font-size:13px'),'400px viewport uses the calibrated 13px flowchart font');
 document.documentElement.clientWidth=800;
 const laptopFlowWrap=draw(wide,720,16,false),laptopFlow=laptopFlowWrap.kids[0];
-assert.ok(laptopFlowWrap.attrs.style.includes('font-size:18px'),'wide viewport scales the flowchart font up to its readable cap');
+assert.ok(laptopFlowWrap.attrs.style.includes('font-size:15.5px'),'wide viewport scales the flowchart font up gently to its 15.5px cap');
 assert.notStrictEqual(phoneFlow.attrs.viewBox,laptopFlow.attrs.viewBox,'flowchart layout adapts to the available screen width');
 assert.strictEqual(Number(phoneFlow.attrs.width),360,'phone flowchart uses its real content width');
 document.documentElement.clientWidth=720;
