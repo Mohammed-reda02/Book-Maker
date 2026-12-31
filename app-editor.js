@@ -281,6 +281,36 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     return h('div',{className:'diagram-wrap illustration'},h('img',{className:'svg-drawing',alt:'SVG',
       src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw),style:box[1]&&box[2]?'aspect-ratio:'+box[1]+'/'+box[2]:''}));
   }
+  // Flowcharts use the dedicated responsive engine. Mind maps and raw SVGs
+  // deliberately continue through the existing renderer below.
+  if(!mind&&typeof BMDiagramEngine!=='undefined'){
+    const page=document.querySelector('.reader .page')||document.querySelector('.page')||document.querySelector('#main');
+    const pageStyle=page?getComputedStyle(page):null;
+    const pagePadding=(parseFloat(pageStyle?.paddingLeft)||0)+(parseFloat(pageStyle?.paddingRight)||0);
+    const fallbackWidth=Math.max(160,Math.min(1200,Number(availableWidth)||(page?.clientWidth||document.documentElement.clientWidth||720)-pagePadding));
+    const wrap=h('div',{className:'diagram-wrap illustration flowchart-wrap',style:'font-size:inherit'});
+    const draw=()=>{
+      const w=Math.max(160,Math.min(1200,wrap.clientWidth||fallbackWidth));
+      let fs=fontPx;
+      try{fs=parseFloat(getComputedStyle(wrap).fontSize)||fontPx}catch(_){}
+      wrap.innerHTML=BMDiagramEngine.renderFlowchart(source,{width:w,fontPx:fs}).svg;
+    };
+    draw();
+    if(observe&&typeof ResizeObserver!=='undefined'){
+      let lastWidth=0,lastFont=0,busy=false;
+      const observer=new ResizeObserver(()=>{
+        if(busy||!wrap.isConnected)return;
+        const w=wrap.clientWidth;
+        let fs=fontPx;try{fs=parseFloat(getComputedStyle(wrap).fontSize)||fontPx}catch(_){}
+        if(Math.abs(w-lastWidth)<3&&Math.abs(fs-lastFont)<.5)return;
+        lastWidth=w;lastFont=fs;busy=true;
+        try{draw()}finally{busy=false}
+      });
+      observer.observe(wrap);
+      document.fonts?.ready.then(()=>{if(wrap.isConnected){lastWidth=0;draw()}else observer.disconnect()});
+    }
+    return wrap;
+  }
   const ns='http://www.w3.org/2000/svg';
   const svg=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
   const appendSvgMixedLine=(parent,value,x,dy,baseDir=firstStrongDirection(value))=>{
