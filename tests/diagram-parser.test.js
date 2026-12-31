@@ -16,6 +16,15 @@ const labels=draw('flowchart TD\nA -->|Yes| B\nA -->|لا| C').kids[0].kids.filt
 const textOf=node=>node?.textContent??(node?.kids||[]).map(textOf).join('');
 assert.deepStrictEqual(labels.map(k=>[textOf(k),k.attrs.direction]),[['Yes','ltr'],['لا','rtl']]);
 console.log('ok labels');
+// Flowchart routes keep their orthogonal clearance but soften corners with quadratic curves.
+const routed=draw('flowchart TD\nA["Start"] --> B["A much longer label with several words"]\nA --> C["Another target"]').kids[0];
+const routedPath=routed.kids.find(k=>k.attrs?.class==='diagram-edge');
+assert.ok(routedPath.attrs.d.includes(' Q '),'route corners should be rounded');
+assert.ok(!routedPath.attrs.d.includes(' H '),'rendered route should not retain sharp horizontal commands');
+// Short labels stay on one line rather than wrapping inside a fixed-width node.
+const shortNode=draw('flowchart TD\nA["Go now"]').kids[0].kids.find(k=>k.attrs?.class==='diagram-node');
+const shortText=shortNode.kids.find(k=>k.tag==='text');
+assert.strictEqual(shortText.kids.length,1);
 // Arrows leaving a diamond start on its outline, not on its bounding box.
 const kids=draw('flowchart TD\nA{"Q?"} --> B\nA --> C').kids[0].kids;
 const d=kids.find(k=>k.tag==='g').kids[0].attrs.d.split(' ').map(Number),top=d[2],left=d[10],w=d[4]-d[10],hh=d[8]-d[2];

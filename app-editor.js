@@ -733,15 +733,19 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   for(const n of scaledFlow?[]:list){
     const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):Math.round(textFont*1.38);
     if(!mind){
-      const horizontalPadding=Math.round(textFont*2.2),nodeWidth=nw;
+      const horizontalPadding=Math.round(textFont*2.2),nodeWidth=nw,
+        shortLabel=!horizontalFlow&&n.label.trim().split(/\s+/).filter(Boolean).length<=2,
+        labelWidth=diamond?nodeWidth:shortLabel
+          ?Math.min(320,Math.max(110,Math.ceil(measure(n.label))+32),layoutWidth-pad*2)
+          :nodeWidth;
       const linesOut=diamond
         ?wrapLine(n.label,Math.max(28,Math.round(nodeWidth*.48)-textFont))
-        :wrapLine(n.label,Math.max(32,nodeWidth-horizontalPadding));
+        :shortLabel?[n.label]:wrapLine(n.label,Math.max(32,nodeWidth-horizontalPadding));
       // A w×t text box fits inside a diamond only if w/nodeWidth + t/height <= 1.
       const height=diamond
         ?Math.max(Math.round(textFont*7.5),Math.ceil((linesOut.length*lineHeight+textFont)/(1-(Math.max(0,...linesOut.map(measure))+textFont)/nodeWidth)))
         :Math.max(Math.round(textFont*5.2),linesOut.length*lineHeight+Math.round(textFont*2.2));
-      prepared.set(n.id,{lines:linesOut,height,w:nodeWidth});
+      prepared.set(n.id,{lines:linesOut,height,w:labelWidth});
       continue;
     }
     // A mind map box is sized by its own words: short label, short box, and a margin around the text.
@@ -851,6 +855,32 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
     return 'M '+compact.map(p=>p.x+' '+p.y).join(' L ');
   };
+  // Round orthogonal corners without tracing the full outline of nearby boxes.
+  // A small radius stays inside the routing clearance while keeping each turn smooth.
+  const smoothOrthogonalPath=d=>{
+    const tokens=String(d).match(/[MLHV]|-?\d+(?:\.\d+)?/g)||[],points=[];
+    let x=0,y=0,command='';
+    for(let i=0;i<tokens.length;){
+      if(/[MLHV]/.test(tokens[i])){command=tokens[i++];continue}
+      if(command==='M'||command==='L'){x=Number(tokens[i++]);y=Number(tokens[i++]);points.push({x,y})}
+      else if(command==='H'){x=Number(tokens[i++]);points.push({x,y})}
+      else if(command==='V'){y=Number(tokens[i++]);points.push({x,y})}
+      else i++;
+    }
+    if(points.length<3)return d;
+    let out='M '+points[0].x+' '+points[0].y;
+    for(let i=1;i<points.length-1;i++){
+      const a=points[i-1],b=points[i],c=points[i+1],
+        before=Math.hypot(b.x-a.x,b.y-a.y),after=Math.hypot(c.x-b.x,c.y-b.y);
+      if(before<.1||after<.1)continue;
+      const radius=Math.min(8,before*.32,after*.32);
+      const entry={x:b.x+(a.x-b.x)*radius/before,y:b.y+(a.y-b.y)*radius/before},
+        exit={x:b.x+(c.x-b.x)*radius/after,y:b.y+(c.y-b.y)*radius/after};
+      out+=' L '+entry.x+' '+entry.y+' Q '+b.x+' '+b.y+' '+exit.x+' '+exit.y;
+    }
+    const last=points[points.length-1];
+    return out+' L '+last.x+' '+last.y;
+  };
   const edgeLabels=[];
   for(let edgeIndex=0;edgeIndex<edges.length;edgeIndex++){
     const [a,b,label,edgeStyle]=edges[edgeIndex];
@@ -871,7 +901,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     const branch=treeRoutes.get(a+'\u0000'+b);
     const routed=branch?branch.d:routeAroundNodes({x:x1,y:y1},{x:x2,y:y2},a,b);
     const fallback=horizontalFlow?'M '+x1+' '+y1+' H '+mid+' V '+y2+' H '+x2:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2;
-    const path=svg('path',{d:routed||fallback,class:'diagram-edge','marker-end':markerEnd});
+    const path=svg('path',{d:smoothOrthogonalPath(routed||fallback),class:'diagram-edge','marker-end':markerEnd});
     if(edgeStyle?.stroke)path.style.setProperty('stroke',edgeStyle.stroke);
     root.append(path);
     if(label){
