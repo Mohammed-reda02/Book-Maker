@@ -426,8 +426,9 @@ function startAutoUpdates(registration){
   let activationTimer=null;
   let reloadCheckTimer=null;
 
-  // editor and cover hold work in progress (undo steps, an unsaved cover); so do a dialog, a search and a focused field
-  const canSafelyReload=()=>!dirty&&!saving&&!locked&&view!=='editor'&&view!=='cover'&&!searchState.q
+  // Never reload over unsaved data, an active undo history, a dialog, a search or a focused field.
+  // A clean editor/cover session may update normally; the current book and chapter are restored by saveSession().
+  const canSafelyReload=()=>!dirty&&!saving&&!locked&&!undoStack.length&&!searchState.q
     &&!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
 
   const finishReload=()=>{
