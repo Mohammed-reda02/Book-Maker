@@ -1,0 +1,4 @@
+{
+  "buildCommand": "sed -i \"s/^const CACHE = .*/const CACHE = 'book-maker-${VERCEL_GIT_COMMIT_SHA:?}';/\" sw.js",
+  "outputDirectory": "."
+}
