@@ -50,7 +50,7 @@ These rules protect user books and existing behavior. Review them before changin
 - Important-term highlighting is direct text highlighting, not rounded chips/pills. Existing and new books must use the same presentation behavior without rewriting book content.
 - Test both light/dark themes and narrow/wide layouts when changing shared text or CSS rules.
 - Flowchart labels are 15px at a 400px phone viewport, grow gently through tablet and laptop widths, and cap at 17px; measure and wrap every node using the same active size.
-- On phones and tablets, vertical ranks should use the available width to place multiple sibling boxes side by side when they fit; do not impose a fixed box count. Wrap at spaces only and never split a word; allow a box to grow enough for its longest word.
+- For vertical flowcharts, size each node from its natural one-line label width, then greedily pack the maximum number of complete sibling boxes into each row; move the next whole box to the next row only when it cannot fit. Never impose a fixed count such as two or three. A rank containing one node gives that node its natural width so its label stays on one line whenever it fits the viewport. If a label must wrap, wrap at spaces only and never split a word.
 - Flowchart ranks may use multiple visual rows, but every parent/child connector must be routed through clear corridors around unrelated nodes; no rectangle may cover or interrupt an edge.
 
 ## 6. PWA and privacy

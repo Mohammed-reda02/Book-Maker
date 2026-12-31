@@ -614,12 +614,19 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   for(const n of list){
     const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):Math.round(textFont*1.38);
     if(!mind){
-      // Short labels stay compact; longer labels earn more width and can occupy their own row.
-      const longestWordWidth=Math.max(0,...n.label.split(/\s+/).map(measure));
-      const preferredRankWidth=maxBreadth>1&&screenWidth<=900?Math.max(140,Math.floor((layoutWidth-pad*2)*.46)):nw;
-      const naturalNodeWidth=Math.ceil(measure(n.label))+Math.round(textFont*2.2);
-      const nodeWidth=horizontalFlow?nw:Math.max(96,Math.min(preferredRankWidth,naturalNodeWidth),Math.ceil(longestWordWidth)+Math.round(textFont*2.2));
-      const linesOut=diamond?wrapLine(n.label,Math.round(nodeWidth*.48)):wrapLine(n.label,Math.round(nodeWidth*.78));
+      // Size each node from its full one-line label. The rank packer below then
+      // places the maximum number of complete boxes that fit in each visual row.
+      // Only a label wider than the entire viewport needs to wrap inside its box.
+      const availableNodeWidth=Math.max(64,layoutWidth-pad*2);
+      const horizontalPadding=Math.round(textFont*2.2);
+      const longestLineWidth=Math.max(0,...n.label.split('\n').map(measure));
+      const naturalNodeWidth=diamond
+        ?Math.ceil((longestLineWidth+textFont)/.48)
+        :Math.max(64,Math.ceil(longestLineWidth)+horizontalPadding);
+      const nodeWidth=horizontalFlow?nw:Math.min(availableNodeWidth,naturalNodeWidth);
+      const linesOut=diamond
+        ?wrapLine(n.label,Math.max(28,Math.round(nodeWidth*.48)-textFont))
+        :wrapLine(n.label,Math.max(32,nodeWidth-horizontalPadding));
       // A w×t text box fits inside a diamond only if w/nodeWidth + t/height <= 1.
       const height=diamond
         ?Math.max(Math.round(textFont*7.5),Math.ceil((linesOut.length*lineHeight+textFont)/(1-(Math.max(0,...linesOut.map(measure))+textFont)/nodeWidth)))
