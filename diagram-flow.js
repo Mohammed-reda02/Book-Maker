@@ -99,9 +99,8 @@ function renderTree(p,rootId,out,{W,fs,pad,lh}){
   const tail=all.reduce((best,c)=>height(c)>2&&(!best||height(c)>height(best))?c:best,null),kids=all.filter(c=>c!==tail);
   const colW=(w-gap*(kids.length-1))/kids.length,half=(w-gutter)/2;let spine=y,bottom=y;
   if(kids.length>2&&colW>=fs*9){const bus=y+gap,top=bus+gap;kids.forEach((c,i)=>{const px=x+i*(colW+gap);line('M '+cx+' '+y+' V '+bus+' H '+(px+colW/2)+' V '+top);bottom=Math.max(bottom,place(c,px,top,colW,false,false))});spine=bus}
-  else if(half>=fs*9){for(let i=0;i<kids.length;i+=2){const top=bottom+gap*1.6,mid=top+fs*1.3;let next=top;
+  else {for(let i=0;i<kids.length;i+=2){const top=bottom+gap*1.6,mid=top+fs*1.3;let next=top;
      kids.slice(i,i+2).forEach((c,j)=>{const px=x+j*(half+gutter);line('M '+cx+' '+mid+' H '+(j?px:px+half));next=Math.max(next,place(c,px,top,half,j===1,false))});spine=mid;bottom=next}}
-  else return list(id,x,y,w,right);
   if(tail){const top=bottom+gap*1.6;line('M '+cx+' '+y+' V '+top);return place(tail,x,top,w,right,true)}
   line('M '+cx+' '+y+' V '+spine,false);return bottom};
  const full=W-pad*2,rw=Math.min(full,fs*24),rh=box(rootId,(W-rw)/2,pad,rw),bottom=below(rootId,pad,pad+rh,full,false,true);
