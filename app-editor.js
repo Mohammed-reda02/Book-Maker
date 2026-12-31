@@ -244,10 +244,19 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
           const measureRoot=root.cloneNode(true);
           measureRoot.setAttribute('width',String(vw));measureRoot.setAttribute('height',String(vh));
           measureHost.append(measureRoot);document.body.append(measureHost);
+          // getBoundingClientRect includes the complete transform chain. Convert the
+          // painted client-space bounds back to the SVG viewBox coordinate system.
+          const hostRect=measureRoot.getBoundingClientRect();
+          const scaleX=vw/(hostRect.width||vw),scaleY=vh/(hostRect.height||vh);
           childBounds=[...measureRoot.children].map(child=>{
             try{
-              const b=child.getBBox();
-              return {x:b.x,y:b.y,w:b.width,h:b.height};
+              const r=child.getBoundingClientRect();
+              return {
+                x:vx+(r.left-hostRect.left)*scaleX,
+                y:vy+(r.top-hostRect.top)*scaleY,
+                w:r.width*scaleX,
+                h:r.height*scaleY
+              };
             }catch(_){return null}
           });
         }catch(_){childBounds=[]}
@@ -272,9 +281,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
               src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(serialized),
               style:'aspect-ratio:'+p.w+'/'+p.h}));
         });
-        return h('div',{className:'illustration illustration-panels',
-          style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),360px));justify-content:center;align-items:start;gap:16px;width:100%;max-width:100%;'},
-          items);
+        const row=h('div',{className:'illustration illustration-panels'},items);
+        fitPanelRow(row,panels.map(p=>p.w/p.h));
+        return row;
       }
     }catch(_){}
     // No panel structure found: keep the original SVG as one illustration.
@@ -900,6 +909,33 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
 }
 /* Keep each illustration's own maximum width. The row layout then fits as many
    drawings as their individual dimensions allow, instead of imposing a fixed count. */
+/* Fit all SVG panels to one shared row height without forcing overflow on narrow
+   tablets. The computed height is capped, but never raised above the width-fit value. */
+function fitPanelRow(row,aspects){
+  if(!row||!Array.isArray(aspects)||!aspects.length)return;
+  const ratios=aspects.map(Number);
+  if(ratios.some(r=>!Number.isFinite(r)||r<=0))return;
+  const GAP=16,MAX_H=460;
+  let observer=null,lastWidth=-1;
+  const fit=()=>{
+    if(!row.isConnected){observer?.disconnect();return}
+    const width=row.clientWidth;
+    if(!width)return;
+    const sum=ratios.reduce((a,b)=>a+b,0);
+    const height=Math.max(1,Math.min(MAX_H,(width-GAP*(ratios.length-1))/sum));
+    row.style.setProperty('--row-h',height+'px');
+    lastWidth=width;
+  };
+  fit();
+  if(typeof ResizeObserver==='undefined')return;
+  observer=new ResizeObserver(()=>{
+    if(!row.isConnected){observer.disconnect();return}
+    const width=row.clientWidth;
+    if(Math.abs(width-lastWidth)<2)return;
+    fit();
+  });
+  observer.observe(row);
+}
 function illustrationWidth(width,height){
   const ratio=Number(width)/Number(height);
   // Portrait panels need room too: do not squeeze tall drawings into a narrow cap.
