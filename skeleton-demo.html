@@ -17,4 +17,5 @@ const wait=mode==='fast'?200:mode==='slow'?1800:800;await new Promise(r=>setTime
 if(mode==='error'){card.dataset.state='ready';card.setAttribute('aria-busy','false');status.textContent='Could not load content. Please try again.';return}
 if(shown){await new Promise(r=>setTimeout(r,Math.max(0,450-(wait-300))))}
 if(id!==runId)return;card.dataset.state='ready';card.setAttribute('aria-busy','false');status.textContent='Content loaded successfully.'}
-</script></body></html>
+</script><script defer src="/productos-badge.js"></script>
+</body></html>
