@@ -53,8 +53,17 @@ const denseNodes=denseSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
 const denseRects=new Map(denseNodes.map(g=>[g.attrs['data-node-id'],g.kids.find(x=>x.tag==='rect')]));
 const firstRowY=Number(denseRects.get('A').attrs.y);
 const firstRowCount=['A','B','C','D','E','F'].filter(id=>Number(denseRects.get(id).attrs.y)===firstRowY).length;
-assert.ok(firstRowCount>=3,'a phone-width rank fits as many short boxes as their actual widths allow, not a fixed limit of two');
+assert.ok(firstRowCount>=3,'phone ranks with at least three siblings reserve at least three columns');
 assert.ok(firstRowCount<6,'the next box wraps only when the current row has no room for it');
+document.documentElement.clientWidth=768;
+const tabletDenseSvg=draw(denseRank,720,16,false).kids[0];
+const tabletDenseNodes=tabletDenseSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
+const tabletDenseRects=new Map(tabletDenseNodes.map(g=>[g.attrs['data-node-id'],g.kids.find(x=>x.tag==='rect')]));
+const tabletFirstY=Number(tabletDenseRects.get('A').attrs.y);
+const tabletFirstRowCount=['A','B','C','D','E','F'].filter(id=>Number(tabletDenseRects.get(id).attrs.y)===tabletFirstY).length;
+assert.ok(tabletFirstRowCount>=4,'tablet and laptop ranks with at least four siblings reserve at least four columns');
+document.documentElement.clientWidth=400;
+
 const loneRank=draw('flowchart TD\nR["Single node stays on one line"]',360,16,false).kids[0];
 const loneGroup=loneRank.kids.find(x=>x.attrs?.class==='diagram-node');
 const loneText=loneGroup.kids.find(x=>x.tag==='text');

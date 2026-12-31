@@ -614,16 +614,21 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   for(const n of list){
     const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):Math.round(textFont*1.38);
     if(!mind){
-      // Size each node from its full one-line label. The rank packer below then
-      // places the maximum number of complete boxes that fit in each visual row.
-      // Only a label wider than the entire viewport needs to wrap inside its box.
+      // Vertical flowcharts reserve at least three columns on phones and four
+      // on tablets/laptops whenever the rank has enough siblings. Short labels
+      // can still create more columns because their natural widths remain smaller.
       const availableNodeWidth=Math.max(64,layoutWidth-pad*2);
       const horizontalPadding=Math.round(textFont*2.2);
       const longestLineWidth=Math.max(0,...n.label.split('\n').map(measure));
       const naturalNodeWidth=diamond
         ?Math.ceil((longestLineWidth+textFont)/.48)
         :Math.max(64,Math.ceil(longestLineWidth)+horizontalPadding);
-      const nodeWidth=horizontalFlow?nw:Math.min(availableNodeWidth,naturalNodeWidth);
+      const rankCount=order.get(rank.get(n.id)||0).length;
+      const minColumns=screenWidth<=600?3:4;
+      const minColumnWidth=Math.floor((availableNodeWidth-gx*(minColumns-1))/minColumns);
+      const columnAwareWidth=!horizontalFlow&&rankCount>=minColumns
+        ?Math.max(64,minColumnWidth):availableNodeWidth;
+      const nodeWidth=horizontalFlow?nw:Math.min(columnAwareWidth,naturalNodeWidth);
       const linesOut=diamond
         ?wrapLine(n.label,Math.max(28,Math.round(nodeWidth*.48)-textFont))
         :wrapLine(n.label,Math.max(32,nodeWidth-horizontalPadding));
