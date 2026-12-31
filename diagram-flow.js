@@ -33,6 +33,20 @@ function renderFlowchart(source,opt={}){
   for(const ids of rows){const rw=ids.reduce((s,id)=>s+boxes.get(id).w,0)+gx*(ids.length-1),rh=Math.max(...ids.map(id=>boxes.get(id).h));let x=Math.max(pad,(W-rw)/2);for(const id of ids){const b=boxes.get(id);pos.set(id,{x,y:y+(rh-b.h)/2,w:b.w,h:b.h});x+=b.w+gx}y+=rh+fs*.85}y+=gy-fs*.85}
  const H=Math.max(90,y-gy+pad),ns='http://www.w3.org/2000/svg',el=(tag,a={})=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(a))n.setAttribute(k,String(v));return n};
  const root=el('svg',{xmlns:ns,width:W,height:H,viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Flowchart',class:'diagram-svg flowchart-svg',preserveAspectRatio:'xMidYMin meet'}),defs=el('defs'),marker=el('marker',{id:'bm-flow-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'});marker.append(el('path',{d:'M0 0 L10 5 L0 10 Z',fill:'#94a3b8'}));defs.append(marker);root.append(defs);
+ const route=(sx,sy,tx,ty,from,to)=>{
+  const obs=[...pos.entries()].filter(([id])=>id!==from&&id!==to).map(([id,q])=>({l:q.x-7,r:q.x+q.w+7,t:q.y-7,b:q.y+q.h+7}));
+  const xs=[sx,tx],ys=[sy,ty];for(const o of obs){xs.push(o.l,o.r);ys.push(o.t,o.b)}
+  const uniq=a=>[...new Set(a.map(v=>Math.round(v*100)/100))].sort((a,b)=>a-b),X=uniq(xs),Y=uniq(ys);
+  const ix=X.indexOf(Math.round(sx*100)/100),iy=Y.indexOf(Math.round(sy*100)/100),gx=X.indexOf(Math.round(tx*100)/100),gy=Y.indexOf(Math.round(ty*100)/100);
+  const key=(x,y)=>x+','+y,queue=[[ix,iy]],prev=new Map([[key(ix,iy),null]]);
+  const blocked=(x,y)=>obs.some(o=>x>o.l&&x<o.r&&y>o.t&&y<o.b);
+  const clear=(x1,y1,x2,y2)=>Math.abs(y1-y2)<.01?!obs.some(o=>y1>o.t&&y1<o.b&&Math.max(Math.min(x1,x2),o.l)<Math.min(Math.max(x1,x2),o.r)):!obs.some(o=>x1>o.l&&x1<o.r&&Math.max(Math.min(y1,y2),o.t)<Math.min(Math.max(y1,y2),o.b));
+  let found=false;
+  for(let i=0;i<queue.length&&!found;i++){const [x,y]=queue[i];if(x===gx&&y===gy){found=true;break}for(const [nx,ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){if(nx<0||ny<0||nx>=X.length||ny>=Y.length)continue;const k=key(nx,ny);if(prev.has(k)||blocked(X[nx],Y[ny])||!clear(X[x],Y[y],X[nx],Y[ny]))continue;prev.set(k,key(x,y));queue.push([nx,ny])}}
+  if(!found)return null;const pts=[];let k=key(gx,gy);while(k){const [x,y]=k.split(',').map(Number);pts.push([X[x],Y[y]]);k=prev.get(k)}pts.reverse();
+  const compact=[];for(const q of pts){if(compact.length>1){const a=compact[compact.length-2],b=compact[compact.length-1];if((a[0]===b[0]&&b[0]===q[0])||(a[1]===b[1]&&b[1]===q[1])){compact[compact.length-1]=q;continue}}compact.push(q)}
+  return 'M '+compact.map(q=>q[0]+' '+q[1]).join(' L ');
+ };
  for(const e of edges){const a=pos.get(e.a),b=pos.get(e.b);if(!a||!b)continue;const sx=a.x+a.w/2,sy=a.y+a.h,tx=b.x+b.w/2,ty=b.y,mid=sy+Math.max(10,(ty-sy)/2);root.append(el('path',{d:'M '+sx+' '+sy+' V '+mid+' H '+tx+' V '+ty,fill:'none',stroke:'#94a3b8','stroke-width':1.4,'marker-end':'url(#bm-flow-arrow)','stroke-linecap':'round','stroke-linejoin':'round',class:'diagram-edge'}));if(e.label){const t=el('text',{x:tx,y:mid-5,'text-anchor':'middle','font-size':Math.max(7,fs*.82),fill:'#64748b',direction:dir(e.label),'unicode-bidi':'plaintext'});t.textContent=e.label;root.append(t)}}
  for(const id of topo){const n=nodes.get(id),b=boxes.get(id),q=pos.get(id),st=p.styles.get(id)||{};let shape;if(n.shape==='diamond')shape=el('polygon',{points:(q.x+q.w/2)+','+q.y+' '+(q.x+q.w)+','+(q.y+q.h/2)+' '+(q.x+q.w/2)+','+(q.y+q.h)+' '+q.x+','+(q.y+q.h/2)});else shape=el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:n.shape==='round'?q.h/2:Math.max(3,fs*.2)});shape.setAttribute('fill',st.fill||'#f1f5f9');shape.setAttribute('stroke',st.stroke||'#64748b');shape.setAttribute('stroke-width','1.5');root.append(shape);const base=q.y+q.h/2-(b.lines.length-1)*lh/2+fs*.34;b.lines.forEach((line,i)=>{const t=el('text',{x:q.x+q.w/2,y:base+i*lh,'text-anchor':'middle','font-size':fs,fill:st.color||'#1f2937',direction:dir(line),'unicode-bidi':'plaintext'});t.textContent=line;root.append(t)})}
  return{svg:root.outerHTML,width:W,height:H}
