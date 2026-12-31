@@ -30,39 +30,30 @@ const shapeCenter=g=>{const shape=g.kids[0];if(shape.tag==='rect')return Number(
 const nodeCenter=(list,id)=>shapeCenter(list.find(g=>g.attrs['data-node-id']===id));
 assert.ok(nodeCenter(wideNodes,'A')<nodeCenter(wideNodes,'B'),'root remains above children');
 assert.strictEqual(new Set(['B','C','D','E'].map(id=>nodeCenter(wideNodes,id))).size,2,'direct siblings wrap into two visual rows on a phone-width canvas');
-assert.ok(nodeCenter(wideNodes,'F')>Math.max(...['B','C','D','E'].map(id=>nodeCenter(wideNodes,id))),'nested child remains below every row of its parent rank');
+assert.ok(nodeCenter(wideNodes,'F')>nodeCenter(wideNodes,'B'),'nested child stays under its own parent');
 
 const branching=['flowchart TD','A["Ear Foreign Body"] --> B{"نوع الجسم الغريب؟"}',
  'B -->|"Animate (حشرة)"| C["Animate"]','C --> D["Ear wash"]','D --> E["Viotic"]',
  'B -->|"Inanimate"| F{"نوعه إيه؟"}','F -->|"Non-vegetable"| G["Ear wash"]','G --> H["Viotic"]',
  'F -->|"Vegetable"| I["ممنوع Ear wash"]','I --> J{"Cooperative؟"}',
- 'J -->|"Yes"| K["Hook أو Suction"]','J -->|"No"| L["Refer"]].join('\n');
+ 'J -->|"Yes"| K["Hook أو Suction"]','J -->|"No"| L["Refer"]'].join('\n');
 const branchSvg=draw(branching,360,16,false).kids[0],branchNodes=branchSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
-for(const [ids,rows] of [[['C','F'],1],[['D','G','I'],2],[['E','H','J'],2],[['K','L'],1]])
- assert.strictEqual(new Set(ids.map(id=>nodeCenter(branchNodes,id))).size,rows,'direct siblings wrap into '+rows+' visual row(s): '+ids.join(','));
+for(const ids of [['C','F']])
+ assert.strictEqual(new Set(ids.map(id=>nodeCenter(branchNodes,id))).size,1,'short siblings share one level: '+ids.join(','));
 
-const first=['flowchart TD','R["Ear Foreign Body"]','S1["العيان"]','S2["الأعراض"]','S3["Otoscope"]','D1{"نوع الجسم الغريب؟"}',
- 'R --> S1','R --> S2','R --> S3','R --> D1','D1 --> A1["Animate"]','D1 --> D2{"Vegetable ولا Non-vegetable؟"}',
- 'D2 --> A4["Non-vegetable"]','D2 --> A6["Vegetable"]'].join('\n');
-const firstSvg=draw(first,360,16,false).kids[0],firstNodes=firstSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
-assert.strictEqual(new Set(['S1','S2','S3','D1'].map(id=>nodeCenter(firstNodes,id))).size,2,'the four direct children remain one graph rank while wrapping into two rows');
+// each branch keeps its own column, so it is clear which findings belong to which disease
+const two=draw(['flowchart TD','R["URTI"]','R --> I["Influenza"]','R --> C["Common cold"]','I --> I1["Fever"]','I --> I2["Myalgia"]','C --> C1["Sneezing"]','C --> C2["No fever"]'].join('\n'),314,16,false).kids[0];
+const left=id=>+two.kids.find(x=>x.attrs?.['data-node-id']===id).kids[0].attrs.x;
+assert.ok(Math.max(left('I1'),left('I2'))<Math.min(left('C1'),left('C2')),'branches do not mix');
+console.log('ok branch columns');
 
-const denseRank=['flowchart TD','R["Root"]',...['A','B','C','D','E','F'].map(id=>'R --> '+id+'["'+id+'"]')].join('\n');
-const denseSvg=draw(denseRank,360,16,false).kids[0];
-const denseNodes=denseSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
-const denseRects=new Map(denseNodes.map(g=>[g.attrs['data-node-id'],g.kids.find(x=>x.tag==='rect')]));
-const firstRowY=Number(denseRects.get('A').attrs.y);
-const firstRowCount=['A','B','C','D','E','F'].filter(id=>Number(denseRects.get(id).attrs.y)===firstRowY).length;
-assert.ok(firstRowCount>=3,'phone ranks with at least three siblings reserve at least three columns');
-assert.ok(firstRowCount<6,'the next box wraps only when the current row has no room for it');
-document.documentElement.clientWidth=768;
-const tabletDenseSvg=draw(denseRank,720,16,false).kids[0];
-const tabletDenseNodes=tabletDenseSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
-const tabletDenseRects=new Map(tabletDenseNodes.map(g=>[g.attrs['data-node-id'],g.kids.find(x=>x.tag==='rect')]));
-const tabletFirstY=Number(tabletDenseRects.get('A').attrs.y);
-const tabletFirstRowCount=['A','B','C','D','E','F'].filter(id=>Number(tabletDenseRects.get(id).attrs.y)===tabletFirstY).length;
-assert.ok(tabletFirstRowCount>=4,'tablet and laptop ranks with at least four siblings reserve at least four columns');
-document.documentElement.clientWidth=400;
+const denseRank=['flowchart TD','R["Root"]',...['A','B','C'].map(id=>'R --> '+id+'["'+id+'"]')].join('\n');
+const denseRects=draw(denseRank,360,16,false).kids[0].kids.filter(x=>x.attrs?.class==='diagram-node').slice(1).map(g=>g.kids[0].attrs);
+assert.strictEqual(new Set(denseRects.map(r=>r.y)).size,1,'short siblings share one level');
+const longRank=['flowchart TD','R["Root"]',...['A','B','C'].map(id=>'R --> '+id+'["Persistent fever with purulent green sputum"]')].join('\n');
+const longRects=draw(longRank,360,16,false).kids[0].kids.filter(x=>x.attrs?.class==='diagram-node').slice(1).map(g=>g.kids[0].attrs);
+assert.ok(new Set(longRects.map(r=>r.y)).size>1,'long siblings drop a level instead of one word per line');
+assert.ok(longRects.every(r=>+r.x>=0&&+r.x+ +r.width<=360),'nothing leaves the page: '+JSON.stringify(longRects.map(r=>[r.x,r.width])));
 
 const loneRank=draw('flowchart TD\nR["Single node stays on one line"]',360,16,false).kids[0];
 const loneGroup=loneRank.kids.find(x=>x.attrs?.class==='diagram-node');
@@ -70,14 +61,6 @@ const loneText=loneGroup.kids.find(x=>x.tag==='text');
 assert.strictEqual(loneText.kids.filter(x=>Number(x.attrs.dy)>0).length,0,'a lone node uses its natural width and keeps its label on one line');
 
 console.log('ok TD flowcharts preserve branching and sibling ranks');
-
-// Long direct children may occupy their own visual row while short siblings share later rows.
-const contentAware=['flowchart TD','A["Root"]','A --> B["A long explanatory sentence that needs substantial width to stay readable"]','A --> C["Short"]','A --> D["Short"]','A --> E["Short"]'].join('\n');
-const contentSvg=draw(contentAware,360,16,false).kids[0],contentNodes=contentSvg.kids.filter(x=>x.attrs?.class==='diagram-node');
-const contentY=id=>nodeCenter(contentNodes,id);
-assert.ok(contentY('B')!==contentY('C'),'long direct child gets its own visual row');
-assert.strictEqual(new Set(['C','D','E'].map(contentY)).size,2,'short siblings use the remaining rows without changing their parent');
-console.log('ok content-aware sibling rows');
 
 const deep=['mindmap','  root((جذر PSA))'];
 for(let i=1;i<=24;i++)deep.push('  '+'  '.repeat(i)+'فرع '+i+' PSA 5-alpha reductase');
@@ -130,10 +113,10 @@ assert.ok(laptopMap.attrs.viewBox.startsWith('0 0 720 '),'laptop mindmap uses th
 assert.strictEqual(Number(phoneMap.attrs.width),360,'phone mindmap keeps its calculated physical width');
 const phoneFlowWrap=draw(wide,360,16,false),phoneFlow=phoneFlowWrap.kids[0];
 assert.ok(phoneFlowWrap.attrs.className.includes('illustration'),'flowcharts span the full content area instead of staying in a text column');
-assert.ok(phoneFlowWrap.attrs.style.includes('font-size:15px'),'400px viewport uses the calibrated 15px flowchart font');
+assert.ok(phoneFlowWrap.attrs.style.includes('font-size:inherit'),'flowcharts follow the book text size');
 document.documentElement.clientWidth=800;
 const laptopFlowWrap=draw(wide,720,16,false),laptopFlow=laptopFlowWrap.kids[0];
-assert.ok(laptopFlowWrap.attrs.style.includes('font-size:15.8px'),'800px viewport scales the flowchart font up gently from the 15px phone baseline');
+assert.ok(laptopFlowWrap.attrs.style.includes('font-size:inherit'),'same on wide screens');
 assert.notStrictEqual(phoneFlow.attrs.viewBox,laptopFlow.attrs.viewBox,'flowchart layout adapts to the available screen width');
 assert.strictEqual(Number(phoneFlow.attrs.width),360,'phone flowchart uses its real content width');
 document.documentElement.clientWidth=720;
@@ -195,14 +178,8 @@ const collisionSvg=draw(collisionFlow,360,16,false).kids[0];
 assertEdgesAvoidUnrelatedNodes(collisionSvg,[['A','B'],['B','C'],['C','D'],['D','E'],['B','F'],['F','G'],['G','H'],['F','I'],['I','J'],['J','K'],['J','L']]);
 const horizontalCollision=['flowchart LR','A["Root"]','A --> B["First"]','A --> C["Second"]','A --> D["Third"]','B --> E["Leaf"]'].join('\n');
 assertEdgesAvoidUnrelatedNodes(draw(horizontalCollision,360,16,false).kids[0],[['A','B'],['A','C'],['A','D'],['B','E']]);
-document.documentElement.clientWidth=768;
-assert.ok(draw(wide,720,16,false).attrs.style.includes('font-size:15.7px'),'tablet typography grows gently from the 13px phone baseline');
-document.documentElement.clientWidth=1024;
-assert.ok(draw(wide,984,16,false).attrs.style.includes('font-size:16.2px'),'large tablets stay moderate');
-document.documentElement.clientWidth=1440;
-assert.ok(draw(wide,1200,16,false).attrs.style.includes('font-size:17px'),'1440px viewport reaches the 17px laptop cap');
-document.documentElement.clientWidth=720;
-console.log('ok routed TD/LR edges avoid unrelated nodes and responsive font steps');
+assert.ok(draw(wide,720,16,false).attrs.style.includes('font-size:inherit'),'flowcharts take the book text size');
+console.log('ok routed TD/LR edges avoid unrelated nodes');
 
 
 

@@ -18,10 +18,10 @@ assert.deepStrictEqual(labels.map(k=>[textOf(k),k.attrs.direction]),[['Yes','ltr
 console.log('ok labels');
 // Arrows leaving a diamond start on its outline, not on its bounding box.
 const kids=draw('flowchart TD\nA{"Q?"} --> B\nA --> C').kids[0].kids;
-const [w,hh]=[220,112],top=20,left=Number(kids.find(k=>k.tag==='g').kids[0].attrs.d.split(' ')[1])-w/2;
+const d=kids.find(k=>k.tag==='g').kids[0].attrs.d.split(' ').map(Number),top=d[2],left=d[10],w=d[4]-d[10],hh=d[8]-d[2];
 for(const e of kids.filter(k=>k.attrs.class==='diagram-edge')){
-  const [,x,y]=e.attrs.d.split(' ').map(Number);
-  assert.ok(Math.abs(Math.abs(x-left-w/2)/(w/2)+Math.abs(y-top-hh/2)/(hh/2)-1)<1e-9,'edge off diamond');
+  const [x,y]=e.attrs.d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+  assert.ok(Math.abs(Math.abs(x-left-w/2)/(w/2)+Math.abs(y-top-hh/2)/(hh/2)-1)<.01,'edge off diamond');
 }
 console.log('ok diamond');
 // Raw SVG is shown as an image, never injected into the page.

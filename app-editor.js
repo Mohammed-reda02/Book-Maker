@@ -307,17 +307,13 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   const layoutWidth=Math.max(160,Math.min(1200,initialWidth||screenWidth));
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
-  // Keep 15px at a 400px phone viewport, then scale gently for tablets and laptops.
-  const flowchartFontPx=Math.round((
-    screenWidth<=400?15:
-    screenWidth<=900?15+(screenWidth-400)/500:
-    screenWidth<=1440?16+(screenWidth-900)/540:17
-  )*10)/10;
-  const fontPx=inheritedFont;
-  const textFont=mind?fontPx:flowchartFontPx;
+  const fontPx=Math.max(8,Math.min(40,Number(fontSize)||inheritedFont)); // the size measured where the drawing sits wins
+  // Every diagram is drawn 1:1 at the width it is shown in, with the same text size as the book around it.
+  const scaledFlow=!mind&&!horizontalFlow;
+  const textFont=fontPx;
   const makeMindWrap=(root,mode)=>{
     // Treat Mermaid diagrams like other illustrations so multi-column book layouts give them the full content width.
-    const wrap=h('div',{className:'diagram-wrap illustration '+mode,style:'font-size:'+textFont+'px'},root);
+    const wrap=h('div',{className:'diagram-wrap illustration '+mode,style:'font-size:inherit'},root);
     if(!observe||typeof ResizeObserver==='undefined')return wrap;
     let lastWidth=0,lastFont=0,ro=null,mo=null,busy=false;
     const refresh=()=>{
@@ -607,29 +603,95 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     }
     return makeMindWrap(root,'mindmap-tree');
   }
-  const pad=mind?12:Math.max(16,Math.round(textFont*.9)),
+  const pad=mind?12:scaledFlow?10:Math.max(16,Math.round(textFont*.9)),
     nw=mind?estimatedNodeWidth:(horizontalFlow?Math.max(180,Math.min(320,Math.round(layoutWidth*.62))):Math.max(96,Math.min(320,layoutWidth-pad*2))),
-    gx=mind?12:Math.max(18,Math.round(textFont*1.5)),
+    gx=mind?12:scaledFlow?18:Math.max(18,Math.round(textFont*1.5)),
     gy=edges.some(e=>e[2])?Math.max(60,Math.round(textFont*4.2)):(mind?32:Math.max(40,Math.round(textFont*3))),
     prepared=new Map();
-  for(const n of list){
+  // Siblings share one row while every label still reads well: no broken word, and at least three words
+  // (or all of them, if fewer) on its first line. A box that would break that starts the next row.
+  const words=text=>text.split(/\s+/).filter(x=>/[\p{L}\p{N}]/u.test(x)).length;
+  const fitBox=(id,share)=>{
+    const n=nodes.get(id),diamond=n.shape==='diamond',lineHeight=Math.round(textFont*1.38);
+    // a long question in a narrow column becomes a hexagon: a diamond would have to be several times taller
+    const hex=diamond&&wrapLine(n.label,share*.55).length>2;
+    const inner=hex?share-36:diamond?share*.55:share-16,lines=wrapLine(n.label,inner),textWidth=Math.ceil(Math.max(0,...lines.map(measure)));
+    const arrowWidth=isTree?0:Math.ceil( // tree layout wraps its arrow words instead
+      Math.max(0,...edges.filter(e=>e[1]===id).map(e=>measure(e[2]))));
+    const ok=textWidth<=inner&&arrowWidth<=share+gx-4&&words(lines[0])>=Math.min(3,words(n.label.split('\n')[0]));
+    const w=hex?share:Math.min(share,Math.max(arrowWidth,diamond?Math.max(110,Math.ceil(textWidth/.55)+8):Math.max(56,textWidth+16)));
+    const height=diamond&&!hex
+      ?Math.max(56,Math.ceil(lines.length*lineHeight/(1-Math.min(.7,textWidth/w)))+8)
+      :lines.length*lineHeight+18;
+    return {ok,lines,w,height,hex};
+  };
+  const flowRows=new Map(),pos=new Map(),treeRoutes=new Map();
+  // A tree (one parent per box) keeps every branch in its own column, so no connector ever crosses another.
+  const isTree=scaledFlow&&topo.length===list.length&&list.every(n=>incoming.get(n.id).length<2);
+  let treeHeight=0;
+  if(isTree){
+    const lineHeight=Math.round(textFont*1.38),indent=14,gap=12;
+    const arrow=id=>edges.find(e=>e[1]===id&&e[2])?.[2]||'';
+    const arrowLines=(id,w)=>arrow(id)?wrapLine(arrow(id),w-4):[];
+    // children side by side (share each) while every label still reads well; the rest drop to the next row
+    const pack=(kids,room)=>{
+      const rows=[];let row=[];
+      const share=count=>(room-gap*(count-1))/count;
+      const good=(id,w)=>fitBox(id,w).ok&&(!outgoing.get(id).length||w>=Math.min(130,room));
+      for(const id of kids){
+        const next=[...row,id];
+        if(row.length&&!next.every(k=>good(k,share(next.length)))){rows.push(row);row=[id]}else row=next;
+      }
+      rows.push(row);
+      return rows.map(ids=>({ids,w:share(ids.length)}));
+    };
+    // places one box and its whole branch inside [x, x+room]; returns where the branch ends
+    const place=(id,x,y,room,tall=0)=>{
+      const box=fitBox(id,room);box.height=Math.max(box.height,tall);
+      const cx=x+room/2,bottom=y+box.height;
+      prepared.set(id,box);pos.set(id,{x:cx-box.w/2,y,w:box.w,h:box.height});
+      const kids=outgoing.get(id);if(!kids.length)return bottom;
+      let rows=pack(kids,room);
+      // more than one row: a spine runs down the left margin, clear of every box
+      const spine=rows.length>1?x+4:null;
+      if(spine!==null)rows=pack(kids,room-indent);
+      let cursor=bottom;
+      for(const {ids,w} of rows){
+        const labelRows=Math.max(0,...ids.map(id=>arrowLines(id,w).length));
+        const busY=cursor+10,top=busY+14+labelRows*lineHeight;
+        let end=top,left=x+(spine===null?0:indent);
+        const tall=Math.max(...ids.map(child=>fitBox(child,w).height)); // one level, one height
+        for(const child of ids){
+          const childX=left+w/2;
+          end=Math.max(end,place(child,left,top,w,tall));
+          const path=spine===null
+            ?[[cx,bottom],[cx,busY],[childX,busY],[childX,top]]
+            :[[cx,bottom],[cx,bottom+5],[spine,bottom+5],[spine,busY],[childX,busY],[childX,top]];
+          treeRoutes.set(id+'\u0000'+child,{d:'M '+path.map(p=>p.join(' ')).join(' L '),x:childX,y:top-8,lines:arrowLines(child,w),lineHeight});
+          left+=w+gap;
+        }
+        cursor=end;
+      }
+      return cursor;
+    };
+    let y=pad;
+    for(const n of list)if(!incoming.get(n.id).length)y=place(n.id,pad,y,layoutWidth-pad*2)+gx;
+    treeHeight=y-gx+pad;
+  }
+  if(scaledFlow&&!isTree)for(const r of rankKeys){
+    const share=count=>(layoutWidth-pad*2-gx*(count-1))/count,rows=[];
+    let row=[];
+    for(const id of order.get(r)){
+      const next=[...row,id];
+      if(row.length&&!next.every(i=>fitBox(i,share(next.length)).ok)){rows.push(row);row=[id]}else row=next;
+    }
+    rows.push(row);flowRows.set(r,rows);
+    for(const ids of rows)for(const id of ids)prepared.set(id,fitBox(id,share(ids.length)));
+  }
+  for(const n of scaledFlow?[]:list){
     const diamond=n.shape==='diamond',lineHeight=mind?Math.round(fontPx*1.42):Math.round(textFont*1.38);
     if(!mind){
-      // Vertical flowcharts reserve at least three columns on phones and four
-      // on tablets/laptops whenever the rank has enough siblings. Short labels
-      // can still create more columns because their natural widths remain smaller.
-      const availableNodeWidth=Math.max(64,layoutWidth-pad*2);
-      const horizontalPadding=Math.round(textFont*2.2);
-      const longestLineWidth=Math.max(0,...n.label.split('\n').map(measure));
-      const naturalNodeWidth=diamond
-        ?Math.ceil((longestLineWidth+textFont)/.48)
-        :Math.max(64,Math.ceil(longestLineWidth)+horizontalPadding);
-      const rankCount=order.get(rank.get(n.id)||0).length;
-      const minColumns=screenWidth<=600?3:4;
-      const minColumnWidth=Math.floor((availableNodeWidth-gx*(minColumns-1))/minColumns);
-      const columnAwareWidth=!horizontalFlow&&rankCount>=minColumns
-        ?Math.max(64,minColumnWidth):availableNodeWidth;
-      const nodeWidth=horizontalFlow?nw:Math.min(columnAwareWidth,naturalNodeWidth);
+      const horizontalPadding=Math.round(textFont*2.2),nodeWidth=nw;
       const linesOut=diamond
         ?wrapLine(n.label,Math.max(28,Math.round(nodeWidth*.48)-textFont))
         :wrapLine(n.label,Math.max(32,nodeWidth-horizontalPadding));
@@ -649,9 +711,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     prepared.set(n.id,{lines:linesOut,height,w});
   }
   const rankStackHeight=r=>order.get(r).reduce((sum,id)=>sum+prepared.get(id).height,0)+Math.max(0,order.get(r).length-1)*gx;
-  const pos=new Map();
   let width,height;
-  if(horizontalFlow){
+  if(isTree){width=layoutWidth;height=treeHeight}
+  else if(horizontalFlow){
     const rankHeights=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).height)));
     const columnWidths=rankKeys.map(r=>Math.max(...order.get(r).map(id=>prepared.get(id).w)));
     const columnX=new Map();let cursorX=pad;
@@ -668,23 +730,11 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       }
     }
   }else{
-    // Pack each graph rank into as many horizontal rows as its real viewport width allows.
-    // Rows are visual only: every node keeps its original graph rank and parent/child edges.
-    const rankRows=new Map();
-    const rankHeights=rankKeys.map(r=>{
-      const rows=[];let row=[],used=0,available=layoutWidth-pad*2;
-      for(const id of order.get(r)){
-        const nodeWidth=prepared.get(id).w,extra=row.length?gx:0;
-        if(row.length&&used+extra+nodeWidth>available){rows.push(row);row=[];used=0}
-        row.push(id);used+=(row.length>1?gx:0)+nodeWidth;
-      }
-      if(row.length)rows.push(row);
-      rankRows.set(r,rows);
-      return rows.reduce((sum,ids,i)=>sum+Math.max(...ids.map(id=>prepared.get(id).height))+(i?gx:0),0);
-    });
+    const rankRows=flowRows;
+    const rankHeights=rankKeys.map(r=>rankRows.get(r).reduce((sum,ids,i)=>sum+Math.max(...ids.map(id=>prepared.get(id).height))+(i?gx:0),0));
     const rankY=new Map();let cursorY=pad;
     rankKeys.forEach((r,i)=>{rankY.set(r,cursorY);cursorY+=rankHeights[i]+gy});
-    width=layoutWidth;height=Math.max(180,cursorY-gy+pad);
+    width=layoutWidth;height=cursorY-gy+pad;
     for(const r of rankKeys){
       let y=rankY.get(r);
       for(const ids of rankRows.get(r)){
@@ -702,6 +752,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   }
 
   const root=svg('svg',{width,height,viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Mermaid flowchart',class:'diagram-svg'+(mind?' mindmap-svg mindmap-compact':''),preserveAspectRatio:'xMidYMin meet'});
+  if(scaledFlow)root.setAttribute('style','max-height:none');
   const defs=svg('defs'),marker=svg('marker',{id:'diagram-arrow',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'});
   marker.append(svg('path',{d:'M 0 0 L 10 5 L 0 10 z',class:'diagram-arrowhead'}));defs.append(marker);root.append(defs);
 
@@ -775,16 +826,19 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
       const arrow=svg('path',{d:'M 0 0 L 10 5 L 0 10 z'});arrow.style.setProperty('fill',edgeStyle.stroke);
       customMarker.append(arrow);defs.append(customMarker);markerEnd='url(#'+markerId+')';
     }
-    const routed=routeAroundNodes({x:x1,y:y1},{x:x2,y:y2},a,b);
+    const branch=treeRoutes.get(a+'\u0000'+b);
+    const routed=branch?branch.d:routeAroundNodes({x:x1,y:y1},{x:x2,y:y2},a,b);
     const fallback=horizontalFlow?'M '+x1+' '+y1+' H '+mid+' V '+y2+' H '+x2:'M '+x1+' '+y1+' V '+mid+' H '+x2+' V '+y2;
     const path=svg('path',{d:routed||fallback,class:'diagram-edge','marker-end':markerEnd});
     if(edgeStyle?.stroke)path.style.setProperty('stroke',edgeStyle.stroke);
     root.append(path);
     if(label){
       const direction=firstStrongDirection(label);
-      const t=svg('text',{x:horizontalFlow?mid:x2,y:horizontalFlow?Math.min(y1,y2)-8:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction,'unicode-bidi':'plaintext'});
+      const labelX=branch?branch.x:horizontalFlow?mid:x2;
+      const t=svg('text',{x:labelX,y:branch?branch.y:horizontalFlow?Math.min(y1,y2)-8:y2-22,'text-anchor':'middle',class:'diagram-edge-label',direction,'unicode-bidi':'plaintext'});
       if(edgeStyle?.color)t.style.setProperty('fill',edgeStyle.color);
-      appendSvgMixedLine(t,label,horizontalFlow?mid:x2,0,direction);edgeLabels.push(t);
+      if(branch){t.setAttribute('y',branch.y-(branch.lines.length-1)*branch.lineHeight);branch.lines.forEach((line,i)=>appendSvgMixedLine(t,line,labelX,i?branch.lineHeight:0,direction))}
+      else appendSvgMixedLine(t,label,labelX,0,direction);edgeLabels.push(t);
     }
   }
   root.append(...edgeLabels); // after all paths, so no line crosses a label
@@ -793,7 +847,9 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   for(const n of list){const key=n.label.trim().toLocaleLowerCase();labelCounts.set(key,(labelCounts.get(key)||0)+1)}
   for(const n of list){
     const p=pos.get(n.id),data=prepared.get(n.id),g=svg('g',{class:'diagram-node','data-node-id':n.id,'data-duplicate-label':labelCounts.get(n.label.trim().toLocaleLowerCase())>1?'true':'false'});
-    const shape=n.shape==='diamond'
+    const shape=data.hex
+      ?svg('path',{d:'M '+(p.x+14)+' '+p.y+' L '+(p.x+p.w-14)+' '+p.y+' L '+(p.x+p.w)+' '+(p.y+p.h/2)+' L '+(p.x+p.w-14)+' '+(p.y+p.h)+' L '+(p.x+14)+' '+(p.y+p.h)+' L '+p.x+' '+(p.y+p.h/2)+' Z'})
+      :n.shape==='diamond'
       ?svg('path',{d:'M '+(p.x+p.w/2)+' '+p.y+' L '+(p.x+p.w)+' '+(p.y+p.h/2)+' L '+(p.x+p.w/2)+' '+(p.y+p.h)+' L '+p.x+' '+(p.y+p.h/2)+' Z'})
       :svg('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:n.shape==='round'?24:12});
     const nodeStyle=styleForNode(n);
