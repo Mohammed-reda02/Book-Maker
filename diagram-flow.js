@@ -31,9 +31,11 @@ function renderFlowchart(source,opt={}){
  // A tree too wide for one row per rank: columns under the root if each branch fits, otherwise an indented list.
  const root0=topo[0],isTree=topo.every(id=>incoming.get(id).length===(id===root0?0:1)),most=Math.max(...[...ranks.values()].map(v=>v.length));
  if(isTree&&most>2&&(most>4||(maxW-gx*(most-1))/most<fs*7))return renderTree(p,root0,outgoing,{W,fs,pad,lh});
- const boxes=new Map();for(const id of topo){const n=nodes.get(id),count=ranks.get(rank.get(id)).length,cap=(maxW-gx*(count-1))/count,hex=n.shape==='diamond'&&wrap(n.label,cap*.52,fs).length>3,dia=n.shape==='diamond'&&!hex,lines=wrap(n.label,dia?cap*.52:cap-fs*1.5,fs),tw=Math.max(0,...lines.map(x=>measure(x,fs))),w=dia?Math.min(cap,Math.max(94,tw*1.85+fs*2)):Math.min(cap,Math.max(64,tw+fs*1.45)),h=Math.max(fs*2.55,lines.length*lh+fs*.82);boxes.set(id,{w,h,lines,hex})}
+ const twoWay=e=>Math.abs(rank.get(e.a)-rank.get(e.b))===1&&ranks.get(rank.get(e.a)).length===1&&ranks.get(rank.get(e.b)).length===1&&edges.some(o=>o.a===e.b&&o.b===e.a);
+ const ls=Math.max(7,fs*.82),labels=new Map(edges.filter(e=>e.label).map(e=>[e,wrap(e.label,twoWay(e)?maxW/2-fs*1.6:maxW/ranks.get(rank.get(e.b)).length*.55,ls)]));
+ const boxes=new Map();for(const id of topo){const n=nodes.get(id),count=ranks.get(rank.get(id)).length,cap=(maxW-gx*(count-1))/count,hex=n.shape==='diamond'&&wrap(n.label,cap*.52,fs).length>3,dia=n.shape==='diamond'&&!hex,lines=wrap(n.label,dia?cap*.52:cap-fs*1.5,fs),tw=Math.max(0,...lines.map(x=>measure(x,fs))),w=dia?Math.min(cap,Math.max(94,tw*1.85+fs*2)):Math.min(cap,Math.max(64,tw+fs*1.45)),h=Math.max(fs*2.55,lines.length*lh+fs*.82);boxes.set(id,{w:edges.some(e=>e.a===id&&twoWay(e))?cap:w,h,lines,hex})}
  const pos=new Map();let y=pad;for(const r of keys){let row=[];const rows=[];let used=0;for(const id of ranks.get(r)){const w=boxes.get(id).w,need=used+(row.length?gx:0)+w;if(row.length&&need>maxW){rows.push(row);row=[];used=0}row.push(id);used+=w+(row.length>1?gx:0)}if(row.length)rows.push(row);
-  for(const ids of rows){const rw=ids.reduce((s,id)=>s+boxes.get(id).w,0)+gx*(ids.length-1),rh=Math.max(...ids.map(id=>boxes.get(id).h));let x=Math.max(pad,(W-rw)/2);for(const id of ids){const b=boxes.get(id);pos.set(id,{x,y:y+(rh-b.h)/2,w:b.w,h:b.h});x+=b.w+gx}y+=rh+fs*.85}y+=gy-fs*.85}
+  for(const ids of rows){const rw=ids.reduce((s,id)=>s+boxes.get(id).w,0)+gx*(ids.length-1),rh=Math.max(...ids.map(id=>boxes.get(id).h));let x=Math.max(pad,(W-rw)/2);for(const id of ids){const b=boxes.get(id);pos.set(id,{x,y:y+(rh-b.h)/2,w:b.w,h:b.h});x+=b.w+gx}y+=rh+fs*.85}const tall=Math.max(0,...[...labels].filter(([e])=>Math.min(rank.get(e.a),rank.get(e.b))===r).map(([,l])=>l.length));y+=Math.max(gy,tall?tall*ls*1.25+fs*2.6:0)-fs*.85}
  const H=Math.max(90,y-gy+pad),ns='http://www.w3.org/2000/svg',el=(tag,a={})=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(a))n.setAttribute(k,String(v));return n};
  const root=el('svg',{xmlns:ns,width:W,height:H,viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Flowchart',class:'diagram-svg flowchart-svg',preserveAspectRatio:'xMidYMin meet'}),defs=el('defs'),marker=el('marker',{id:'bm-flow-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:5,markerHeight:5,orient:'auto'});marker.append(el('path',{d:'M0 0 L10 5 L0 10 Z',fill:'#94a3b8'}));defs.append(marker);root.append(defs);
  const route=(sx,sy,tx,ty,from,to)=>{
@@ -62,7 +64,15 @@ function renderFlowchart(source,opt={}){
   }
   const last=pts[pts.length-1];d+=' L '+last[0]+' '+last[1];return d;
  };
- for(const e of edges){const a=pos.get(e.a),b=pos.get(e.b);if(!a||!b)continue;const sx=a.x+a.w/2,sy=a.y+a.h,tx=b.x+b.w/2,ty=b.y,d=route(sx,sy,tx,ty,e.a,e.b);root.append(el('path',{d,fill:'none',stroke:'#94a3b8','stroke-width':.85,'marker-end':'url(#bm-flow-arrow)','stroke-linecap':'round','stroke-linejoin':'round',class:'diagram-edge'}));if(e.label){const ls=Math.max(7,fs*.82),lines=wrap(e.label,Math.max(b.w,80),ls);lines.forEach((line,i)=>{const t=el('text',{x:tx,y:ty-6-(lines.length-1-i)*ls*1.15,'text-anchor':'middle','font-size':ls,fill:'#64748b',direction:dir(line),'unicode-bidi':'plaintext'});t.textContent=line;root.append(t)})}}
+ const tags=[];
+ for(const e of edges){const a=pos.get(e.a),b=pos.get(e.b);if(!a||!b)continue;
+  const two=twoWay(e),up=two&&a.y>b.y,at=up?.75:.25,sx=a.x+a.w*(two?at:.5),sy=up?a.y:a.y+a.h,tx=two?sx:b.x+b.w/2,ty=up?b.y+b.h:b.y,d=two?'M '+sx+' '+sy+' L '+tx+' '+ty:route(sx,sy,tx,ty,e.a,e.b);
+  root.append(el('path',{d,fill:'none',stroke:'#94a3b8','stroke-width':1.2,'marker-end':'url(#bm-flow-arrow)','stroke-linecap':'round','stroke-linejoin':'round',class:'diagram-edge'}));
+  if(e.label)tags.push({lines:labels.get(e),x:tx,y:two?(sy+ty)/2:ty-labels.get(e).length*ls*.625-fs})}
+ // labels go on after every line, on their own background, so no arrow runs across the words
+ for(const{lines,x,y}of tags){const w=Math.max(...lines.map(l=>measure(l,ls)))+ls,hh=lines.length*ls*1.25+4;
+  root.append(el('rect',{x:x-w/2,y:y-hh/2,width:w,height:hh,rx:5,fill:'#ffffff',stroke:'#cbd5e1','stroke-width':.8,class:'diagram-edge-tag'}));
+  lines.forEach((line,i)=>{const t=el('text',{x,y:y-(lines.length-1)*ls*.625+i*ls*1.25+ls*.34,'text-anchor':'middle','font-size':ls,fill:'#334155',direction:dir(line),'unicode-bidi':'plaintext'});t.textContent=line;root.append(t)})}
  for(const id of topo){const n=nodes.get(id),b=boxes.get(id),q=pos.get(id),st=p.styles.get(id)||{};let shape;if(b.hex){const c=fs*.7;shape=el('polygon',{points:[[q.x+c,q.y],[q.x+q.w-c,q.y],[q.x+q.w,q.y+q.h/2],[q.x+q.w-c,q.y+q.h],[q.x+c,q.y+q.h],[q.x,q.y+q.h/2]].join(' ')})}else if(n.shape==='diamond')shape=el('polygon',{points:(q.x+q.w/2)+','+q.y+' '+(q.x+q.w)+','+(q.y+q.h/2)+' '+(q.x+q.w/2)+','+(q.y+q.h)+' '+q.x+','+(q.y+q.h/2)});else shape=el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:n.shape==='round'?q.h/2:Math.max(3,fs*.2)});shape.setAttribute('fill',st.fill||'#f1f5f9');shape.setAttribute('stroke',st.stroke||'#64748b');shape.setAttribute('stroke-width','0.75');root.append(shape);const base=q.y+q.h/2-(b.lines.length-1)*lh/2+fs*.34;b.lines.forEach((line,i)=>{const t=el('text',{x:q.x+q.w/2,y:base+i*lh,'text-anchor':'middle','font-size':fs,fill:st.color||'#1f2937',direction:dir(line),'unicode-bidi':'plaintext'});t.textContent=line;root.append(t)})}
  return{svg:root.outerHTML,width:W,height:H}
 }
@@ -70,21 +80,31 @@ function renderTree(p,rootId,out,{W,fs,pad,lh}){
  const ns='http://www.w3.org/2000/svg',el=(tag,a={})=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(a))n.setAttribute(k,String(v));return n};
  const root=el('svg',{xmlns:ns,role:'img','aria-label':'Flowchart',class:'diagram-svg flowchart-svg',preserveAspectRatio:'xMidYMin meet'});
  const defs=el('defs'),mk=el('marker',{id:'bm-tree-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,markerUnits:'userSpaceOnUse',orient:'auto'});mk.append(el('path',{d:'M0 0 L10 5 L0 10 Z',fill:'#64748b'}));defs.append(mk);root.append(defs);
- const gap=fs*.8,indent=fs*1.1,gutter=fs*1.8,half=(W-pad*2-gutter)/2,kids=out.get(rootId),colW=(W-pad*2-gap*(kids.length-1))/kids.length,columns=colW>=fs*9;
+ const gap=fs*.8,indent=fs*1.1,gutter=fs*1.8;
  const line=(d,arrow=true)=>root.append(el('path',{d,fill:'none',stroke:'#64748b','stroke-width':1.2,class:'diagram-edge',...(arrow?{'marker-end':'url(#bm-tree-arrow)'}:{})}));
  const box=(id,x,y,w)=>{const n=p.nodes.get(id),st=p.styles.get(id)||{},label=p.edges.find(e=>e.b===id)?.label,lines=wrap(label?'['+label+']\n'+n.label:n.label,w-fs*1.2,fs),h=Math.max(fs*2.55,lines.length*lh+fs*.82);
   root.append(el('rect',{x,y,width:w,height:h,rx:n.shape==='diamond'?fs:fs*.3,fill:st.fill||'#f1f5f9',stroke:st.stroke||'#64748b','stroke-width':n.shape==='diamond'?2:.9}));
   lines.forEach((s,i)=>{const t=el('text',{x:x+w/2,y:y+h/2-(lines.length-1)*lh/2+fs*.34+i*lh,'text-anchor':'middle','font-size':fs,fill:st.color||'#1f2937',direction:dir(s),'unicode-bidi':'plaintext'});t.textContent=s;root.append(t)});return h};
- // Draws the children of a node below it, joined by one trunk on their left; returns the bottom edge.
- const list=(id,x,y,w,from,right=false)=>{for(const child of out.get(id)){const top=y+gap,cx=right?x:x+indent,h=box(child,cx,top,w-indent),mid=top+h/2;
-   line('M '+(right?x+w-indent/2:x+indent/2)+' '+from+' V '+mid+' H '+(right?x+w-indent:x+indent));y=list(child,cx,top+h,w-indent,top+h,right)}return y};
- const rw=Math.min(W-pad*2,fs*22),rx=columns?(W-rw)/2:pad,rh=box(rootId,rx,pad,columns?rw:W-pad*2);let bottom=pad+rh;
- // Narrow screens: branches in pairs on both sides of one central spine.
- if(!columns&&kids.length>1&&half>=fs*9){let from=pad+rh,spine=from;for(let i=0;i<kids.length;i+=2){const top=bottom+gap*1.6,mid=top+fs*1.3;let next=top;
-   kids.slice(i,i+2).forEach((id,j)=>{const x=pad+j*(half+gutter),h=box(id,x,top,half);line('M '+W/2+' '+mid+' H '+(j?x:x+half));next=Math.max(next,list(id,x,top+h,half,top+h,j===1))});spine=mid;bottom=next}
-  line('M '+W/2+' '+from+' V '+spine,false)}
- else if(!columns)bottom=list(rootId,pad,bottom,W-pad*2,bottom);
- else{const bus=bottom+gap,top=bus+gap;kids.forEach((id,i)=>{const x=pad+i*(colW+gap),cx=x+colW/2;line('M '+W/2+' '+(pad+rh)+' V '+bus+' H '+cx+' V '+top);const h=box(id,x,top,colW);bottom=Math.max(bottom,list(id,x,top+h,colW,top+h))})}
+  // Only a wide group of siblings folds; every chain stays a straight centred flow.
+ const height=id=>1+Math.max(0,...out.get(id).map(height));
+ // Inside a narrow column: further siblings hang from one trunk on the outer side.
+ const list=(id,x,y,w,right)=>{const from=y;for(const child of out.get(id)){const top=y+gap,cx=right?x:x+indent,h=box(child,cx,top,w-indent),mid=top+h/2;
+   line('M '+(right?x+w-indent/2:x+indent/2)+' '+from+' V '+mid+' H '+(right?x+w-indent:x+indent));y=below(child,cx,top+h,w-indent,right,false)}return y};
+ // Draws everything under a node that sits in [x,x+w] and ends at y; returns the bottom edge.
+ const below=(id,x,y,w,right,wide)=>{const all=out.get(id),cx=x+w/2;if(!all.length)return y;
+  const place=(child,px,top,pw,side,isWide)=>{const bw=isWide?Math.min(pw,fs*24):pw,h=box(child,px+(pw-bw)/2,top,bw);return below(child,px,top+h,pw,side,isWide)};
+  if(all.length===1){const top=y+gap*1.6;line('M '+cx+' '+y+' V '+top);return place(all[0],x,top,w,right,wide)}
+  if(!wide)return list(id,x,y,w,right);
+  // the branch that goes on for several steps continues down the middle, after its siblings
+  const tail=all.reduce((best,c)=>height(c)>2&&(!best||height(c)>height(best))?c:best,null),kids=all.filter(c=>c!==tail);
+  const colW=(w-gap*(kids.length-1))/kids.length,half=(w-gutter)/2;let spine=y,bottom=y;
+  if(kids.length>2&&colW>=fs*9){const bus=y+gap,top=bus+gap;kids.forEach((c,i)=>{const px=x+i*(colW+gap);line('M '+cx+' '+y+' V '+bus+' H '+(px+colW/2)+' V '+top);bottom=Math.max(bottom,place(c,px,top,colW,false,false))});spine=bus}
+  else if(half>=fs*9){for(let i=0;i<kids.length;i+=2){const top=bottom+gap*1.6,mid=top+fs*1.3;let next=top;
+     kids.slice(i,i+2).forEach((c,j)=>{const px=x+j*(half+gutter);line('M '+cx+' '+mid+' H '+(j?px:px+half));next=Math.max(next,place(c,px,top,half,j===1,false))});spine=mid;bottom=next}}
+  else return list(id,x,y,w,right);
+  if(tail){const top=bottom+gap*1.6;line('M '+cx+' '+y+' V '+top);return place(tail,x,top,w,right,true)}
+  line('M '+cx+' '+y+' V '+spine,false);return bottom};
+ const full=W-pad*2,rw=Math.min(full,fs*24),rh=box(rootId,(W-rw)/2,pad,rw),bottom=below(rootId,pad,pad+rh,full,false,true);
  const H=bottom+pad;root.setAttribute('width',W);root.setAttribute('height',H);root.setAttribute('viewBox','0 0 '+W+' '+H);
  return{svg:root.outerHTML,width:W,height:H}
 }
