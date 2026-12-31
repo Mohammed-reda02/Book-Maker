@@ -55,7 +55,7 @@ const firstRowY=Number(denseRects.get('A').attrs.y);
 const firstRowCount=['A','B','C','D','E','F'].filter(id=>Number(denseRects.get(id).attrs.y)===firstRowY).length;
 assert.ok(firstRowCount>=3,'a phone-width rank fits as many short boxes as their actual widths allow, not a fixed limit of two');
 assert.ok(firstRowCount<6,'the next box wraps only when the current row has no room for it');
-const loneRank=draw('flowchart TD\nR["A single node with enough room to remain on one line"]',360,16,false).kids[0];
+const loneRank=draw('flowchart TD\nR["Single node stays on one line"]',360,16,false).kids[0];
 const loneGroup=loneRank.kids.find(x=>x.attrs?.class==='diagram-node');
 const loneText=loneGroup.kids.find(x=>x.tag==='text');
 assert.strictEqual(loneText.kids.filter(x=>Number(x.attrs.dy)>0).length,0,'a lone node uses its natural width and keeps its label on one line');
