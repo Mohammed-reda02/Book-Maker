@@ -309,7 +309,8 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
     ro=new ResizeObserver(refresh);ro.observe(wrap);
     // boxes are sized by measuring the text, so measure again once the web fonts have arrived
     document.fonts?.ready.then(()=>{if(wrap.isConnected){lastWidth=0;refresh()}});
-    const target=wrap.closest('.reader')||wrap.closest('.page')||wrap.parentElement;
+    // The wrap is not in the page yet, so watch #main itself: the reader writes its text sizes there.
+    const target=document.querySelector('#main');
     if(typeof MutationObserver!=='undefined'&&target){mo=new MutationObserver(refresh);mo.observe(target,{attributes:true,attributeFilter:['style','class']})}
     return wrap;
   };
