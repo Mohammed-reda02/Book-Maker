@@ -9,7 +9,7 @@ assert.ok(!app.includes("className:'illustration-panel'"),'SVG drawings are not 
 assert.ok(app.includes("className:'illustration'"),'uploaded images are marked as illustrations');
 
 // Drawings sit side by side on large screens and keep their own row below that.
-assert.ok(css.includes('@media(min-width:900px)')&&css.includes('flex:1 1 360px'),'large screens place consecutive drawings side by side');
+assert.ok(css.includes('@media(min-width:700px)')&&css.includes('flex-basis:240px;max-width:340px'),'tablets and large screens place consecutive drawings side by side');
 assert.ok(css.includes('.blocks.cols:has(.illustration){column-count:1'),'illustration chapters leave text multi-columns');
 assert.ok(!css.includes('.blocks.cols:has(figure){column-count:1'),'old forced single-column rule is removed');
 
