@@ -176,14 +176,20 @@ let openSet='';
 /* sets: [[category, books]]. Returns shelves, each a list of compartments side by side.
    Compartments share a shelf while they fit (15 books at most); a bigger category carries on to the next one.
    A category in `solo`, or the one tapped open, takes a whole shelf and is never split. */
-function packShelves(sets,width,solo,label=()=>0){
+function packShelves(sets,width,solo,label=()=>0,fill=false){ // fill: wide screens pack each shelf end to end, with no 15-book limit
+  const per=fill?36:24; // room a spine takes (34px spine + 2px gap on wide screens)
   const shelves=[];
   let shelf=null, used=0, count=0;
   for(const [x,group] of sets){
     if(solo.includes(x)){shelves.push([{x,books:group,first:true,need:width}]);shelf=null;continue}
-    for(let i=0;i<group.length;i+=15){
-      const books=group.slice(i,i+15), need=Math.min(width,Math.max(books.length*24,label(x))+8);
-      if(!shelf||used+10+need>width||count+books.length>15){shelves.push(shelf=[]);used=-10;count=0}
+    for(let i=0,n;i<group.length;i+=n){
+      n=15;
+      if(fill){
+        if(shelf&&width-used-10<Math.max(per,label(x))+8)shelf=null;
+        n=Math.max(1,Math.floor(((shelf?width-used-10:width)-8)/per));
+      }
+      const books=group.slice(i,i+n), need=Math.min(width,Math.max(books.length*per,label(x))+8);
+      if(!shelf||used+10+need>width||(!fill&&count+books.length>15)){shelves.push(shelf=[]);used=-10;count=0}
       shelf.push({x,books,first:!i,need}); used+=10+need; count+=books.length; // 10: the wooden divider
     }
   }
@@ -208,7 +214,8 @@ function toggleSet(x){
 function racks(list){
   const sets=[...allTags(),''].map(x=>[x,list.filter(b=>(b.tag||'')===x)]).filter(([,group])=>group.length);
   const main=$('#main'), css=getComputedStyle(main);
-  const width=Math.min(1120,main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight))-28; // 1120: widest bookcase (matches .case), 28: its frame
+  const wide=innerWidth>=900; // same breakpoint as the wide-screen rules in styles-base.css
+  const width=Math.min(wide?1728:1120,main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight))-28; // widest bookcase (matches .case), 28: its frame
   let i=0;
   const label=({x})=>{ // a small sign over the category; uncategorised books get none
     if(!x)return null;
@@ -217,10 +224,10 @@ function racks(list){
   };
   const signWidth=x=>x?96:0;
   const solo=[...soloTags(),openSet,tag].filter(Boolean);
-  const shelves=packShelves(sets,width,solo,signWidth).map(shelf=>{
+  const shelves=packShelves(sets,width,solo,signWidth,wide).map(shelf=>{
     const crowded=shelf.reduce((n,c)=>n+c.books.length,0)>10; // the whole shelf, so neighbours keep one height
     return h('div',{className:'rack'+(crowded?' crowded':'')},shelf.map(c=>
-      h('section',{className:'bay'+(c.books.length<4?' few':''),style:`--n:${c.books.length};flex:${c.need} 1 ${c.need}px`},
+      h('section',{className:'bay'+(c.books.length<4?' few':''),style:`--n:${c.books.length};flex:${wide?0:c.need} 1 ${c.need}px`},
         c.first?label(c):c.x&&h('div',{className:'rackName','aria-hidden':'true'}),
         h('div',{className:'row-books'},c.books.map(b=>spine(b,i++))))));
   });

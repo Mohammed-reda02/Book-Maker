@@ -13,4 +13,6 @@ assert.deepStrictEqual(shape(pack(sets,342,['b'],sign)),[['a:2'],['b:3'],['c:9',
 assert.deepStrictEqual(shape(pack([['a',books(18)],['b',books(2)]],342,[],sign)),[['a:15'],['a:3','b:2']]);
 assert.deepStrictEqual(shape(pack([['a',books(30)]],342,['a'],sign)),[['a:30']]);
 assert.deepStrictEqual(pack([],342,[]),[]);
+// wide screens: no 15-book limit, and a category carries on to fill the shelf
+assert.deepStrictEqual(shape(pack([['a',books(20)],['b',books(20)]],1000,[],sign,true)),[['a:20','b:6'],['b:14']]);
 console.log('ok shelves');
