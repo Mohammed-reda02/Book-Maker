@@ -426,9 +426,14 @@ function startAutoUpdates(registration){
   let activationTimer=null;
   let reloadCheckTimer=null;
 
-  // Never reload over unsaved data, an active undo history, a dialog, a search or a focused field.
+  // Never reload over unsaved data, a dialog, a search or a focused field. Undo history lives in memory,
+  // so it holds the update back only while he is using the app: after IDLE with no touch or key it may go.
+  // ponytail: the history is lost on that reload; persist undoStack if that ever matters.
+  const IDLE=30*1000;
+  let lastInput=Date.now();
+  for(const type of ['pointerdown','keydown'])addEventListener(type,()=>{lastInput=Date.now()},{capture:true,passive:true});
   // A clean editor/cover session may update normally; the current book and chapter are restored by saveSession().
-  const canSafelyReload=()=>!dirty&&!saving&&!locked&&!undoStack.length&&!searchState.q
+  const canSafelyReload=()=>!dirty&&!saving&&!locked&&(!undoStack.length||Date.now()-lastInput>IDLE)&&!searchState.q
     &&!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
 
   const finishReload=()=>{
