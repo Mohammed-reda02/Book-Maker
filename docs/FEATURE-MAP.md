@@ -8,7 +8,7 @@
 | Arabic/English UI strings and language preference | `data.js`, `app-core.js` | Translation table `T`; language preference keys are in `data.js`. |
 | Theme, palette, display preferences | `app-core.js`, `data.js` | `styles-base.css`; palette tokens are defined in `data.js`. |
 | Local library and book actions | `app-library.js` | Shared model and persistence are in `data.js` / `app-core.js`. |
-| Categories, shelves, shelf arrangement | `app-library.js` | Shelf/category presentation uses `styles-base.css`. |
+| Categories, shelves, shelf arrangement | `app-library.js` | Shelf/category presentation uses `styles-base.css`. Drag to reorder: `holdable()` / `moveBook()`, test `tests/book-move.test.js`. |
 | Library search | `app-library.js` | `findIn()`, `searchBooks()`, `searchBox()`; tests in `tests/search-priority.test.js`. |
 | Book cover creation/editing | `app-editor.js` | Cover studio styles in `styles-editor.css`; cover data helpers in `data.js`. |
 | Content block rendering and inline formatting | `app-editor.js` | Includes mixed-script direction and marked-term styling; CSS in `styles-editor.css`. |

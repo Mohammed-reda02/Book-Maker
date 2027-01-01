@@ -387,6 +387,11 @@ font-size:min(var(--max-font,14px),calc((var(--spine-h) + var(--tall,0px) - 2 * 
 .spine.adlam{font-family:"ADLaM","Cairo",sans-serif;font-weight:400}
 /* Empty books are a little slimmer and quieter; filled books keep the original spine width. */
 .spine.spine-empty{opacity:.68;filter:saturate(.58)}
+.spine.lifted{translate:0 -10px}
+.spine.dragging{opacity:.3}
+.spine.ghost{position:fixed;z-index:50;margin:0;pointer-events:none;animation:none;box-shadow:0 14px 24px #000a}
+.spine.drop-l{box-shadow:-5px 0 0 #ffd36b}
+.spine.drop-r{box-shadow:5px 0 0 #ffd36b}
 /* switching views: spines drop into the shelf one after another, covers turn back to face out */
 .shelving .spine{animation:shelve .5s var(--ease-out) both;animation-delay:calc(var(--i) * 55ms)}
 @keyframes shelve{from{opacity:0;transform:translateY(-40px) rotate(-9deg)}60%{opacity:1;transform:translateY(3px)}}

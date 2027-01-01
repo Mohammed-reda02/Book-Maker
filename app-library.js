@@ -49,6 +49,8 @@ function bookMenu(b){
   const dlg=$('#dlg'); dlg.className='menu';
   const use=()=>{bk=b;ch=b.chapters[0]||chapter(t('chapter')+' 1')};
   const row=(ic,label,action,extra='')=>btn([icon(ic),h('span',{className:'lbl'},label)],()=>{dlg.close();action()},{className:'srow '+extra});
+  // the same move without dragging, for the keyboard
+  const peers=books.filter(x=>(x.tag||'')===(b.tag||'')), at=peers.indexOf(b), prev=peers[at-1], next=peers[at+1];
   dlg.replaceChildren(h('h3',{dir:'auto'},b.cover.title||t('untitled')),
     row('play',t('read'),()=>{use();readMode='reader';go('reader')}),
     row('text',t('edit'),()=>{use();go('editor')}),
@@ -56,6 +58,8 @@ function bookMenu(b){
     h('hr',{}),
     row('star',b.fav?t('delFav'):t('addFav'),()=>{snap(b.fav?t('delFav'):t('addFav'));b.fav=!b.fav;touch();render()}),
     h('label',{style:'padding:8px 16px'},t('category'),h('select',{onchange:e=>{snap(t('category'));b.tag=e.target.value;touch();render()}},['',...allTags()].map(x=>h('option',{value:x,selected:(b.tag||'')===x},tagName(x))))),
+    prev&&row('up',t('moveEarlier'),()=>moveBook(b,prev.id,false)),
+    next&&row('down',t('moveLater'),()=>moveBook(b,next.id,true)),
     h('hr',{}),
     row('up',t('exportOne'),()=>exportBooks([b],b.cover.title||'book')),
     row('globe',t('share'),()=>shareBook(b)),
@@ -146,29 +150,91 @@ function spine(b,i){
   const el=btn(h('span',{dir:'auto'},name),null,{'data-id':b.id,className:'spine'+(c.font==='classic'?' classic':c.font==='adlam'?' adlam':'')+(!hasContent?' spine-empty':''),'aria-label':name,title:name});
   el.style.cssText=`--len:${name.length};--i:${Math.min(i,20)};--th:${thick};background-color:${c.color};color:${c.ink}`;
   if(img)el.style.backgroundImage=`linear-gradient(#0006,#0006),url("${c.src}")`;
-  holdable(el,()=>openBook(b),()=>bookMenu(b));
+  holdable(el,()=>openBook(b),()=>bookMenu(b),(to,after)=>moveBook(b,to,after));
   return el;
 }
-/* One button, two gestures. The browser's own contextmenu covers Android, right click and the menu key;
-   the timer is for iOS, which never sends it. */
-function holdable(el,tap,hold){
-  let timer, down=false, x=0, y=0;
-  const stop=()=>clearTimeout(timer);
-  // lifting the finger after a long press must not click whatever the menu just put under it
+/* One button, three gestures: a tap opens, press and drag moves the book, a longer still press opens its menu.
+   A finger has to rest LIFT ms before it can drag, so a swipe still scrolls; a mouse drags at once. */
+const LIFT=250, HOLD=800;
+function holdable(el,tap,hold,drop){
+  let down=false, armed=false, mouse=false;
   const swallow=e=>{e.preventDefault();e.stopPropagation()};
-  const fire=()=>{
-    stop(); if($('#dlg').open)return;
-    if(down){
-      addEventListener('click',swallow,{capture:true,once:true});
-      addEventListener('pointerdown',()=>removeEventListener('click',swallow,true),{capture:true,once:true});
-    }
-    hold();
+  // lifting the finger must not click whatever is under it after a menu or a drag
+  const swallowClick=()=>{
+    addEventListener('click',swallow,{capture:true,once:true});
+    addEventListener('pointerdown',()=>removeEventListener('click',swallow,true),{capture:true,once:true});
   };
-  el.addEventListener('pointerdown',e=>{if(e.button)return; down=true; x=e.clientX; y=e.clientY; stop(); timer=setTimeout(fire,550)});
-  el.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop()});
-  for(const type of ['pointerup','pointercancel','pointerleave'])el.addEventListener(type,()=>{stop();down=false});
-  el.addEventListener('contextmenu',e=>{e.preventDefault(); fire()});
+  el.addEventListener('touchmove',e=>{if(armed)e.preventDefault()},{passive:false});
+  el.addEventListener('pointerdown',e=>{
+    if(e.button||down)return;
+    down=true; mouse=e.pointerType==='mouse'; armed=mouse;
+    const id=e.pointerId, x=e.clientX, y=e.clientY;
+    let px=x, py=y, ghost=null, aim=null, frame=0;
+    const lift=mouse?0:setTimeout(()=>{armed=true;el.classList.add('lifted')},LIFT);
+    const menu=setTimeout(()=>{end();swallowClick();hold()},HOLD);
+    const unmark=()=>{aim?.el.classList.remove('drop-l','drop-r');aim=null};
+    const look=()=>{
+      unmark();
+      const hit=document.elementFromPoint(px,py);
+      let at=hit?.closest('.spine[data-id]'), onBook=!!at;
+      if(!at)at=[...hit?.closest('.bay')?.querySelectorAll('.spine[data-id]')||[]].at(-1); // bare wood: the end of that section
+      if(!at||at===el)return;
+      const rtl=getComputedStyle(at.parentElement).direction==='rtl', r=at.getBoundingClientRect();
+      const left=onBook?px<r.left+r.width/2:rtl;
+      aim={el:at,after:left===rtl};
+      at.classList.add(left?'drop-l':'drop-r');
+    };
+    const scroll=()=>{ // ponytail: fixed edge speed, ease it if it feels jumpy
+      const by=py<90?-10:py>innerHeight-90?10:0;
+      if(by){scrollBy(0,by);look()}
+      frame=requestAnimationFrame(scroll);
+    };
+    const move=m=>{
+      if(m.pointerId!==id)return;
+      px=m.clientX; py=m.clientY;
+      if(!ghost){
+        if(Math.hypot(px-x,py-y)<=8)return;
+        if(!armed)return end(); // a swipe, not a drag
+        clearTimeout(menu);
+        const r=el.getBoundingClientRect();
+        ghost=el.cloneNode(true); ghost.removeAttribute('data-id'); ghost.setAttribute('aria-hidden','true');
+        ghost.classList.add('ghost');
+        Object.assign(ghost.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+        el.parentElement.append(ghost); // same parent, so it keeps the shelf's sizes
+        el.classList.add('dragging');
+        frame=requestAnimationFrame(scroll);
+      }
+      ghost.style.transform=`translate(${px-x}px,${py-y}px)`;
+      look();
+    };
+    const up=u=>{
+      if(u.pointerId!==id)return;
+      const dragged=ghost, target=aim; end();
+      if(!dragged)return;
+      swallowClick();
+      if(u.type==='pointerup'&&target)drop(target.el.dataset.id,target.after);
+    };
+    function end(){
+      clearTimeout(lift); clearTimeout(menu); cancelAnimationFrame(frame);
+      removeEventListener('pointermove',move); removeEventListener('pointerup',up); removeEventListener('pointercancel',up);
+      ghost?.remove(); unmark(); el.classList.remove('lifted','dragging');
+      down=armed=false;
+    }
+    addEventListener('pointermove',move); addEventListener('pointerup',up); addEventListener('pointercancel',up);
+  });
+  // right click and the menu key; a resting finger also sends this, but early, so the timer decides there
+  el.addEventListener('contextmenu',e=>{e.preventDefault(); if(!(down&&!mouse)&&!$('#dlg').open)hold()});
   el.addEventListener('click',tap);
+}
+/* Shelf order is the order of `books`. Dropping beside a book in another section moves it to that category. */
+function moveBook(b,targetId,after){
+  const to=books.find(x=>x.id===targetId); if(!to||to===b||!books.includes(b))return;
+  const category=to.tag||'', changed=(b.tag||'')!==category;
+  snap(t('moveBook'));
+  books.splice(books.indexOf(b),1);
+  books.splice(books.indexOf(to)+(after?1:0),0,b);
+  b.tag=category; touch(); render();
+  if(changed)toast(t('category')+': '+tagName(category));
 }
 
 /* One bookcase. Categories share a shelf, parted by a wooden divider; shelves appear only as books need them. */
