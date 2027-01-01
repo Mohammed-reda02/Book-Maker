@@ -146,7 +146,7 @@ function parseImport(raw){
 const titleFromFile=name=>name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim();
 
 function importDialog(){
-  const dlg=$('#dlg'); dlg.className=''; let parsed=null, fileTitle='';
+  const dlg=$('#dlg'); dlg.className='fit'; let parsed=null, fileTitle='';
   const out=h('div',{'aria-live':'polite'});
   const reset=()=>{parsed=null;ok.disabled=true;out.replaceChildren()};
   const area=h('textarea',{dir:'auto',style:'min-height:160px',oninput:()=>{fileTitle='';reset()},'aria-label':t('addContent')});
@@ -185,7 +185,7 @@ function importDialog(){
   const check=btn(t('preview'),()=>{
     try{
       parsed=readContent(area.value,split.checked); ok.disabled=false;
-      out.replaceChildren(h('div',{className:'page',style:'min-height:0;padding:12px;max-height:220px;overflow:auto'},
+      out.replaceChildren(h('div',{className:'page addPreview'},
         parsed.map(b=>h('div',{className:'block'},b.type==='door'?h('h3',{dir:'auto',className:'doorPreview'},b.text):b.type==='chapter'?h('h2',{dir:'auto'},b.text):blockBody(b)))));
     }catch(e){reset();out.replaceChildren(h('p',{className:'danger'},e.message))}
   });
