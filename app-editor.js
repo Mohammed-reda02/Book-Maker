@@ -212,10 +212,28 @@ function mindmapFontTools(){
     h('b',{id:'mindmap-font-value'},getMindmapFontSize()+'px'),
     btn('+',()=>setMindmapFontSize(getMindmapFontSize()+1),{'aria-label':'Increase mind map font',disabled:getMindmapFontSize()>=MINDMAP_FONT_MAX}));
 }
+/* A mindmap marked `%% cards` is drawn as a title, one card per branch and full-width `:::tip` boxes.
+   Plain elements, so it reflows with the screen and follows the reading text size. */
+function mindCards(source){
+  const lines=String(source).split(/\r?\n/), nodes=mindmapEntries(source);
+  const kind=n=>lines[n.index].match(/:::([\w-]+)\s*$/)?.[1]||'';
+  const text=(tag,value,cls)=>h(tag,{dir:textDir(value),className:cls||''},value);
+  const branches=[];
+  for(const n of nodes.slice(1))n.depth<=1?branches.push({head:n,items:[]}):branches.at(-1)?.items.push(n);
+  const [title='',...subtitle]=(nodes[0]?.label||'').split(/<br\s*\/?>/i);
+  const body=items=>items.map(n=>{const el=text('p',n.label,'mc-item '+kind(n)); if(n.depth>2)el.style.marginInline=(n.depth-2)+'em'; return el});
+  const cards=branches.filter(b=>kind(b.head)!=='tip');
+  return h('div',{className:'mind-cards'},
+    h('div',{className:'mc-title'},text('b',title),subtitle.length?text('span',subtitle.join(' ')):null),
+    h('div',{className:'mc-flow'+(cards.length<5?' mc-row':''),dir:textDir(cards[0]?.head.label||title)},
+      cards.map(b=>h('section',{className:'mc-card '+kind(b.head)},text('h4',b.head.label),body(b.items)))),
+    branches.filter(b=>kind(b.head)==='tip').map(b=>h('div',{className:'mc-tip',dir:textDir(b.head.label)},text('b',b.head.label),body(b.items))));
+}
 function diagramSvg(source,availableWidth,fontSize,observe=true){
   // Resolve values used by the responsive flowchart path before its early return.
   // Keeping these declarations here avoids temporal-dead-zone errors.
   const mind=String(source||'').split(/\r?\n/).some(x=>/^\s*mindmap\s*$/i.test(x));
+  if(mind&&/^\s*%%\s*cards\s*$/im.test(source))return mindCards(source);
   let inheritedFont=14;
   try{inheritedFont=parseFloat(getComputedStyle(document.querySelector('.reader')||document.querySelector('.page')||document.body).fontSize)||14}catch(_){}
   const fontPx=Math.max(8,Math.min(40,Number(fontSize)||inheritedFont));
@@ -365,7 +383,7 @@ function diagramSvg(source,availableWidth,fontSize,observe=true){
   if(mind){
     const stack=[];
     for(const raw of lines){
-      if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw)||/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))continue;
+      if(!raw.trim()||/^\s*(?:mindmap\s*$|%%)/i.test(raw)||/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))continue;
       const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length;
       const depth=Math.floor(indent/2),id='m'+nodes.size;
       const content=raw.trim().replace(/^[+*\-]\s*/,'');
@@ -964,10 +982,10 @@ function readImage(input,done){
 }
 function mindmapEntries(source){
   const entries=[],stack=[],lines=String(source||'').split(/\r?\n/);
-  const first=lines.find(raw=>raw.trim()&&!/^\s*mindmap\s*$/i.test(raw)&&!/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw));
+  const first=lines.find(raw=>raw.trim()&&!/^\s*(?:mindmap\s*$|%%)/i.test(raw)&&!/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw));
   const baseIndent=first?(first.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length:0;
   lines.forEach((raw,index)=>{
-    if(!raw.trim()||/^\s*mindmap\s*$/i.test(raw)||/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))return;
+    if(!raw.trim()||/^\s*(?:mindmap\s*$|%%)/i.test(raw)||/^\s*(?:classDef|style|class|linkStyle)\s+/i.test(raw))return;
     const indent=(raw.match(/^\s*/)||[''])[0].replace(/\t/g,'  ').length,depth=Math.max(0,Math.floor((indent-baseIndent)/2));
     const content=raw.trim().replace(/:::[\w-]+$/,'');
     const label=content.replace(/^[A-Za-z0-9_-]+\(\((.*)\)\)$/,'$1').replace(/^[A-Za-z0-9_-]+\[\[(.*)\]\]$/,'$1');
