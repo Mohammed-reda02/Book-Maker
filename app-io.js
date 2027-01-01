@@ -143,16 +143,18 @@ function parseImport(raw){
   });
 }
 
+const titleFromFile=name=>name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim();
+
 function importDialog(){
-  const dlg=$('#dlg'); dlg.className=''; let parsed=null;
+  const dlg=$('#dlg'); dlg.className=''; let parsed=null, fileTitle='';
   const out=h('div',{'aria-live':'polite'});
   const reset=()=>{parsed=null;ok.disabled=true;out.replaceChildren()};
-  const area=h('textarea',{dir:'auto',style:'min-height:160px',oninput:reset,'aria-label':t('addContent')});
+  const area=h('textarea',{dir:'auto',style:'min-height:160px',oninput:()=>{fileTitle='';reset()},'aria-label':t('addContent')});
   const note=h('p',{className:'muted'},t('textHint'));
   const file=h('input',{type:'file',accept:'.md,.markdown,.txt,.json,.svg,image/svg+xml,text/markdown,text/plain,application/json',onchange:e=>{
     const f=e.target.files[0]; if(!f)return;
     if(f.size>5e6)return toast(t('tooBig'));
-    f.text().then(x=>{area.value=x;reset();check.click()}).catch(()=>toast(t('badFile')));
+    f.text().then(x=>{area.value=x;fileTitle=titleFromFile(f.name);reset();check.click()}).catch(()=>toast(t('badFile')));
   }});
   const target=h('select',{},bk.chapters.map(c=>h('option',{value:c.id,selected:c===ch},c.title||t('chapter'))),h('option',{value:''},'＋ '+t('newChapter')));
   const split=h('input',{type:'checkbox',id:'split',onchange:reset});
@@ -161,6 +163,7 @@ function importDialog(){
     if(!dest){let name=t('newChapter');try{if(isJson(area.value)){const n=JSON.parse(area.value).title;if(typeof n==='string')name=n}}catch{}dest=chapter(name)}
     snap(t('addContent'));
     if(!bk.chapters.includes(dest))bk.chapters.push(dest);
+    if(fileTitle&&!bk.cover.title.trim())bk.cover.title=fileTitle; // a title he typed is never replaced
     let into=dest, first=null, activeDoor=dest.doorTitle||'';
     for(const b of parsed){
       if(b.type==='door'){
