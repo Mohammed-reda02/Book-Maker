@@ -339,6 +339,11 @@ background:linear-gradient(#d3a372 0,#b98552 9px,#7d4f27 10px,#5a3718);box-shado
 .bay+.bay{border-inline-start:10px solid #9a6b41;box-shadow:inset 3px 0 5px -2px #000a;border-image:linear-gradient(90deg,#6b4526,#c4945f 45%,#5a3718) 1 / 0 10px}
 [dir=rtl] .bay+.bay{border-image-width:0 10px 0 0}
 [dir=ltr] .bay+.bay{border-image-width:0 0 0 10px}
+/* wide screens: a thicker upright in the middle of every shelf */
+.half{flex:1 1 0;min-width:0;display:flex;align-items:stretch}
+.half+.half{border-inline-start:22px solid #9a6b41;box-shadow:inset 5px 0 7px -3px #000a;border-image:linear-gradient(90deg,#5a3718,#c4945f 40%,#d3a372 55%,#4f3017) 1 / 0 22px}
+[dir=rtl] .half+.half{border-image-width:0 22px 0 0}
+[dir=ltr] .half+.half{border-image-width:0 0 0 22px}
 .rackName{margin:0 0 10px;min-height:34px;align-self:stretch;display:flex;justify-content:center;align-items:flex-start;font-size:var(--f1)}
 /* a small wooden sign with a nail at each end */
 .sign{display:inline-flex;align-items:center;max-width:100%;min-height:34px;padding:2px 16px;border:1px solid #6b4526;border-radius:6px;color:#3a220f;font:700 var(--f1)/1.4 var(--sans);

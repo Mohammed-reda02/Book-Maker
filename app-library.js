@@ -195,6 +195,18 @@ function packShelves(sets,width,solo,label=()=>0,fill=false){ // fill: wide scre
   }
   return shelves;
 }
+/* Wide screens: an upright splits each shelf in two, so packed halves go in pairs.
+   A category too long for one half (solo, never split) keeps a whole shelf to itself. */
+function pairHalves(shelves,half){
+  const rows=[];
+  let open=null; // a row still waiting for its second half
+  for(const shelf of shelves){
+    if(shelf.reduce((n,c)=>n+c.books.length,0)*36>half){rows.push([shelf]);open=null}
+    else if(open){open[1]=shelf;open=null}
+    else rows.push(open=[shelf,[]]);
+  }
+  return rows;
+}
 /* Books slide from where they stood to their new place, and the bookcase grows or shrinks with them. */
 function toggleSet(x){
   const places=()=>new Map($$('.spine[data-id]').map(el=>[el.dataset.id,el.getBoundingClientRect()]));
@@ -215,7 +227,9 @@ function racks(list){
   const sets=[...allTags(),''].map(x=>[x,list.filter(b=>(b.tag||'')===x)]).filter(([,group])=>group.length);
   const main=$('#main'), css=getComputedStyle(main);
   const wide=innerWidth>=900; // same breakpoint as the wide-screen rules in styles-base.css
-  const width=Math.min(wide?1728:1120,main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight))-28; // widest bookcase (matches .case), 28: its frame
+  if(wide)main.style.maxWidth='1776px'; // main:has(.racks) isn't in effect yet on the first render, so measure as if it were
+  const inner=main.clientWidth; main.style.maxWidth='';
+  const width=Math.min(wide?1728:1120,inner-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight))-28; // widest bookcase (matches .case), 28: its frame
   let i=0;
   const label=({x})=>{ // a small sign over the category; uncategorised books get none
     if(!x)return null;
@@ -224,12 +238,14 @@ function racks(list){
   };
   const signWidth=x=>x?96:0;
   const solo=[...soloTags(),openSet,tag].filter(Boolean);
-  const shelves=packShelves(sets,width,solo,signWidth,wide).map(shelf=>{
-    const crowded=shelf.reduce((n,c)=>n+c.books.length,0)>10; // the whole shelf, so neighbours keep one height
-    return h('div',{className:'rack'+(crowded?' crowded':'')},shelf.map(c=>
-      h('section',{className:'bay'+(c.books.length<4?' few':''),style:`--n:${c.books.length};flex:${wide?0:c.need} 1 ${c.need}px`},
-        c.first?label(c):c.x&&h('div',{className:'rackName','aria-hidden':'true'}),
-        h('div',{className:'row-books'},c.books.map(b=>spine(b,i++))))));
+  const half=(width-22)/2; // 22: the middle upright
+  const bay=c=>h('section',{className:'bay'+(c.books.length<4?' few':''),style:`--n:${c.books.length};flex:${wide?0:c.need} 1 ${c.need}px`},
+    c.first?label(c):c.x&&h('div',{className:'rackName','aria-hidden':'true'}),
+    h('div',{className:'row-books'},c.books.map(b=>spine(b,i++))));
+  const packed=packShelves(sets,wide?half:width,solo,signWidth,wide);
+  const shelves=(wide?pairHalves(packed,half):packed.map(shelf=>[shelf])).map(row=>{
+    const crowded=row.flat().reduce((n,c)=>n+c.books.length,0)>10; // the whole shelf, so neighbours keep one height
+    return h('div',{className:'rack'+(crowded?' crowded':'')},wide?row.map(part=>h('div',{className:'half'},part.map(bay))):row[0].map(bay));
   });
   return h('div',{className:'case'},shelves);
 }
