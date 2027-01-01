@@ -144,11 +144,14 @@ max-width:720px;width:100%;margin:auto;min-height:480px;box-shadow:0 20px 40px -
 .block .illustration.diagram-wrap{padding:0;overflow:hidden}
 .block .illustration .svg-drawing{width:100%;max-width:100%;height:auto;object-fit:contain}
 .block .illustration.diagram-raw-wrap .svg-drawing{max-height:none}
-/* Large screens: consecutive SVG drawings sit side by side. Phones keep one per row. Paper pages have no .blocks. */
-@media(min-width:900px){
+/* Tablets and laptops: consecutive SVG drawings sit side by side, smaller, so three fit a row.
+   A lone drawing keeps its size. Phones keep one per row. Paper pages have no .blocks. */
+@media(min-width:700px){
   .blocks .sec-body:has(>.block .diagram-raw-wrap){display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;column-gap:12px}
   .blocks .sec-body:has(>.block .diagram-raw-wrap)>*{flex:1 0 100%;min-width:0}
   .blocks .sec-body>.block:has(.diagram-raw-wrap){flex:1 1 360px;max-width:500px}
+  .blocks .sec-body>.block:has(.diagram-raw-wrap):has(+.block .diagram-raw-wrap),
+  .blocks .sec-body>.block:has(.diagram-raw-wrap)+.block:has(.diagram-raw-wrap){flex-basis:240px;max-width:340px}
 }
 @media(max-width:760px){
   .blocks.cols{column-gap:16px;column-width:auto;column-count:1}
