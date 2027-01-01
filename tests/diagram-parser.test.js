@@ -37,5 +37,5 @@ console.log('ok diamond');
 const pic=draw('<svg viewBox="0 0 10 20"><script>alert(1)</script></svg>').kids[0];
 assert.strictEqual(pic.tag,'img');
 assert.ok(pic.attrs.src.startsWith('data:image/svg+xml')&&!pic.attrs.src.includes('<'));
-assert.ok(pic.attrs.src.includes('xmlns')&&pic.attrs.style==='aspect-ratio:10/20');
+assert.ok(pic.attrs.src.includes('xmlns')&&pic.attrs.style==='aspect-ratio:10/20;max-height:none');
 console.log('ok svg');
